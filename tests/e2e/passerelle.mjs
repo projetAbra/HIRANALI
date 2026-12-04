@@ -25,7 +25,7 @@ await db.exec(`
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text not null, raw_user_meta_data jsonb not null default '{}');
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text not null, raw_user_meta_data jsonb not null default '{}', last_sign_in_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
       nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'), '')::uuid
@@ -36,6 +36,8 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL('../../supabase/migrations/0001_base.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0003_progression.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0004_droits.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0005_suppressions.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.
@@ -59,6 +61,8 @@ function lireJwt(t) {
 }
 async function utilisateur(id) { const r = await enFile(() => db.query('select id, email from auth.users where id = $1', [id])); return r.rows[0] || null; }
 async function parEmail(email) { const r = await enFile(() => db.query('select id, email from auth.users where lower(email) = lower($1)', [email])); return r.rows[0] || null; }
+// Comme le vrai service : une connexion réussie note l'heure, un simple rafraîchissement non.
+async function connecte(u) { await enFile(() => db.query('update auth.users set last_sign_in_at = now() where id = $1', [u.id])); return session(u); }
 async function session(u) {
   const r = randomUUID();
   rafraichir.set(r, u.id);
@@ -146,7 +150,7 @@ http.createServer(async (req, res) => {
     const u = await parEmail(corps.email || '');
     if (!u || mdp.get(u.id) !== corps.password) { envoyer(res, 400, { code: 'invalid_credentials', message: 'Invalid login credentials' }); return; }
     stats.connexions++;
-    envoyer(res, 200, await session(u)); return;
+    envoyer(res, 200, await connecte(u)); return;
   }
   if (chemin === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
     const id = rafraichir.get(corps.refresh_token);
@@ -166,7 +170,7 @@ http.createServer(async (req, res) => {
     const u = corps.type === 'email' ? await parEmail(corps.email || '') : null;
     if (!u || codes.get(u.id) !== corps.token) { envoyer(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }); return; }
     codes.delete(u.id); stats.connexions++;
-    envoyer(res, 200, await session(u)); return;
+    envoyer(res, 200, await connecte(u)); return;
   }
   if (chemin === '/auth/v1/logout') { res.writeHead(204, CORS); res.end(); return; }
   if (chemin === '/auth/v1/user') {

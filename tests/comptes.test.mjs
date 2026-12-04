@@ -93,6 +93,22 @@ journal = []; scenario = scenarioAdmin({ 'POST /rest/v1/rpc/ap_srv_profil': () =
 r = await lire(await traiter(requete({ action: 'creer', email: 'x@y.fr', role: 'apporteur' })));
 ok(r.statut === 403, 'un admin suspendu ne peut plus créer de compte');
 
+for (const droit of ['gestion', 'lecture']) {
+  journal = []; scenario = scenarioAdmin({ 'POST /rest/v1/rpc/ap_srv_profil': () => [200, { role: 'admin', statut: 'actif', droit }] });
+  r = await lire(await traiter(requete({ action: 'creer', email: 'x@y.fr', role: 'apporteur' })));
+  ok(r.statut === 403 && !journal.some((j) => j.url.includes('/admin/users')), 'un membre en ' + droit + ' ne crée pas de compte');
+  r = await lire(await traiter(requete({ action: 'reinitialiser', user_id: NOUVEAU })));
+  ok(r.statut === 403 && !journal.some((j) => j.methode === 'PUT'), 'ni ne réinitialise un accès (' + droit + ')');
+}
+journal = []; scenario = scenarioAdmin({ 'POST /rest/v1/rpc/ap_srv_profil': () => [200, { role: 'admin', statut: 'actif', droit: 'complet' }] });
+r = await lire(await traiter(requete({ action: 'creer', email: 'g@societe.fr', role: 'admin', nom: 'Gaëlle', droit: 'gestion' })));
+const profilGestion = journal.find((j) => j.url.endsWith('/ap_srv_creer_profil'));
+ok(r.statut === 200 && profilGestion && profilGestion.corps.p.droit === 'gestion' && profilGestion.corps.p.missions === null, 'un administrateur complet crée un membre en gestion, le droit part à la base');
+journal = [];
+r = await lire(await traiter(requete({ action: 'creer', email: 'a2@exemple.fr', role: 'apporteur', missions: ['11111111-1111-1111-1111-111111111111'] })));
+const profilMissions = journal.find((j) => j.url.endsWith('/ap_srv_creer_profil'));
+ok(r.statut === 200 && profilMissions && profilMissions.corps.p.missions.length === 1, "les missions ouvertes à l'apporteur partent à la base");
+
 journal = []; scenario = scenarioAdmin();
 r = await lire(await traiter(requete({ action: 'creer', email: '  A1@Exemple.fr ', role: 'apporteur', nom: 'Alice' })));
 ok(r.statut === 200 && r.corps.user_id === NOUVEAU && r.corps.email === 'a1@exemple.fr', 'un admin crée un apporteur');

@@ -25,7 +25,7 @@ def surveiller(page):
 
 
 def capture(page, nom):
-    page.wait_for_timeout(1500 if "accueil" in nom or "progression" in nom or "leads" in nom else 350)
+    page.wait_for_timeout(1500 if "accueil" in nom or "progression" in nom or "leads" in nom or "acces" in nom else 350)
     page.screenshot(path=str(CAPTURES / f"{nom}.png"), full_page=True)
 
 
@@ -136,7 +136,7 @@ def parcours_admin(page, suffixe):
     capture(page, f"23-admin-reseau-{suffixe}")
     page.get_by_role("button", name="Inviter un apporteur").click()
     page.get_by_label("Adresse mail").fill("nouvel.apporteur@example.com")
-    page.get_by_label("Nom", exact=True).fill("Léa Fontaine")
+    page.get_by_label("Prénom et nom").fill("Léa Fontaine")
     page.get_by_role("button", name="Créer l'accès").click()
     expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
     capture(page, f"24-admin-acces-{suffixe}")
@@ -152,7 +152,7 @@ def parcours_admin(page, suffixe):
     page.get_by_role("tab", name="Depuis le début").click()
     capture(page, f"26-admin-finances-{suffixe}")
 
-    page.locator(".onglets").get_by_text("Réglages").click()
+    page.goto(URL + "#/a/reglages")
     expect(page.get_by_role("heading", name="La charte des apporteurs")).to_be_visible()
     capture(page, f"27-admin-reglages-{suffixe}")
 
@@ -322,6 +322,88 @@ def parcours_jeu(page, suffixe):
     expect(page.locator(".defi").nth(2)).to_contain_text("Fait")
 
 
+def parcours_droits(page, suffixe):
+    choisir_role(page, "La société")
+    page.locator(".onglets").get_by_text("Accès").click()
+    expect(page.get_by_role("heading", name="Accès et droits", level=1)).to_be_visible()
+    expect(page.get_by_text("Nadia Benali (vous)")).to_be_visible()
+    expect(page.get_by_role("heading", name="Qui peut faire quoi")).to_be_visible()
+    lina = page.locator(".acces-ligne", has_text="Lina Moreau")
+    expect(lina).to_contain_text("Mot de passe provisoire")
+    expect(lina).to_contain_text("Aucune connexion pour l'instant")
+    capture(page, f"60-acces-{suffixe}")
+
+    # Un droit se change sur place ; tout donner demande confirmation.
+    page.get_by_label("Droit de Lina Moreau").select_option("lecture")
+    expect(page.get_by_text("Droit de Lina Moreau : Lecture.")).to_be_visible()
+    page.get_by_label("Droit de Lina Moreau").select_option("complet")
+    expect(page.get_by_role("heading", name="Tous les droits pour Lina Moreau ?")).to_be_visible()
+    page.locator("dialog").get_by_role("button", name="Annuler").click()
+    expect(page.get_by_label("Droit de Lina Moreau")).to_have_value("lecture")
+
+    # Les missions d'un apporteur.
+    page.get_by_role("button", name=re.compile("Missions de Julien Morel")).click()
+    dlg = page.locator("dialog")
+    expect(dlg.get_by_role("heading", name="Missions de Julien Morel")).to_be_visible()
+    capture(page, f"61-acces-missions-{suffixe}")
+    dlg.get_by_text("Toutes les missions, y compris les prochaines").click()
+    dlg.get_by_role("button", name="Enregistrer").click()
+    expect(page.get_by_text("Missions de Julien Morel : Toutes les missions.")).to_be_visible()
+
+    # Couper un accès en deux temps, puis le rétablir.
+    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Couper l'accès").click()
+    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Confirmer la coupure").click()
+    expect(page.get_by_text("Accès coupé : Sarah Haddad")).to_be_visible()
+    expect(page.locator(".acces-ligne", has_text="Sarah Haddad")).to_contain_text("Accès coupé")
+    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Rétablir l'accès").click()
+    expect(page.get_by_text("Accès rétabli pour Sarah Haddad.")).to_be_visible()
+
+    # Donner l'accès : Gestion par défaut pour la société, un mot de passe provisoire, aucun mail.
+    page.get_by_role("button", name="Donner l'accès").click()
+    dlg = page.locator("dialog")
+    dlg.get_by_label("Rôle").select_option("admin")
+    expect(dlg.get_by_label("Droit")).to_have_value("gestion")
+    expect(dlg.get_by_text("Ne voit pas l'argent")).to_be_visible()
+    dlg.get_by_label("Adresse mail").fill("paul@example.com")
+    dlg.get_by_label("Prénom et nom").fill("Paul Renard")
+    capture(page, f"62-donner-acces-{suffixe}")
+    dlg.get_by_role("button", name="Créer l'accès").click()
+    expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
+    message = page.get_by_label("Message à transmettre").input_value()
+    assert "Mot de passe provisoire" in message and "code" not in message.lower(), message
+    expect(page.locator('dialog a[href^="mailto:"]')).to_have_count(0)
+    page.get_by_role("button", name="Fermer", exact=True).last.click()
+    expect(page.get_by_label("Droit de Paul Renard")).to_have_value("gestion")
+
+    # OOB se renomme depuis sa mission ; une mission sans lead se supprime, puis son client.
+    page.locator(".onglets").get_by_text("Missions").click()
+    page.get_by_role("link", name=re.compile("Jeunes entreprises : télécoms Orange Business")).first.click()
+    expect(page.get_by_role("heading", name="Fermer la mission")).to_be_visible()
+    page.get_by_role("button", name="Renommer « OOB »").click()
+    page.get_by_label("Nom du client").fill("OOB Télécoms")
+    page.locator("dialog").get_by_role("button", name="Renommer").click()
+    expect(page.get_by_text("Client renommé : OOB Télécoms.")).to_be_visible()
+    expect(page.locator(".entete-page .sous")).to_have_text("OOB Télécoms")
+    capture(page, f"63-mission-client-{suffixe}")
+    page.locator(".onglets").get_by_text("Missions").click()
+    expect(page.get_by_text("OOB Télécoms").first).to_be_visible()
+    page.get_by_role("link", name=re.compile("Assurance des artisans du bâtiment")).click()
+    expect(page.get_by_text("Elle n'a reçu aucun lead")).to_be_visible()
+    page.get_by_role("button", name="Supprimer la mission").click()
+    page.locator("dialog").get_by_role("button", name="Supprimer la mission").click()
+    expect(page.get_by_text("Mission supprimée.")).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("Assurance des artisans du bâtiment"))).to_have_count(0)
+    page.locator(".onglets").get_by_text("Réseau").click()
+    page.get_by_role("tab", name="Clients").click()
+    page.get_by_role("link", name=re.compile("Assurance Exemple")).click()
+    expect(page.get_by_text("Il n'a ni mission ni accès")).to_be_visible()
+    page.get_by_role("button", name="Supprimer le client").click()
+    page.locator("dialog").get_by_role("button", name="Supprimer le client").click()
+    expect(page.get_by_text("Client supprimé.")).to_be_visible()
+    page.get_by_role("tab", name="Clients").click()
+    expect(page.get_by_role("link", name=re.compile("Assurance Exemple"))).to_have_count(0)
+
+
 with sync_playwright() as p:
     navigateur = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     formats = {
@@ -334,7 +416,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu):
+        for parcours in (parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()

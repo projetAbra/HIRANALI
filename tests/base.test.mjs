@@ -34,7 +34,8 @@ await db.exec(`
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
     email text not null,
-    raw_user_meta_data jsonb not null default '{}'
+    raw_user_meta_data jsonb not null default '{}',
+    last_sign_in_at timestamptz
   );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
@@ -53,6 +54,13 @@ await db.exec(readFileSync(new URL('../supabase/migrations/0002_suppression_carn
 const progression = readFileSync(new URL('../supabase/migrations/0003_progression.sql', import.meta.url), 'utf8');
 await db.exec(progression);
 await db.exec(progression);
+// Les droits : posés deux fois aussi.
+const droitsSql = readFileSync(new URL('../supabase/migrations/0004_droits.sql', import.meta.url), 'utf8');
+await db.exec(droitsSql);
+await db.exec(droitsSql);
+const suppressionsSql = readFileSync(new URL('../supabase/migrations/0005_suppressions.sql', import.meta.url), 'utf8');
+await db.exec(suppressionsSql);
+await db.exec(suppressionsSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -261,6 +269,99 @@ await attendErreur(en(admin, 'ap_progression'), /Accès refusé/, "la progressio
 await attendErreur(rpc('anon', null, 'ap_progression'), /permission denied/, 'anon ne lit pas la progression');
 await attendErreur(sous('authenticated', a1, () => db.query('select * from app.activite')), /permission denied/, "le journal ne se lit pas en direct");
 await attendErreur(sous('authenticated', a1, () => db.query(`select app.noter_activite('${a1}', 500, 0, 0)`)), /permission denied/, "personne ne s'ajoute des appels à la main");
+
+// --- 12. Droits : qui peut faire quoi ------------------------------------------------------
+ok((await en(admin, 'ap_moi')).droit === 'complet', "l'administrateur amorcé a tous les droits");
+const moiA1d = await en(a1, 'ap_moi');
+ok(moiA1d.droit === 'standard' && moiA1d.missions === null, 'un apporteur voit toutes les missions par défaut');
+ok((await en(u1, 'ap_moi')).droit === 'validation', 'un client qualifie ses leads par défaut');
+
+const g1 = await inviter('gestion@societe.fr', { role: 'admin', nom: 'Gaëlle Gestion', droit: 'gestion' });
+const l1 = await inviter('lecture@societe.fr', { role: 'admin', nom: 'Louis Lecture', droit: 'lecture' });
+await attendErreur(inviter('mauvais@societe.fr', { role: 'admin', nom: 'X', droit: 'validation' }), /Droit invalide/, 'un droit qui ne va pas avec le rôle est refusé');
+ok((await en(g1, 'ap_moi')).droit === 'gestion' && (await en(l1, 'ap_moi')).droit === 'lecture', 'le droit choisi à la création est gardé');
+ok((await srv('ap_srv_profil', g1)).droit === 'gestion', 'la fonction comptes lit le droit');
+
+const depotsG = await en(g1, 'ap_admin_depots');
+ok(depotsG.length > 0 && depotsG.every((d) => !('commission' in d) && !('montant_client' in d) && !('facturation' in d) && !('commission_statut' in d) && !('commission_payee_le' in d)), 'la gestion voit les leads, sans aucun montant');
+ok((await en(admin, 'ap_admin_depots')).some((d) => 'commission' in d), "l'administrateur voit les montants");
+ok((await en(l1, 'ap_admin_depots')).every((d) => !('montant_client' in d)), 'la lecture ne voit pas les montants');
+await en(g1, 'ap_admin_maj_depot', d5.id, JSON.stringify({ statut: 'recevable', motif: 'Vu par la gestion' }));
+ok((await en(admin, 'ap_admin_depots')).find((d) => d.id === d5.id).statut === 'recevable', 'la gestion qualifie un lead');
+await attendErreur(en(g1, 'ap_admin_maj_depot', d5.id, JSON.stringify({ commission: '500' })), /montants/, 'la gestion ne touche pas aux montants');
+await attendErreur(en(l1, 'ap_admin_maj_depot', d5.id, JSON.stringify({ statut: 'perdu' })), /Accès refusé/, 'la lecture ne modifie aucun lead');
+ok((await en(g1, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c1.id, titre: 'Mission de la gestion' }))).id, 'la gestion crée une mission');
+await attendErreur(en(l1, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c1.id, titre: 'Non' })), /Accès refusé/, 'la lecture ne crée pas de mission');
+await attendErreur(en(l1, 'ap_admin_client_enregistrer', JSON.stringify({ nom: 'Non' })), /Accès refusé/, 'la lecture ne crée pas de client');
+ok((await en(l1, 'ap_admin_missions')).length >= 3 && (await en(l1, 'ap_admin_clients')).length >= 2, 'la lecture consulte missions et clients');
+ok((await en(g1, 'ap_admin_personnes')).every((p) => p.commissions_dues === null && p.commissions_payees === null), 'la gestion ne voit pas les commissions du réseau');
+ok((await en(admin, 'ap_admin_personnes')).some((p) => p.commissions_dues !== null), "l'administrateur les voit");
+await attendErreur(en(g1, 'ap_admin_personne_maj', a1, JSON.stringify({ statut: 'suspendu' })), /Accès refusé/, 'la gestion ne coupe pas un accès');
+await attendErreur(en(g1, 'ap_admin_reglages_enregistrer', JSON.stringify({ plateforme: { nom: 'Pirate' } })), /Accès refusé/, 'la gestion ne touche pas aux réglages');
+await attendErreur(en(g1, 'ap_admin_acces'), /Accès refusé/, 'la gestion ne voit pas la page des accès');
+await attendErreur(en(g1, 'ap_admin_droit_maj', l1, JSON.stringify({ droit: 'complet' })), /Accès refusé/, "la gestion ne donne de droits à personne");
+
+await db.query(`update auth.users set last_sign_in_at = '2026-12-01T08:30:00Z' where id = $1`, [a1]);
+const acces = await en(admin, 'ap_admin_acces');
+const lA1 = acces.find((x) => x.user_id === a1);
+ok(lA1 && String(lA1.derniere_connexion).startsWith('2026-12-01') && lA1.droit === 'standard', 'la page des accès donne le droit et la dernière connexion');
+ok(acces.find((x) => x.user_id === l1).derniere_connexion === null, "quelqu'un qui ne s'est jamais connecté se repère");
+ok(acces[0].role === 'admin' && acces[acces.length - 1].role === 'client', "la société d'abord, les clients à la fin");
+
+const lg = await en(admin, 'ap_admin_droit_maj', l1, JSON.stringify({ droit: 'gestion' }));
+ok(lg.droit === 'gestion' && (await en(l1, 'ap_moi')).droit === 'gestion', "l'administrateur change un droit, avec effet immédiat");
+await attendErreur(en(admin, 'ap_admin_droit_maj', l1, JSON.stringify({ droit: 'validation' })), /Droit invalide/, 'un droit de client ne va pas à la société');
+await attendErreur(en(admin, 'ap_admin_droit_maj', admin, JSON.stringify({ droit: 'lecture' })), /propres droits/, "l'administrateur ne baisse pas ses propres droits");
+await attendErreur(en(admin, 'ap_admin_droit_maj', admin, JSON.stringify({ statut: 'suspendu' })), /propres droits/, 'ni ne coupe son propre accès');
+
+await en(admin, 'ap_admin_droit_maj', u1, JSON.stringify({ droit: 'lecture' }));
+await attendErreur(en(u1, 'ap_client_maj_depot', d6.id, 'recevable', ''), /lecture seule/, 'un client en lecture ne qualifie pas');
+ok((await en(u1, 'ap_client_depots')).length >= 4, 'mais il voit toujours ses leads');
+await en(admin, 'ap_admin_droit_maj', u1, JSON.stringify({ droit: 'validation' }));
+ok((await en(u1, 'ap_client_maj_depot', d6.id, 'recevable', '')).statut === 'recevable', 'rétabli en validation, il qualifie de nouveau');
+
+const restreint = await en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: [m3.id] }));
+ok(Array.isArray(restreint.missions) && restreint.missions.length === 1, "les missions ouvertes à l'apporteur sont enregistrées");
+const vuesA1 = await en(a1, 'ap_missions');
+ok(vuesA1.length === 1 && vuesA1[0].id === m3.id, "l'apporteur ne voit plus que sa mission");
+await attendErreur(en(a1, 'ap_deposer', lead({ mission_id: m1.id, siren: '', telephone: '06 55 44 33 22', societe: 'Hors mission' })), /pas ouverte/, 'pas de transmission hors de ses missions');
+await attendErreur(en(a1, 'ap_anteriorite', m1.id, '552100554', ''), /pas ouverte/, "pas de vérification d'antériorité hors de ses missions");
+ok((await en(a1, 'ap_deposer', lead({ mission_id: m3.id, siren: '', telephone: '06 55 44 33 21', societe: 'Dans la mission' }))).statut === 'recu', 'la transmission reste possible sur sa mission');
+await attendErreur(en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: [] })), /au moins une mission/, 'une liste vide est refusée');
+await attendErreur(en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: ['00000000-0000-4000-8000-000000000999'] })), /Mission inconnue/, 'une mission inconnue est refusée');
+await en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: null }));
+ok((await en(a1, 'ap_missions')).length >= 3, 'toutes les missions sont rouvertes');
+ok((await en(admin, 'ap_admin_droit_maj', g1, JSON.stringify({ missions: [m1.id] }))).missions === null, "une liste de missions ne s'applique qu'aux apporteurs");
+
+await en(admin, 'ap_admin_droit_maj', l1, JSON.stringify({ statut: 'suspendu' }));
+await attendErreur(en(l1, 'ap_admin_depots'), /Accès refusé/, 'un accès coupé ne lit plus rien');
+ok((await en(admin, 'ap_admin_droit_maj', l1, JSON.stringify({ statut: 'actif' }))).statut === 'actif', "l'accès se rétablit");
+await attendErreur(en(admin, 'ap_admin_droit_maj', l1, JSON.stringify({ statut: 'parti' })), /Statut invalide/, 'un statut inconnu est refusé');
+await attendErreur(sous('authenticated', g1, () => db.query(`update app.profils set droit = 'complet' where user_id = '${g1}'`)), /permission denied/, 'personne ne se donne un droit en direct');
+await attendErreur(rpc('anon', null, 'ap_admin_acces'), /permission denied/, 'anon ne lit pas les accès');
+await attendErreur(en(a1, 'ap_admin_droit_maj', a1, JSON.stringify({ droit: 'complet' })), /Accès refusé/, 'un apporteur ne se donne aucun droit');
+await attendErreur(db.query(`update app.profils set droit = 'complet' where user_id = $1`, [a1]), /droit_selon_role/, 'la base refuse un droit de société pour un apporteur');
+
+// --- 13. Renommer, supprimer une mission ou un client ----------------------------------------
+const mVide = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c2.id, titre: 'Mission à supprimer' }));
+await en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: [mVide.id, m3.id] }));
+await attendErreur(en(g1, 'ap_admin_mission_supprimer', mVide.id), /Accès refusé/, 'la gestion ne supprime pas de mission');
+await attendErreur(en(admin, 'ap_admin_mission_supprimer', m1.id), /fermez-la/, 'une mission qui a reçu des leads ne se supprime pas');
+ok((await en(admin, 'ap_admin_mission_supprimer', mVide.id)).id === mVide.id, 'une mission sans lead se supprime');
+ok(!(await en(admin, 'ap_admin_missions')).some((x) => x.id === mVide.id), 'elle disparaît de la liste');
+const a1Apres = (await en(admin, 'ap_admin_acces')).find((x) => x.user_id === a1);
+ok(a1Apres.missions.length === 1 && a1Apres.missions[0] === m3.id, "elle sort aussi des missions ouvertes à l'apporteur");
+await attendErreur(en(admin, 'ap_admin_mission_supprimer', mVide.id), /introuvable/, 'supprimée deux fois : introuvable');
+const cVide = await en(admin, 'ap_admin_client_enregistrer', JSON.stringify({ nom: 'Client à supprimer' }));
+await attendErreur(en(admin, 'ap_admin_client_supprimer', c1.id), /missions/, 'un client qui a des missions ne se supprime pas');
+await attendErreur(en(g1, 'ap_admin_client_supprimer', cVide.id), /Accès refusé/, 'la gestion ne supprime pas de client');
+ok((await en(admin, 'ap_admin_client_supprimer', cVide.id)).id === cVide.id, 'un client sans mission ni accès se supprime');
+const cAcces = await en(admin, 'ap_admin_client_enregistrer', JSON.stringify({ nom: 'Client avec un accès' }));
+await inviter('acces@client-trois.fr', { role: 'client', nom: 'Paul Client', client_id: cAcces.id });
+await attendErreur(en(admin, 'ap_admin_client_supprimer', cAcces.id), /désactivez-le/, 'un client qui a des accès ne se supprime pas');
+const renomme = await en(g1, 'ap_admin_client_enregistrer', JSON.stringify({ ...c1, nom: 'OOB Télécoms' }));
+ok(renomme.nom === 'OOB Télécoms' && renomme.secteur === c1.secteur, 'la gestion renomme un client sans effacer le reste de sa fiche');
+ok((await en(a1, 'ap_missions')).every((x) => x.client === 'OOB Télécoms'), 'le nouveau nom apparaît partout, apporteurs compris');
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);
 process.exit(echecs.length ? 1 : 0);

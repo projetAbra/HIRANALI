@@ -4,17 +4,17 @@ Un espace web pour une société d'apport d'affaires et son réseau d'apporteurs
 Trois points de vue, une seule adresse :
 
 - **l'apporteur** : son carnet de prospection privé, un guide d'appel pas à pas par mission, la transmission des leads horodatée, le suivi de ses commissions ;
-- **la société** : les leads reçus, les missions et leurs guides, le réseau (apporteurs, clients, équipe), les finances, la charte ;
+- **la société** : les leads reçus, les missions et leurs guides, le réseau (apporteurs, clients, équipe), les accès et les droits, les finances, la charte ;
 - **le client** : les leads de ses missions et leur suivi, sans le nom des apporteurs ni les montants.
 
 Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Principes
 
-- **Indépendance des apporteurs.** Aucun objectif, aucun classement, aucun suivi d'activité. Le carnet et les appels restent à l'apporteur : la société ne voit que ce qu'il transmet. Les outils sont proposés, jamais imposés.
+- **Indépendance des apporteurs.** Aucun objectif imposé, aucun classement, aucun suivi d'activité par la société. Le carnet, les appels et le journal de progression restent à l'apporteur : la société ne voit que ce qu'il transmet. Les outils sont proposés, jamais imposés.
 - **Antériorité.** Chaque lead est horodaté à la seconde. Par mission, un même SIREN ou un même téléphone transmis dans la fenêtre d'antériorité devient un doublon, qui reste enregistré.
 - **Accord du prospect.** Pas de transmission sans la case cochée par l'apporteur.
-- **Cloisonnement par la base.** Les tables vivent dans un schéma privé que l'API ne publie pas. Tout passe par des fonctions `ap_*` qui vérifient le rôle de l'appelant. Les inscriptions sont fermées : un compte ne naît que pour une adresse invitée.
+- **Cloisonnement par la base.** Les tables vivent dans un schéma privé que l'API ne publie pas. Tout passe par des fonctions `ap_*` qui vérifient le rôle et le droit de l'appelant. Les inscriptions sont fermées : un compte ne naît que pour une adresse invitée.
 
 ## Contenu
 
@@ -22,13 +22,16 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | --- | --- |
 | `index.html` | L'interface, autonome, sans dépendance externe. Réglages en tête de fichier (`window.PLATEFORME`). |
 | `supabase/migrations/0001_base.sql` | Tables, règles d'accès, fonctions. |
+| `supabase/migrations/0002_suppression_carnet.sql` | Rattrapage : suppression d'une fiche ou de tout le carnet par l'apporteur. |
 | `supabase/migrations/0003_progression.sql` | Journal d'activité de l'apporteur (appels, ajouts, leads par jour) et fonction `ap_progression`. Se rejoue sans risque. |
+| `supabase/migrations/0004_droits.sql` | Droits : niveaux de la société, missions ouvertes par apporteur, client en validation ou en lecture, page des accès. Se rejoue sans risque. |
+| `supabase/migrations/0005_suppressions.sql` | Suppression d'une mission sans lead et d'un client sans mission ni accès, par l'administrateur. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
 ## Mise en service
 
-1. **Base.** Appliquer `supabase/migrations/0001_base.sql` (SQL Editor, ou `supabase db push`).
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0005` (SQL Editor, ou `supabase db push`).
 2. **Fonction.** Déployer `comptes` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`. La fonction fait le contrôle elle-même.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
@@ -69,18 +72,36 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
 - `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
 
-## Connexion par code reçu par mail
+## Connexion
 
-L'écran de connexion demande l'adresse mail, puis le code à six chiffres reçu par mail. Le mot de passe reste possible en secours.
-C'est le service d'authentification de Supabase qui envoie et vérifie les codes. Trois réglages, tous dans Supabase, Authentication :
+Adresse mail et mot de passe, rien d'autre. La plateforme n'envoie aucun mail.
+L'administrateur crée l'accès, la plateforme affiche un mot de passe provisoire qu'il transmet lui-même, par le canal de son choix.
+À la première connexion, la personne choisit son propre mot de passe ; le provisoire ne vaut plus rien ensuite.
+Mot de passe oublié : l'administrateur en génère un nouveau depuis la page Accès et droits.
 
-1. Emails, SMTP Settings : activer le SMTP personnalisé. Avec une adresse Gmail : hôte `smtp.gmail.com`, port 465,
-   utilisateur et expéditeur = l'adresse Gmail, mot de passe = un mot de passe d'application Google (validation en deux étapes requise).
-2. Emails, Templates, « Magic link or OTP » : remplacer le contenu par `supabase/modeles/code-connexion.html`. Le mail ne contient alors qu'un code, sans lien.
-3. Sign In / Providers, Email : ramener la durée de validité du code à 600 secondes (une heure par défaut).
+## Droits
 
-Sans l'étape 1, Supabase n'envoie qu'aux membres de l'organisation : l'écran indique alors que l'envoi n'est pas activé et renvoie vers le mot de passe.
-Aucun mail ne part vers une adresse qui n'a pas de compte.
+| | Administrateur | Gestion | Lecture |
+| --- | --- | --- | --- |
+| Consulter les leads, les missions et le réseau | oui | oui | oui |
+| Qualifier les leads | oui | oui | non |
+| Créer et modifier les missions et les clients | oui | oui | non |
+| Voir l'argent : montants, commissions, finances | oui | non | non |
+| Créer des accès et changer les droits | oui | non | non |
+| Supprimer une mission ou un client | oui | non | non |
+| Modifier les réglages et la charte | oui | non | non |
+
+- Un apporteur voit toutes les missions ouvertes, ou seulement celles que l'administrateur lui ouvre. Il ne transmet que sur celles-là.
+- Un client qualifie les leads de ses missions, ou les suit en lecture seule.
+- Tout est vérifié par la base : pour qui n'est pas administrateur, les montants ne sortent même pas des fonctions.
+- Personne ne change ses propres droits ni ne coupe son propre accès : la plateforme garde donc toujours un administrateur actif.
+- Couper un accès bloque tout, sans rien effacer : les leads et les commissions de la personne restent.
+
+## Missions et clients
+
+- Le nom d'un client (OOB, par exemple) se modifie depuis la page d'une de ses missions, « Renommer », ou depuis sa fiche dans Réseau. Il change partout.
+- Une mission qui n'a reçu aucun lead se supprime. Une mission qui en a reçu se ferme : leur historique et les commissions restent.
+- Un client sans mission ni accès se supprime. Sinon, on le passe en Inactif.
 
 ## Progression de l'apporteur
 

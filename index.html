@@ -789,8 +789,6 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   .acces-carte .marque { margin-bottom: 26px; }
   .vitrine-titre { font-size: 46px; max-width: none; line-height: 1.06; }
 }
-.saisie-code { font-family: var(--mono); font-size: 30px; letter-spacing: .34em; text-align: center; min-height: 68px; padding-left: calc(13px + .34em); }
-.saisie-code::placeholder { opacity: .28; }
 .acces-pied .btn + .btn { margin-left: 4px; }
 
 /* ===================================================================
@@ -1172,6 +1170,59 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
   .lueur:hover::after { opacity: 1; }
 }
 
+/* ---------- Accès et droits ---------- */
+.acces-liste .liste > li.acces-groupe { display: flex; align-items: center; gap: 8px; padding: 16px 20px 4px; font-size: 11.5px; font-weight: 680; letter-spacing: .09em; text-transform: uppercase; color: var(--discret); }
+.acces-groupe .compte { font-variant-numeric: tabular-nums; opacity: .8; }
+.acces-ligne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 20px; border-top: 1px solid var(--filet); }
+.acces-groupe + .acces-ligne { border-top: 0; }
+.acces-ligne.coupe .acces-qui { opacity: .62; }
+.acces-qui { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.acces-id { min-width: 0; }
+.acces-nom { display: block; font-weight: 640; letter-spacing: -0.012em; color: var(--encre); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acces-nom:hover { text-decoration: underline; text-underline-offset: 3px; }
+.acces-mail { font-size: 13.5px; color: var(--attenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acces-etat { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 12.5px; color: var(--discret); }
+.acces-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.acces-droit-zone { min-width: 0; }
+.acces-droit { width: auto; max-width: 190px; min-height: 38px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; font-weight: 620; }
+.acces-missions { max-width: 200px; }
+.acces-missions > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acces-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 899px) { .acces-actions .btn { padding: 0 10px; } .acces-actions .btn svg { display: none; } }
+.acces-actions:empty { display: none; }
+@media (min-width: 900px) {
+  .acces-ligne { grid-template-columns: minmax(0, 1fr) 220px 330px; align-items: center; gap: 10px 16px; }
+  .acces-outils { display: contents; }
+  .acces-actions { justify-content: flex-end; }
+  .acces-actions:empty { display: flex; }
+}
+.droits-resume { display: grid; gap: 10px; padding: 12px 20px 0; }
+.droit-fiche { padding: 12px 14px; border: 1px solid var(--filet); border-radius: 14px; background: var(--surface-2); }
+.droit-nom { font-weight: 680; letter-spacing: -0.01em; }
+.droit-fiche p { margin: 3px 0 0; font-size: 13.5px; color: var(--attenue); }
+@media (max-width: 719px) { .matrice-zone { display: none; } }
+@media (min-width: 720px) { .droits-resume { display: none; } }
+@media (min-width: 960px) { .en-demo .onglets { padding-top: 54px; } }
+.btn-danger.arme, .btn-danger.arme:hover { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.choix-missions { display: grid; gap: 8px; margin-top: 10px; max-height: 42vh; overflow-y: auto; }
+.case small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--discret); }
+.aide-droit { margin: -6px 0 14px; font-size: 13.5px; color: var(--attenue); }
+.matrice { width: 100%; border-collapse: collapse; font-size: 14px; }
+.matrice th, .matrice td { padding: 11px 12px; border-top: 1px solid var(--filet); text-align: center; vertical-align: middle; }
+.matrice thead th, .matrice thead td { border-top: 0; font-size: 11.5px; font-weight: 680; letter-spacing: .06em; text-transform: uppercase; color: var(--discret); }
+.matrice tbody th { text-align: left; font-weight: 560; color: var(--attenue); padding-left: 20px; }
+.matrice .oui { color: var(--orange-texte); }
+.matrice .non { color: var(--discret); opacity: .45; }
+.matrice svg { width: 18px; height: 18px; vertical-align: middle; }
+.outils-client { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0 -10px; }
+.zone-sensible { border-color: color-mix(in srgb, var(--rouge) 30%, var(--filet)); }
+.zone-sensible h2 { margin-bottom: 6px; }
+.zone-sensible p { margin: 0 0 14px; color: var(--attenue); font-size: 14.5px; }
+.modifier-lien { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 620; color: var(--attenue); }
+.modifier-lien svg { width: 16px; height: 16px; }
+@media (max-width: 719px) { .seul-bureau-txt { display: none; } }
+form.fige .saisie { opacity: .92; }
+
 @media print {
   .barre, .onglets, .pied-collant, .bandeau-demo, .actions { display: none !important; }
   .page { padding: 0 !important; }
@@ -1226,6 +1277,8 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
   function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
   var ICONES = {
+    cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/>',
+    crayon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     flamme: '<path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.700 2.2-5.100.4 1.400 1.100 2.300 2.100 2.900-.3-3.600.500-7.100 2.200-10.500z"/>',
     eclair: '<path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/>',
     trophee: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.500H5.200a2.800 2.800 0 0 0 2.800 4M16 5.500h2.800a2.800 2.800 0 0 1-2.800 4"/><path d="M12 13v4M8.500 20h7M9.500 17h5"/>',
@@ -1640,7 +1693,43 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
   var COMMISSIONS = { a_venir: "À venir", due: "Due", payee: "Payée", reprise: "Reprise", annulee: "Annulée" };
   var FACTURATION = { a_venir: "À venir", a_facturer: "À facturer", facture: "Facturé", encaisse: "Encaissé", annule: "Annulé" };
   var MODES = { telephone: "Par téléphone", visio: "En visio", sur_place: "Sur place" };
-  var ROLES = { admin: "Admin", apporteur: "Apporteur", client: "Client" };
+  var ROLES = { admin: "Société", apporteur: "Apporteur", client: "Client" };
+  var DROITS = {
+    admin: [["complet", "Administrateur", "Tout, y compris l'argent, les accès et les réglages."],
+      ["gestion", "Gestion", "Traite les leads, gère les missions et les clients. Ne voit pas l'argent et ne touche pas aux accès."],
+      ["lecture", "Lecture", "Consulte les leads, les missions et le réseau. Ne modifie rien et ne voit pas l'argent."]],
+    apporteur: [["standard", "Apporteur d'affaires", "Prospecte et transmet des leads sur les missions que vous lui ouvrez."]],
+    client: [["validation", "Qualifie les leads", "Voit les leads de ses missions et en donne le résultat."],
+      ["lecture", "Lecture seule", "Voit les leads de ses missions, sans rien modifier."]]
+  };
+  function droitDefaut(role) { return role === "admin" ? "complet" : role === "client" ? "validation" : "standard"; }
+  function droitDe(p) { return (p && p.droit) || droitDefaut(p && p.role); }
+  function infoDroit(role, droit) { return (DROITS[role] || []).find(function (d) { return d[0] === (droit || droitDefaut(role)); }); }
+  function libelleDroit(role, droit) { var x = infoDroit(role, droit); return x ? x[1] : ""; }
+  function descriptionDroit(role, droit) { var x = infoDroit(role, droit); return x ? x[2] : ""; }
+  // La base vérifie tout. L'interface se contente de ne pas proposer ce qui serait refusé.
+  function peut(quoi) {
+    var m = etat.moi; if (!m) return false;
+    var d = droitDe(m);
+    if (quoi === "qualifier") return m.role === "client" ? d === "validation" : m.role === "admin" && d !== "lecture";
+    if (quoi === "ecrire") return m.role === "admin" && d !== "lecture";
+    return m.role === "admin" && d === "complet";
+  }
+  // data-droit="complet" : réservé à l'administrateur. data-ecriture : rien en lecture. Un formulaire visé reste lisible, figé.
+  function appliquerDroits(zone) {
+    var m = etat.moi;
+    if (!m || m.role !== "admin" || !zone || !zone.querySelectorAll) return;
+    var d = droitDe(m);
+    if (d === "complet") return;
+    var sel = d === "lecture" ? '[data-droit="complet"], [data-ecriture], form' : '[data-droit="complet"]';
+    var cibles = Array.prototype.slice.call(zone.querySelectorAll(sel));
+    if (zone.matches && zone.matches(sel)) cibles.unshift(zone);
+    cibles.forEach(function (el) {
+      if (el.tagName !== "FORM") { el.remove(); return; }
+      el.classList.add("fige");
+      Array.prototype.forEach.call(el.querySelectorAll("input, select, textarea, button"), function (x) { if (x.type === "submit") x.remove(); else x.disabled = true; });
+    });
+  }
   var EN_COURS = ["recu", "recevable", "rdv_tenu"];
   var SANS_SUITE = ["doublon", "deja_connu", "hors_cible", "perdu", "annule"];
 
@@ -1681,7 +1770,6 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
           });
         }, function () { throw new ErreurApi("Connexion impossible. Vérifiez votre réseau.", "reseau", 0); });
     }
-    var parCode = false;
     var rafraichissement = null;
     function jetonFrais() {
       if (!session) return Promise.reject(new ErreurApi("Session terminée.", "session", 401));
@@ -1705,29 +1793,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
             throw e;
           });
       },
-      // Connexion par code reçu par mail : le service d'authentification envoie le code, puis l'échange contre une session.
-      demanderCode: function (email) {
-        return requete("/auth/v1/otp", { method: "POST", body: JSON.stringify({ email: email, create_user: false }) }, false).then(function () { return true; }, function (e) {
-          var m = String(e.code || "") + " " + String(e.message || "");
-          if (e.code === "reseau") throw e;
-          if (e.statut === 429 || /rate.?limit|security purposes/i.test(m)) throw new ErreurApi("Un mail vient déjà de partir. Patientez une minute avant d'en redemander un.", "limite", 429);
-          if (/not.?authorized|provider.{0,12}disabled|smtp|error sending/i.test(m) || e.statut >= 500) throw new ErreurApi("L'envoi du code par mail n'est pas encore activé. Utilisez votre mot de passe.", "mail_indisponible", e.statut);
-          return true; // Adresse sans compte : même réponse que pour une adresse connue. La page ne dit pas qui a un accès.
-        });
-      },
-      verifierCode: function (email, code) {
-        return requete("/auth/v1/verify", { method: "POST", body: JSON.stringify({ type: "email", email: email, token: code }) }, false).then(function (s) {
-          if (!s || !s.access_token) throw new ErreurApi("Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.", "code", 400);
-          garder(s); parCode = true;
-        }, function (e) {
-          if (e.code === "reseau") throw e;
-          if (e.statut === 429) throw new ErreurApi("Trop d'essais. Patientez une minute.", "limite", 429);
-          throw new ErreurApi("Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.", "code", e.statut);
-        });
-      },
-      parCode: function () { return parCode; },
       deconnexion: function () {
-        parCode = false;
         var s = session;
         garder(null);
         if (!s) return Promise.resolve();
@@ -1811,6 +1877,17 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
     var a3 = { user_id: nid(), role: "apporteur", email: "sarah@example.com", nom: "Sarah Haddad", telephone: "", societe: "", siret: "", ville: "Paris", client_id: null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: il(1) };
     var cli = { user_id: nid(), role: "client", email: "thomas@example.com", nom: "Thomas Garnier", telephone: "", societe: "", siret: "", ville: "", client_id: c1.id, statut: "actif", doit_changer_mdp: false, charte_le: il(28), cree_le: il(30) };
     db.profils.push(admin, moi, a2, a3, cli);
+    // Droits et dernières connexions de la démonstration.
+    admin.droit = "complet"; admin.derniere_connexion = il(0, 2);
+    moi.droit = "standard"; moi.derniere_connexion = il(0, 1);
+    a2.droit = "standard"; a2.missions = [m1.id]; a2.derniere_connexion = il(2, 5);
+    a3.droit = "standard"; a3.derniere_connexion = null;
+    cli.droit = "validation"; cli.derniere_connexion = il(1, 3);
+    db.profils.push(
+      { user_id: nid(), role: "admin", droit: "gestion", email: "lina@example.com", nom: "Lina Moreau", telephone: "", societe: "", siret: "", ville: "Caen", client_id: null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: il(1), derniere_connexion: null },
+      { user_id: nid(), role: "client", droit: "lecture", email: "helene@example.com", nom: "Hélène Marchand", telephone: "", societe: "", siret: "", ville: "", client_id: c1.id, statut: "actif", doit_changer_mdp: false, charte_le: il(12), cree_le: il(14), derniere_connexion: il(4, 2) },
+      { user_id: nid(), role: "apporteur", droit: "standard", email: "marc@example.com", nom: "Marc Delaunay", telephone: "", societe: "", siret: "", ville: "Lyon", client_id: null, statut: "suspendu", doit_changer_mdp: false, charte_le: il(40), cree_le: il(45), derniere_connexion: il(21) }
+    );
 
     function fiche(o) { return Object.assign({ id: nid(), apporteur: moi.user_id, mission_id: m1.id, societe: "", siren: "", contact: "", fonction: "", telephone: "", email: "", ville: "", code_postal: "", activite: "", etape: "a_appeler", rappel_le: null, tentatives: 0, dernier_appel: null, reponses: {}, notes: "", cree_le: il(6), maj_le: il(1) }, o); }
     db.carnet.push(
@@ -1876,11 +1953,26 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
     })();
 
     var compte = roleDepart === "admin" ? admin : roleDepart === "client" ? cli : moi;
+    compte.derniere_connexion = new Date().toISOString();
 
     function profilDe(uid) { return db.profils.find(function (p) { return p.user_id === uid; }); }
     function clientDe(cid) { return db.clients.find(function (c) { return c.id === cid; }); }
     function missionDe(mid) { return db.missions.find(function (m) { return m.id === mid; }); }
     function exiger(roles) { if (compte.statut !== "actif" || roles.indexOf(compte.role) < 0) throw new ErreurApi("Accès refusé.", "42501", 403); }
+    function droitDemo(p) { return p.droit || droitDefaut(p.role); }
+    function exigerDroit(liste2) { exiger(["admin"]); if (liste2.indexOf(droitDemo(compte)) < 0) throw new ErreurApi("Accès refusé : votre droit ne permet pas cette action.", "42501", 403); }
+    function missionOuverte(m) { return compte.role !== "apporteur" || !compte.missions || compte.missions.indexOf(m.id) >= 0; }
+    var ARGENT = ["montant_client", "facturation", "commission", "commission_statut", "commission_payee_le"];
+    var DROITS_VALIDES = { admin: ["complet", "gestion", "lecture"], client: ["validation", "lecture"], apporteur: ["standard"] };
+    function missionsValides(role, v) {
+      if (role !== "apporteur" || v === null || v === undefined) return null;
+      if (!Array.isArray(v)) throw new ErreurApi("Liste de missions invalide.", "22023", 400);
+      var r2 = v.filter(function (x, i) { return v.indexOf(x) === i; });
+      if (!r2.length) throw new ErreurApi("Ouvrez au moins une mission, ou laissez-les toutes.", "22023", 400);
+      if (r2.some(function (id) { return !missionDe(id); })) throw new ErreurApi("Mission inconnue.", "22023", 400);
+      return r2;
+    }
+    function accesJson(p) { return { user_id: p.user_id, role: p.role, droit: droitDemo(p), missions: p.missions ? p.missions.slice() : null, email: p.email, nom: p.nom, statut: p.statut, client_id: p.client_id, client: p.client_id ? clientDe(p.client_id).nom : null, active: !p.doit_changer_mdp, charte_le: p.charte_le, cree_le: p.cree_le, derniere_connexion: p.derniere_connexion || null }; }
     function telCle(t) { var c = chiffres(t); return c.length >= 9 ? c.slice(-9) : ""; }
     function evenementsDe(did, avecPar) {
       return db.evenements.filter(function (e) { return e.depot_id === did; }).sort(function (a, b) { return a.le < b.le ? -1 : 1; }).map(function (e) {
@@ -1899,7 +1991,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
     }
     function moiJson() {
       var c = compte;
-      return { id: c.user_id, role: c.role, email: c.email, nom: c.nom, telephone: c.telephone, societe: c.societe, siret: c.siret, ville: c.ville, statut: c.statut, doit_changer_mdp: c.doit_changer_mdp, charte_le: c.charte_le, client: c.client_id ? clientDe(c.client_id).nom : null, plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte, maj_le: db.reglages.charte.maj_le } };
+      return { id: c.user_id, role: c.role, email: c.email, nom: c.nom, telephone: c.telephone, societe: c.societe, siret: c.siret, ville: c.ville, statut: c.statut, doit_changer_mdp: c.doit_changer_mdp, charte_le: c.charte_le, droit: droitDemo(c), missions: c.missions ? c.missions.slice() : null, client: c.client_id ? clientDe(c.client_id).nom : null, plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte, maj_le: db.reglages.charte.maj_le } };
     }
     function missionJson(m) { var o = copie(m); o.client = clientDe(m.client_id).nom; return o; }
 
@@ -1910,7 +2002,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       ap_profil_maj: function (a) { ["telephone", "ville", "societe", "siret"].forEach(function (k) { if (k in a.p) compte[k] = String(a.p[k] || "").trim(); }); return moiJson(); },
       ap_missions: function () {
         exiger(["admin", "apporteur", "client"]);
-        return db.missions.filter(function (m) { return compte.role === "client" ? m.client_id === compte.client_id : m.actif && clientDe(m.client_id).actif; })
+        return db.missions.filter(function (m) { return compte.role === "client" ? m.client_id === compte.client_id : m.actif && clientDe(m.client_id).actif && missionOuverte(m); })
           .sort(function (a, b) { return a.ordre - b.ordre; }).map(missionJson);
       },
       ap_progression: function () { exiger(["apporteur"]); return { aujourdhui: cleJour(new Date()), jours: copie(db.activite[compte.user_id] || []) }; },
@@ -1937,6 +2029,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       ap_anteriorite: function (a) {
         exiger(["apporteur", "admin"]);
         var m = missionDe(a.p_mission); if (!m) throw new ErreurApi("Mission introuvable.", "P0002", 404);
+        if (!missionOuverte(m)) throw new ErreurApi("Cette mission ne vous est pas ouverte.", "42501", 403);
         return anterieur(m, siren(a.p_siren), telCle(a.p_telephone)) ? { libre: false, mois: m.anteriorite_mois } : { libre: true };
       },
       ap_deposer: function (a) {
@@ -1945,6 +2038,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         if (!compte.charte_le) throw new ErreurApi("Acceptez la charte avant de transmettre un lead.", "42501", 403);
         var m = missionDe(p.mission_id);
         if (!m || !m.actif) throw new ErreurApi("Cette mission n'est plus ouverte.", "P0002", 404);
+        if (!missionOuverte(m)) throw new ErreurApi("Cette mission ne vous est pas ouverte.", "42501", 403);
         if (p.accord_prospect !== true) throw new ErreurApi("L'accord du prospect est obligatoire.", "22023", 400);
         if (!String(p.societe || "").trim() || !String(p.contact || "").trim() || !telCle(p.telephone)) throw new ErreurApi("Entreprise, contact et téléphone sont obligatoires.", "22023", 400);
         if (p.type === "rdv" && (!p.rdv_le || new Date(p.rdv_le).getTime() < Date.now() - 36e5)) throw new ErreurApi("Date de rendez-vous invalide ou passée.", "22023", 400);
@@ -1972,6 +2066,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       },
       ap_client_maj_depot: function (a) {
         exiger(["client"]);
+        if (droitDemo(compte) !== "validation") throw new ErreurApi("Accès refusé : votre accès est en lecture seule.", "42501", 403);
         var d = db.depots.find(function (x) { return x.id === a.p_id && missionDe(x.mission_id).client_id === compte.client_id && x.statut !== "doublon"; });
         if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
         d.statut = a.p_statut; d.motif = String(a.p_motif || "").trim(); d.maj_le = new Date().toISOString();
@@ -1983,6 +2078,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         return db.depots.slice().sort(function (a, b) { return a.depose_le < b.depose_le ? 1 : -1; }).map(function (d) {
           var o = copie(d), m = missionDe(d.mission_id), c = clientDe(m.client_id), p = profilDe(d.apporteur);
           delete o.carnet_id;
+          if (droitDemo(compte) !== "complet") ARGENT.forEach(function (k) { delete o[k]; });
           o.mission = m.titre; o.client_id = c.id; o.client = c.nom; o.apporteur_nom = p.nom || p.email; o.apporteur_email = p.email;
           var ant = d.anteriorite_de ? db.depots.find(function (x) { return x.id === d.anteriorite_de; }) : null;
           o.anteriorite_numero = ant ? ant.numero : null;
@@ -1991,9 +2087,10 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         });
       },
       ap_admin_maj_depot: function (a) {
-        exiger(["admin"]);
+        exigerDroit(["complet", "gestion"]);
         var d = db.depots.find(function (x) { return x.id === a.p_id; }); if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
         var p = a.p || {}, avant = d.statut, motifAvant = d.motif;
+        if (droitDemo(compte) !== "complet" && ARGENT.some(function (k) { return k in p; })) throw new ErreurApi("Accès refusé : les montants sont réservés à l'administrateur.", "42501", 403);
         ["statut", "motif", "note_interne", "facturation", "commission_statut"].forEach(function (k) { if (k in p) d[k] = p[k]; });
         ["montant_client", "commission"].forEach(function (k) { if (k in p) d[k] = p[k] === "" || p[k] === null ? null : Number(p[k]); });
         if ("commission_payee_le" in p) d.commission_payee_le = p.commission_payee_le || null;
@@ -2011,7 +2108,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         });
       },
       ap_admin_mission_enregistrer: function (a) {
-        exiger(["admin"]);
+        exigerDroit(["complet", "gestion"]);
         var p = a.p || {};
         if (!p.client_id || !clientDe(p.client_id)) throw new ErreurApi("Choisissez un client.", "22023", 400);
         if (!String(p.titre || "").trim()) throw new ErreurApi("Donnez un titre à la mission.", "22023", 400);
@@ -2036,7 +2133,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         });
       },
       ap_admin_client_enregistrer: function (a) {
-        exiger(["admin"]);
+        exigerDroit(["complet", "gestion"]);
         var p = a.p || {};
         if (!String(p.nom || "").trim()) throw new ErreurApi("Donnez un nom au client.", "22023", 400);
         var c = p.id ? clientDe(p.id) : null;
@@ -2049,25 +2146,60 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         exiger(["admin"]);
         return db.profils.map(function (p) {
           var mes = db.depots.filter(function (d) { return d.apporteur === p.user_id; });
-          return { user_id: p.user_id, role: p.role, email: p.email, nom: p.nom, telephone: p.telephone, societe: p.societe, siret: p.siret, ville: p.ville, client_id: p.client_id, client: p.client_id ? clientDe(p.client_id).nom : null, statut: p.statut, active: !p.doit_changer_mdp, charte_le: p.charte_le, cree_le: p.cree_le,
+          return { user_id: p.user_id, role: p.role, email: p.email, nom: p.nom, telephone: p.telephone, societe: p.societe, siret: p.siret, ville: p.ville, client_id: p.client_id, client: p.client_id ? clientDe(p.client_id).nom : null, statut: p.statut, active: !p.doit_changer_mdp, charte_le: p.charte_le, cree_le: p.cree_le, droit: droitDemo(p), missions: p.missions ? p.missions.slice() : null,
             leads: mes.filter(function (d) { return d.statut !== "doublon"; }).length,
             valides: mes.filter(function (d) { return ["recevable", "rdv_tenu", "signe"].indexOf(d.statut) >= 0; }).length,
             signes: mes.filter(function (d) { return d.statut === "signe"; }).length,
-            commissions_dues: mes.filter(function (d) { return d.commission_statut === "due"; }).reduce(function (s, d) { return s + (Number(d.commission) || 0); }, 0),
-            commissions_payees: mes.filter(function (d) { return d.commission_statut === "payee"; }).reduce(function (s, d) { return s + (Number(d.commission) || 0); }, 0) };
+            commissions_dues: droitDemo(compte) !== "complet" ? null : mes.filter(function (d) { return d.commission_statut === "due"; }).reduce(function (s, d) { return s + (Number(d.commission) || 0); }, 0),
+            commissions_payees: droitDemo(compte) !== "complet" ? null : mes.filter(function (d) { return d.commission_statut === "payee"; }).reduce(function (s, d) { return s + (Number(d.commission) || 0); }, 0) };
         });
       },
       ap_admin_personne_maj: function (a) {
-        exiger(["admin"]);
+        exigerDroit(["complet"]);
         var p = profilDe(a.p_user); if (!p) throw new ErreurApi("Personne introuvable.", "P0002", 404);
         if (p.user_id === compte.user_id && a.p.statut === "suspendu") throw new ErreurApi("Vous ne pouvez pas suspendre votre propre accès.", "22023", 400);
         ["nom", "telephone", "societe", "siret", "ville", "statut"].forEach(function (k) { if (k in a.p) p[k] = String(a.p[k] || "").trim(); });
         if (p.role === "client" && a.p.client_id) p.client_id = a.p.client_id;
         return { user_id: p.user_id };
       },
+      ap_admin_acces: function () {
+        exigerDroit(["complet"]);
+        var ordre = { admin: 0, apporteur: 1, client: 2 };
+        return db.profils.slice().sort(function (a, b) { return ordre[a.role] - ordre[b.role] || String(a.nom || a.email).localeCompare(String(b.nom || b.email), "fr"); }).map(accesJson);
+      },
+      ap_admin_droit_maj: function (a) {
+        exigerDroit(["complet"]);
+        var p = profilDe(a.p_user), q = a.p || {};
+        if (!p) throw new ErreurApi("Personne introuvable.", "P0002", 404);
+        if (p.user_id === compte.user_id) throw new ErreurApi("Vous ne pouvez pas modifier vos propres droits.", "22023", 400);
+        var droit = q.droit || droitDemo(p);
+        if ((DROITS_VALIDES[p.role] || []).indexOf(droit) < 0) throw new ErreurApi("Droit invalide pour ce rôle.", "22023", 400);
+        if ("statut" in q && ["actif", "suspendu"].indexOf(q.statut) < 0) throw new ErreurApi("Statut invalide.", "22023", 400);
+        var lesMissions = "missions" in q ? missionsValides(p.role, q.missions) : p.missions;
+        p.droit = droit; p.missions = p.role === "apporteur" ? (lesMissions || null) : null;
+        if (q.statut) p.statut = q.statut;
+        return accesJson(p);
+      },
+      ap_admin_mission_supprimer: function (a) {
+        exigerDroit(["complet"]);
+        var m = missionDe(a.p_id); if (!m) throw new ErreurApi("Mission introuvable.", "P0002", 404);
+        if (db.depots.some(function (d) { return d.mission_id === m.id; })) throw new ErreurApi("Cette mission a déjà reçu des leads : fermez-la plutôt. Leur historique et les commissions restent.", "23503", 409);
+        db.profils.forEach(function (p) { if (p.missions) p.missions = p.missions.filter(function (x) { return x !== m.id; }); });
+        db.carnet.forEach(function (f) { if (f.mission_id === m.id) f.mission_id = null; });
+        db.missions = db.missions.filter(function (x) { return x.id !== m.id; });
+        return { id: m.id };
+      },
+      ap_admin_client_supprimer: function (a) {
+        exigerDroit(["complet"]);
+        var c = clientDe(a.p_id); if (!c) throw new ErreurApi("Client introuvable.", "P0002", 404);
+        if (db.missions.some(function (m) { return m.client_id === c.id; })) throw new ErreurApi("Ce client a encore des missions : supprimez-les ou rattachez-les à un autre client.", "23503", 409);
+        if (db.profils.some(function (p) { return p.client_id === c.id; })) throw new ErreurApi("Des accès sont rattachés à ce client : désactivez-le plutôt.", "23503", 409);
+        db.clients = db.clients.filter(function (x) { return x.id !== c.id; });
+        return { id: c.id };
+      },
       ap_admin_reglages: function () { exiger(["admin"]); return { plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte } }; },
       ap_admin_reglages_enregistrer: function (a) {
-        exiger(["admin"]);
+        exigerDroit(["complet"]);
         if (a.p.plateforme) db.reglages.plateforme = { nom: String(a.p.plateforme.nom || "").trim(), email_contact: String(a.p.plateforme.email_contact || "").trim(), tel_contact: String(a.p.plateforme.tel_contact || "").trim() };
         if (a.p.charte && String(a.p.charte.texte || "").trim() && a.p.charte.texte !== db.reglages.charte.texte) db.reglages.charte = { texte: a.p.charte.texte, maj_le: new Date().toISOString() };
         return F.ap_admin_reglages();
@@ -2091,11 +2223,14 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       },
       fonction: function (nom, corps) {
         return attente().then(function () {
-          exiger(["admin"]);
+          exigerDroit(["complet"]);
           var mdp = "Demo-" + Math.random().toString(36).slice(2, 6) + "-" + Math.random().toString(36).slice(2, 6);
           if (corps.action === "creer") {
             if (db.profils.some(function (p) { return p.email === String(corps.email).toLowerCase(); })) throw new ErreurApi("Cette adresse a déjà un compte. Utilisez plutôt « Réinitialiser l'accès ».", "", 409);
-            var p = { user_id: nid(), role: corps.role, email: String(corps.email).toLowerCase(), nom: corps.nom || "", telephone: corps.telephone || "", societe: corps.societe || "", siret: chiffres(corps.siret), ville: corps.ville || "", client_id: corps.role === "client" ? corps.client_id : null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: new Date().toISOString() };
+            var droit = corps.droit || droitDefaut(corps.role);
+            if ((DROITS_VALIDES[corps.role] || []).indexOf(droit) < 0) throw new ErreurApi("Droit invalide pour ce rôle.", "22023", 400);
+            var lesMissions = missionsValides(corps.role, corps.missions);
+            var p = { user_id: nid(), role: corps.role, email: String(corps.email).toLowerCase(), nom: corps.nom || "", telephone: corps.telephone || "", societe: corps.societe || "", siret: chiffres(corps.siret), ville: corps.ville || "", client_id: corps.role === "client" ? corps.client_id : null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: new Date().toISOString(), droit: droit, missions: lesMissions, derniere_connexion: null };
             db.profils.push(p);
             return { user_id: p.user_id, email: p.email, mot_de_passe: mdp };
           }
@@ -2252,7 +2387,11 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
   var etat = { moi: null, missions: null, carnet: null, depots: null, admin: {}, client: {} };
   function viderEtat() { etat = { moi: null, missions: null, carnet: null, depots: null, admin: {}, client: {} }; }
 
-  function messageErreur(e) { return (e && e.message) || "Une erreur est survenue."; }
+  function messageErreur(e) {
+    // Une fonction de la base pas encore installée : on le dit simplement, sans le message technique.
+    if (e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || "")))) return "Cette action n'est pas encore installée sur la base : il reste une étape à faire dans Supabase.";
+    return (e && e.message) || "Une erreur est survenue.";
+  }
   function surErreur(e) {
     if (e && e.code === "session") { allerConnexion(e.message); return; }
     toast(messageErreur(e), "erreur");
@@ -2297,10 +2436,11 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
 
   var NAVS = {
     apporteur: [["/", "maison", "Accueil"], ["/recherche", "loupe", "Recherche"], ["/carnet", "carnet", "Carnet"], ["/missions", "cible", "Missions"], ["/leads", "envoi", "Mes leads"], ["/progression", "trophee", "Progression", true], ["/compte", "personne", "Compte", true]],
-    admin: [["/a/leads", "envoi", "Leads"], ["/a/missions", "cible", "Missions"], ["/a/reseau", "reseau", "Réseau"], ["/a/finances", "euro", "Finances"], ["/a/reglages", "reglages", "Réglages"]],
+    admin: [["/a/leads", "envoi", "Leads"], ["/a/missions", "cible", "Missions"], ["/a/reseau", "reseau", "Réseau"], ["/a/acces", "cle", "Accès", false, "complet"], ["/a/finances", "euro", "Finances", false, "complet"], ["/a/reglages", "reglages", "Réglages", true, "complet"]],
     client: [["/c/leads", "envoi", "Leads reçus"], ["/compte", "personne", "Compte"]]
   };
   var ACCUEILS = { apporteur: "/", admin: "/a/leads", client: "/c/leads" };
+  function navDe(role) { return NAVS[role].filter(function (n) { return !n[4] || droitDe(etat.moi) === n[4]; }); }
 
   var coquille = null;
   function monterCoquille() {
@@ -2316,14 +2456,17 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       h("a", { class: "pastille", href: "#/compte", "aria-label": "Mon compte", title: etat.moi.nom || etat.moi.email }, initiales(etat.moi.nom, etat.moi.email))
     );
     racine.appendChild(barre);
+    document.body.classList.toggle("en-demo", api.mode === "demo");
     if (api.mode === "demo") {
       racine.appendChild(h("div", { class: "bandeau-demo" }, "Démo : données fictives.",
         h("button", { type: "button", onclick: function () { quitterDemo(); } }, "Changer de rôle")));
     }
     var page = h("main", { class: "page", id: "page", tabindex: "-1" });
+    // Ce qui s'ajoute après coup (onglets, listes redessinées) passe aussi par les droits.
+    if (window.MutationObserver) new MutationObserver(function (ms) { ms.forEach(function (mu) { Array.prototype.forEach.call(mu.addedNodes, function (n) { if (n.nodeType === 1) appliquerDroits(n); }); }); }).observe(page, { childList: true, subtree: true });
     racine.appendChild(page);
     var nav = h("nav", { class: "onglets", "aria-label": "Navigation principale" });
-    NAVS[role].forEach(function (n) { nav.appendChild(h("a", { class: "onglet" + (n[3] ? " seul-bureau" : ""), href: "#" + n[0], "data-chemin": n[0] }, icone(n[1]), h("span", null, n[2]))); });
+    navDe(role).forEach(function (n) { nav.appendChild(h("a", { class: "onglet" + (n[3] ? " seul-bureau" : ""), href: "#" + n[0], "data-chemin": n[0] }, icone(n[1]), h("span", null, n[2]))); });
     var indic = h("span", { class: "nav-indic", "aria-hidden": "true" });
     nav.appendChild(indic);
     racine.appendChild(nav);
@@ -2344,7 +2487,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
   function ouvrirPalette() {
     if (!etat.moi || !coquille || document.querySelector("dialog.palette")) return;
     var role = etat.moi.role, items = [];
-    NAVS[role].forEach(function (n) { items.push({ t: n[2], s: "Aller à", i: n[1], c: n[0] }); });
+    navDe(role).forEach(function (n) { items.push({ t: n[2], s: "Aller à", i: n[1], c: n[0] }); });
     if (role === "apporteur") {
       items.push({ t: "Nouvelle fiche", s: "Action", i: "plus", c: "/fiche/nouvelle" }, { t: "Transmettre un lead", s: "Action", i: "envoi", c: "/transmettre" });
       (etat.carnet || []).forEach(function (f) { items.push({ t: f.societe || f.contact, s: ["Fiche", f.contact, f.ville].filter(Boolean).join(" · "), i: "carnet", c: "/fiche/" + f.id }); });
@@ -2410,6 +2553,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
     var role = etat.moi.role;
     var prefixeOk = role === "admin" ? /^\/(a\/|compte$)/.test(chemin) : role === "client" ? /^\/(c\/|compte$)/.test(chemin) : !/^\/(a|c)\//.test(chemin);
     if (!prefixeOk) { location.replace("#" + ACCUEILS[role]); return; }
+    if (role === "admin" && /^\/a\/(acces|finances|reglages)$/.test(chemin) && !peut("acces")) { location.replace("#/a/leads"); return; }
     var trouve = null, params = [];
     for (var i = 0; i < routes.length; i++) { var m = chemin.match(routes[i].re); if (m) { trouve = routes[i]; params = m.slice(1).map(decodeURIComponent); break; } }
     if (!trouve) { location.replace("#" + ACCUEILS[role]); return; }
@@ -2426,6 +2570,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       var contenu = h("div", { class: "vue-entree" + (res.etroit ? " page-etroite" : ""), style: res.etroit ? { margin: "0 auto" } : null }, res.contenu);
       page.appendChild(contenu);
       if (res.apres) res.apres();
+      appliquerDroits(contenu);
       compter(contenu);
       contenu.classList.add("frais"); setTimeout(function () { contenu.classList.remove("frais"); }, 1700);
       placerIndic(); majPuceJeu();
@@ -2465,16 +2610,9 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
     }, 30);
   }
 
-  function secretJetable() {
-    var o = new Uint8Array(24); window.crypto.getRandomValues(o);
-    return Array.prototype.map.call(o, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("") + "Aa!";
-  }
-
-  // Écran par défaut : l'adresse mail, puis le code reçu par mail. Le mot de passe reste possible.
-  function allerConnexion(message, parMdp) {
+  function allerConnexion(message) {
     viderEtat();
     if (api && api.mode === "demo") { ecranDemo(); return; }
-    if (!parMdp) { ecranMail(message); return; }
     var email = saisie({ type: "email", autocomplete: "username", inputmode: "email", required: true, value: lire("apporteurs-dernier-email") || "" });
     var mdp = saisie({ type: "password", autocomplete: "current-password", required: true });
     var erreur = h("div", { class: "erreur-form", role: "alert" }, message || "");
@@ -2498,69 +2636,8 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       h("h1", null, "Connexion"),
       h("p", { class: "sous" }, "Votre accès vous a été transmis par la société. À la première connexion, vous choisirez votre propre mot de passe."),
       h("div", { class: "carte carte-corps" }, form),
-      h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société."),
-      h("p", { class: "acces-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Recevoir plutôt un code par mail"))
+      h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société.")
     ]);
-  }
-
-  function ecranMail(message) {
-    var email = saisie({ type: "email", autocomplete: "email", inputmode: "email", placeholder: "vous@exemple.fr", required: true, value: lire("apporteurs-dernier-email") || "" });
-    var erreur = h("div", { class: "erreur-form", role: "alert" }, message || "");
-    var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, "Recevoir mon code par mail");
-    var form = h("form", { novalidate: true, onsubmit: function (e) {
-      e.preventDefault();
-      erreur.textContent = "";
-      var adr = String(email.value || "").trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adr)) { erreur.textContent = "Saisissez une adresse mail complète."; email.focus(); return; }
-      enCours(bouton, true);
-      api.demanderCode(adr).then(function () { ecrire("apporteurs-dernier-email", adr); ecranCode(adr); }, function (er) { enCours(bouton, false); erreur.textContent = messageErreur(er); });
-    } }, champ("Adresse mail", email), erreur, h("div", { style: { marginTop: "18px" } }, bouton));
-    ecranAcces([
-      h("h1", null, "Connexion"),
-      h("p", { class: "sous" }, "Saisissez votre adresse mail : vous recevez un code de connexion, sans mot de passe à retenir."),
-      h("div", { class: "carte carte-corps" }, form),
-      h("p", { class: "acces-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion("", true); } }, "Se connecter avec un mot de passe"))
-    ]);
-  }
-
-  function ecranCode(adr) {
-    var code = h("input", { class: "saisie saisie-code", type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "000000" });
-    var erreur = h("div", { class: "erreur-form", role: "alert" });
-    var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, "Ouvrir mon espace");
-    var enVerif = false;
-    function valider() {
-      var c = chiffres(code.value);
-      if (enVerif) return;
-      erreur.textContent = "";
-      if (c.length !== 6) { erreur.textContent = "Recopiez les 6 chiffres du mail."; code.focus(); return; }
-      enVerif = true; enCours(bouton, true);
-      api.verifierCode(adr, c).then(function () { return ouvrir(); }, function (er) { enVerif = false; enCours(bouton, false); erreur.textContent = messageErreur(er); code.value = ""; code.focus(); });
-    }
-    code.addEventListener("input", function () {
-      var c = chiffres(code.value).slice(0, 6);
-      if (code.value !== c) code.value = c;
-      if (c.length === 6) valider();
-    });
-    var reste = 60;
-    var renvoyer = h("button", { class: "btn btn-plat btn-petit", type: "button", disabled: true, onclick: function () {
-      renvoyer.disabled = true;
-      api.demanderCode(adr).then(function () { toast("Nouveau code envoyé."); reste = 60; compte(); }, function (er) { erreur.textContent = messageErreur(er); reste = 30; compte(); });
-    } }, "Renvoyer le code");
-    function compte() {
-      if (!renvoyer.isConnected && reste < 60) return;
-      renvoyer.disabled = reste > 0;
-      renvoyer.textContent = reste > 0 ? "Renvoyer le code (" + reste + " s)" : "Renvoyer le code";
-      if (reste > 0) { reste--; setTimeout(compte, 1000); }
-    }
-    ecranAcces([
-      h("h1", null, "Votre code"),
-      h("p", { class: "sous" }, "Envoyé à " + adr + ". Saisissez-le ci-dessous."),
-      h("div", { class: "carte carte-corps" }, h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); valider(); } },
-        champ("Code à 6 chiffres", code), erreur, h("div", { style: { marginTop: "18px" } }, bouton))),
-      h("p", { class: "acces-pied" }, renvoyer, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Changer d'adresse")),
-      h("p", { class: "acces-pied", style: { marginTop: "8px" } }, "Rien reçu au bout d'une minute ? Regardez dans les indésirables, puis vérifiez l'adresse.")
-    ]);
-    compte();
   }
 
   function ecranDemo() {
@@ -2647,11 +2724,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         ecranMessage("Accès suspendu", "Votre accès est suspendu." + (c.email_contact ? " Pour en parler : " + c.email_contact + "." : ""));
         return;
       }
-      if (moi.doit_changer_mdp && api.mode !== "demo") {
-        if (!(api.parCode && api.parCode())) { ecranMotDePasse(); return; }
-        // Entrée par code : pas de mot de passe à choisir. Le provisoire est remplacé par une valeur que personne ne connaît.
-        return api.changerMdp(secretJetable()).then(null, function () {}).then(function () { return appel("ap_mdp_modifie"); }).then(function () { return ouvrir(); });
-      }
+      if (moi.doit_changer_mdp && api.mode !== "demo") { ecranMotDePasse(); return; }
       var charteAjour = moi.charte_le && (!moi.charte || !moi.charte.maj_le || new Date(moi.charte_le) >= new Date(moi.charte.maj_le));
       if (moi.role === "apporteur" && !charteAjour) { ecranCharte(!!moi.charte_le); return; }
       monterCoquille();
@@ -3896,7 +3969,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       if (moi.role === "apporteur") { p.societe = c.societe.value; p.siret = c.siret.value; }
       appel("ap_profil_maj", { p: p }).then(function (m) { enCours(bProfil, false); etat.moi = Object.assign(etat.moi, m); toast("Profil enregistré."); }, function (er) { enCours(bProfil, false); surErreur(er); });
     } },
-      h("dl", { class: "cles", style: { marginBottom: "14px" } }, h("dt", null, "Nom"), h("dd", null, moi.nom || ""), h("dt", null, "Identifiant"), h("dd", null, moi.email), h("dt", null, "Rôle"), h("dd", null, (ROLES[moi.role] || moi.role) + (moi.client ? " · " + moi.client : ""))),
+      h("dl", { class: "cles", style: { marginBottom: "14px" } }, h("dt", null, "Nom"), h("dd", null, moi.nom || ""), h("dt", null, "Identifiant"), h("dd", null, moi.email), h("dt", null, "Rôle"), h("dd", null, (ROLES[moi.role] || moi.role) + (moi.client ? " · " + moi.client : "") + (moi.role !== "apporteur" ? " · " + libelleDroit(moi.role, droitDe(moi)) : ""))),
       h("div", { class: "rangee rangee-2" }, champ("Téléphone", c.telephone), champ("Ville", c.ville)),
       moi.role === "apporteur" ? h("div", { class: "rangee rangee-2" }, champ("Votre entreprise", c.societe), champ("SIRET", c.siret)) : null,
       h("div", { class: "actions", style: { marginTop: "16px" } }, bProfil));
@@ -3948,6 +4021,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         moi.role === "apporteur" ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "6px" } }, "La charte"), h("p", { class: "attenue petit", style: { marginBottom: "12px" } }, moi.charte_le ? "Acceptée le " + date(moi.charte_le) + "." : ""),
           h("button", { class: "btn", type: "button", onclick: function () { fenetre("La charte", texteRiche(moi.charte && moi.charte.texte), null); } }, "Relire la charte")) : null,
         donnees,
+        moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages", style: { marginTop: "16px" } }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
         moi.plateforme && (moi.plateforme.email_contact || moi.plateforme.tel_contact) ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Contact"),
           h("p", null, moi.plateforme.email_contact ? h("a", { href: "mailto:" + moi.plateforme.email_contact }, moi.plateforme.email_contact) : null, moi.plateforme.email_contact && moi.plateforme.tel_contact ? " · " : null, moi.plateforme.tel_contact ? h("a", { href: telLien(moi.plateforme.tel_contact) }, moi.plateforme.tel_contact) : null)) : null,
@@ -3995,7 +4069,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
           etat.client.depots = null; toast("Statut enregistré : " + STATUTS[statut][0] + "."); aller("/c/lead/" + d.id);
         }, function (e) { enCours(btn, false); surErreur(e); });
       }
-      var choix = d.statut === "recu" ? [["recevable", "Valider", "btn-primaire"], ["deja_connu", "Déjà connu", ""], ["hors_cible", "Hors cible", ""]]
+      var choix = !peut("qualifier") ? [] : d.statut === "recu" ? [["recevable", "Valider", "btn-primaire"], ["deja_connu", "Déjà connu", ""], ["hors_cible", "Hors cible", ""]]
         : d.statut === "recevable" ? [["rdv_tenu", "RDV tenu", "btn-primaire"], ["signe", "Signé", ""], ["perdu", "Sans suite", ""]]
         : d.statut === "rdv_tenu" ? [["signe", "Signé", "btn-primaire"], ["perdu", "Sans suite", ""]]
         : d.statut === "signe" ? [["annule", "Vente annulée", "btn-danger"]] : [];
@@ -4006,6 +4080,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         contenu: [
           retour("/c/leads", "Leads reçus"),
           entete(d.societe, "n° " + d.numero + " · " + d.mission + " · reçu le " + date(d.depose_le), [badgeStatut(d.statut)]),
+          !peut("qualifier") ? h("div", { class: "note", style: { marginBottom: "14px" } }, icone("info"), "Votre accès est en lecture seule : vous suivez ce lead sans le modifier.") : null,
           boutons.length ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Où en est ce lead ?"), champ("Commentaire", motif, "Visible par la société et par l'apporteur."), h("div", { class: "actions", style: { marginTop: "14px" } }, boutons)) : null,
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Le prospect"), blocProspect(d)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Qualification"), blocQualification(d)),
@@ -4063,6 +4138,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         contenu: [
           entete("Leads", "Tout ce que le réseau a transmis, horodaté.", [h("button", { class: "btn", type: "button", onclick: function () {
             var cols = [["numero", "N°"], ["depose_le", "Transmis le"], ["client", "Client"], ["mission", "Mission"], ["apporteur_nom", "Apporteur"], ["societe", "Entreprise"], ["siren", "SIREN"], ["contact", "Contact"], ["telephone", "Téléphone"], ["ville", "Ville"], ["statut", "Statut"], ["montant_client", "Montant client"], ["facturation", "Facturation"], ["commission", "Commission"], ["commission_statut", "Statut commission"]];
+            if (!peut("argent")) cols = cols.filter(function (c) { return ["montant_client", "facturation", "commission", "commission_statut"].indexOf(c[0]) < 0; });
             telechargerCsv("leads.csv", [cols.map(function (c) { return c[1]; })].concat(base().map(function (d) { return cols.map(function (c) { var v = d[c[0]]; return c[0] === "depose_le" ? horodatage(v) : c[0] === "statut" ? (STATUTS[v] || [v])[0] : c[0] === "facturation" ? FACTURATION[v] : c[0] === "commission_statut" ? COMMISSIONS[v] : v; }); })));
           } }, icone("telecharger"), "Exporter")]),
           h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
@@ -4086,7 +4162,9 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         commission_statut: liste(Object.keys(COMMISSIONS).map(function (k) { return [k, COMMISSIONS[k]]; }), d.commission_statut),
         commission_payee_le: saisie({ type: "date", value: d.commission_payee_le || "" })
       };
-      c.statut.addEventListener("change", function () { if (c.statut.value === "signe" && c.commission_statut.value === "a_venir" && c.commission.value) c.commission_statut.value = "due"; });
+      var argent = peut("argent");
+      if (!argent) ["montant_client", "facturation", "commission", "commission_statut", "commission_payee_le"].forEach(function (k) { delete c[k]; });
+      c.statut.addEventListener("change", function () { if (argent && c.statut.value === "signe" && c.commission_statut.value === "a_venir" && c.commission.value) c.commission_statut.value = "due"; });
       var bouton = h("button", { class: "btn btn-primaire", type: "submit" }, "Enregistrer");
       var form = h("form", { novalidate: true, onsubmit: function (e) {
         e.preventDefault();
@@ -4094,11 +4172,11 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         enCours(bouton, true);
         appel("ap_admin_maj_depot", { p_id: d.id, p: p }).then(function () { enCours(bouton, false); etat.admin.depots = null; toast("Lead mis à jour."); aller("/a/lead/" + d.id); }, function (er) { enCours(bouton, false); surErreur(er); });
       } },
-        h("div", { class: "rangee rangee-2" }, champ("Statut", c.statut), champ("Facturation au client", c.facturation)),
+        argent ? h("div", { class: "rangee rangee-2" }, champ("Statut", c.statut), champ("Facturation au client", c.facturation)) : champ("Statut", c.statut),
         champ("Motif", c.motif, "Visible par l'apporteur et par le client."),
         champ("Note interne", c.note_interne, "Visible par la société seulement."),
-        h("div", { class: "rangee rangee-2" }, champ("Montant dû par le client", c.montant_client), champ("Commission de l'apporteur", c.commission)),
-        h("div", { class: "rangee rangee-2" }, champ("Statut de la commission", c.commission_statut), champ("Payée le", c.commission_payee_le)),
+        argent ? h("div", { class: "rangee rangee-2" }, champ("Montant dû par le client", c.montant_client), champ("Commission de l'apporteur", c.commission)) : null,
+        argent ? h("div", { class: "rangee rangee-2" }, champ("Statut de la commission", c.commission_statut), champ("Payée le", c.commission_payee_le)) : null,
         h("div", { class: "actions", style: { marginTop: "16px" } }, bouton));
       return {
         titre: "Lead n° " + d.numero,
@@ -4125,12 +4203,12 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       return {
         titre: "Missions",
         contenu: [
-          entete("Missions", "Ce que vous proposez aux apporteurs, client par client.", [h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=oob" }, "Modèle OOB"), h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=jeunes" }, "Modèle jeunes entreprises"), h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle" }, icone("plus"), "Nouvelle mission")]),
+          entete("Missions", "Ce que vous proposez aux apporteurs, client par client.", [h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=oob", "data-ecriture": true }, "Modèle OOB"), h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=jeunes", "data-ecriture": true }, "Modèle jeunes entreprises"), h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle", "data-ecriture": true }, icone("plus"), "Nouvelle mission")]),
           missions.length ? h("div", { class: "carte" }, h("ul", { class: "liste" }, missions.map(function (m) {
             return h("li", null, h("a", { class: "ligne", href: "#/a/mission/" + m.id },
               h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, m.titre), h("div", { class: "ligne-sous" }, m.client + " · " + m.leads + " lead" + (m.leads > 1 ? "s" : "") + " · " + m.signes + " signé" + (m.signes > 1 ? "s" : ""))),
-              h("div", { class: "ligne-fin" }, m.actif ? badge("Ouverte", "vert") : badge("Fermée", "gris")), icone("chevron", "chevron")));
-          }))) : h("div", { class: "carte" }, vide("cible", "Aucune mission", "Créez d'abord un client dans Réseau, puis sa mission.", [h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle" }, "Nouvelle mission")]))
+              h("div", { class: "ligne-fin" }, m.actif ? badge("Ouverte", "vert") : badge("Fermée", "gris")), peut("ecrire") ? h("span", { class: "modifier-lien" }, icone("crayon"), h("span", { class: "seul-bureau-txt" }, "Modifier")) : icone("chevron", "chevron")));
+          }))) : h("div", { class: "carte" }, vide("cible", "Aucune mission", "Créez d'abord un client dans Réseau, puis sa mission.", [h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle", "data-ecriture": true }, "Nouvelle mission")]))
         ]
       };
     });
@@ -4172,7 +4250,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       var nouvelle = id === "nouvelle";
       var m = nouvelle ? (/[?&]modele=oob/.test(location.hash) ? missionOOB() : /[?&]modele=jeunes/.test(location.hash) ? modeleJeunes() : modeleMission()) : missions.find(function (x) { return x.id === id; });
       if (!m) throw new ErreurApi("Mission introuvable.");
-      if (!clients.length) return { titre: "Nouvelle mission", contenu: [retour("/a/missions", "Missions"), h("div", { class: "carte" }, vide("batiment", "Créez d'abord un client", "Une mission appartient toujours à un client.", [h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau" }, "Nouveau client")]))] };
+      if (!clients.length) return { titre: "Nouvelle mission", contenu: [retour("/a/missions", "Missions"), h("div", { class: "carte" }, vide("batiment", "Créez d'abord un client", "Une mission appartient toujours à un client.", [h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau", "data-ecriture": true }, "Nouveau client")]))] };
       var c = {
         client_id: liste(clients.map(function (x) { return [x.id, x.nom]; }), m.client_id || clients[0].id),
         titre: saisie({ value: m.titre || "" }),
@@ -4200,6 +4278,41 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       var objections = editeurListe("Objections", m.objections || [], [
         { k: "objection", lib: "Ce que dit le prospect" }, { k: "reponse", lib: "Ce qu'on peut répondre", type: "zone" }
       ], function () { return { objection: "", reponse: "" }; });
+      // Le nom affiché (OOB, par exemple) est celui du client : on le renomme d'ici, sans perdre ce qui est en cours de saisie.
+      var outilsClient = h("div", { class: "outils-client" });
+      var tete = entete(nouvelle ? "Nouvelle mission" : m.titre, nouvelle ? null : m.client);
+      function renommerClient(cl) {
+        var champNom = saisie({ value: cl.nom, autocomplete: "off" });
+        var erreurR = h("div", { class: "erreur-form", role: "alert" });
+        var f2;
+        var bR = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+          var nom = champNom.value.trim();
+          erreurR.textContent = "";
+          if (!nom) { erreurR.textContent = "Donnez un nom au client."; champNom.focus(); return; }
+          enCours(bR, true);
+          appel("ap_admin_client_enregistrer", { p: Object.assign({}, cl, { nom: nom }) }).then(function (x) {
+            f2.fermer();
+            etat.admin.clients = null; etat.admin.missions = null; etat.missions = null;
+            cl.nom = x.nom;
+            Array.prototype.forEach.call(c.client_id.options, function (o) { if (o.value === x.id) o.textContent = x.nom; });
+            var sous = tete.querySelector(".sous"); if (sous && String(c.client_id.value) === String(x.id)) sous.textContent = x.nom;
+            majOutilsClient();
+            toast("Client renommé : " + x.nom + ". Le nouveau nom apparaît partout.");
+          }, function (er) { enCours(bR, false); erreurR.textContent = messageErreur(er); });
+        } }, "Renommer");
+        f2 = fenetre("Renommer le client", h("div", null, champ("Nom du client", champNom, "Il change partout : missions, leads, accès client. Les apporteurs voient aussi ce nom."), erreurR),
+          [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f2.fermer(); } }, "Annuler"), bR]);
+        setTimeout(function () { try { champNom.focus(); champNom.select(); } catch (e) { /* sans focus */ } }, 60);
+      }
+      function majOutilsClient() {
+        vider(outilsClient);
+        var cl = clients.find(function (x) { return x.id === c.client_id.value; });
+        if (!cl) return;
+        outilsClient.appendChild(h("button", { class: "btn btn-plat btn-petit", type: "button", "data-ecriture": true, onclick: function () { renommerClient(cl); } }, icone("crayon"), "Renommer « " + cl.nom + " »"));
+        outilsClient.appendChild(h("a", { class: "btn btn-plat btn-petit", href: "#/a/client/" + cl.id }, "Fiche du client"));
+      }
+      c.client_id.addEventListener("change", majOutilsClient);
+      majOutilsClient();
       var erreur = h("div", { class: "erreur-form", role: "alert" });
       var bouton = h("button", { class: "btn btn-primaire", type: "submit" }, "Enregistrer la mission");
       var form = h("form", { novalidate: true, onsubmit: function (e) {
@@ -4215,7 +4328,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         appel("ap_admin_mission_enregistrer", { p: p }).then(function (res) { enCours(bouton, false); etat.admin.missions = null; etat.missions = null; toast("Mission enregistrée."); aller("/a/mission/" + res.id); }, function (er) { enCours(bouton, false); erreur.textContent = messageErreur(er); });
       } },
         h("div", { class: "carte carte-corps" },
-          h("div", { class: "rangee rangee-2" }, champ("Client", c.client_id), champ("État", c.actif)),
+          h("div", { class: "rangee rangee-2" }, h("div", null, champ("Client", c.client_id), outilsClient), champ("État", c.actif)),
           champ("Titre", c.titre), champ("En une ou deux phrases", c.resume, "Ce que l'apporteur lit en premier."),
           h("div", { class: "rangee rangee-2" }, champ("Secteur", c.secteur), champ("Zone", c.zone)),
           h("div", { class: "rangee rangee-2" }, champ("Antériorité (mois)", c.anteriorite_mois, "0 pour ne pas en appliquer."), champ("Ordre d'affichage", c.ordre))),
@@ -4229,7 +4342,24 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         erreur,
         h("div", { class: "pied-collant" }, h("div", { class: "actions", style: { justifyContent: "space-between" } },
           nouvelle ? h("span", { class: "petit attenue" }, "Préremplie avec un modèle à adapter.") : h("a", { class: "btn btn-plat", href: "#/a/missions" }, "Annuler"), bouton)));
-      return { titre: nouvelle ? "Nouvelle mission" : m.titre, contenu: [retour("/a/missions", "Missions"), entete(nouvelle ? "Nouvelle mission" : m.titre, nouvelle ? null : m.client), form] };
+      // Une mission sans lead se supprime. Une mission qui en a reçu se ferme : leur historique et les commissions restent.
+      var zoneSuppr = null;
+      if (!nouvelle) {
+        var nLeads = Number(m.leads || 0);
+        var bAction = nLeads ? (m.actif ? h("button", { class: "btn", type: "button", onclick: function () { c.actif.value = "non"; bouton.click(); } }, "Fermer la mission") : null)
+          : h("button", { class: "btn btn-danger", type: "button", onclick: function () {
+            confirmer("Supprimer cette mission ?", "« " + m.titre + " » disparaît de la plateforme. C'est définitif.", "Supprimer la mission", true).then(function (oui) {
+              if (!oui) return;
+              enCours(bAction, true);
+              appel("ap_admin_mission_supprimer", { p_id: m.id }).then(function () { etat.admin.missions = null; etat.admin.clients = null; etat.missions = null; toast("Mission supprimée."); aller("/a/missions"); }, function (er) { enCours(bAction, false); surErreur(er); });
+            });
+          } }, icone("poubelle"), "Supprimer la mission");
+        zoneSuppr = h("div", { class: "carte carte-corps zone-sensible", "data-droit": "complet", style: { marginTop: "16px" } },
+          h("h2", null, nLeads ? "Fermer la mission" : "Supprimer la mission"),
+          h("p", null, nLeads ? "Elle a reçu " + pluriel(nLeads, "lead") + " : elle ne peut pas être supprimée, pour garder leur historique et les commissions. " + (m.actif ? "Fermée, elle disparaît pour les apporteurs." : "Elle est déjà fermée : les apporteurs ne la voient plus.") : "Elle n'a reçu aucun lead : vous pouvez la supprimer."),
+          bAction ? h("div", { class: "actions" }, bAction) : null);
+      }
+      return { titre: nouvelle ? "Nouvelle mission" : m.titre, contenu: [retour("/a/missions", "Missions"), tete, form, zoneSuppr] };
     });
   });
 
@@ -4245,7 +4375,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         onglets.forEach(function (o) { segs.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": ongletReseau === o[0] ? "true" : "false", onclick: function () { ongletReseau = o[0]; dessiner(); } }, o[1])); });
         vider(zone);
         if (ongletReseau === "clients") {
-          zone.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau" }, icone("plus"), "Nouveau client")));
+          zone.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau", "data-ecriture": true }, icone("plus"), "Nouveau client")));
           zone.appendChild(clients.length ? h("div", { class: "carte" }, h("ul", { class: "liste" }, clients.map(function (c) {
             return h("li", null, h("a", { class: "ligne", href: "#/a/client/" + c.id },
               h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, c.nom), h("div", { class: "ligne-sous" }, [c.secteur, c.missions + " mission" + (c.missions > 1 ? "s" : ""), c.leads + " lead" + (c.leads > 1 ? "s" : ""), c.acces + " accès"].filter(Boolean).join(" · "))),
@@ -4255,10 +4385,10 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         }
         var role = ongletReseau === "admins" ? "admin" : "apporteur";
         var vus = personnes.filter(function (p) { return p.role === role || (ongletReseau === "clients" && p.role === "client"); });
-        zone.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, h("button", { class: "btn btn-primaire", type: "button", onclick: function () { inviter(role === "admin" ? "admin" : "apporteur", clients); } }, icone("plus"), role === "admin" ? "Ajouter un membre" : "Inviter un apporteur")));
+        zone.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, h("button", { class: "btn btn-primaire", type: "button", "data-droit": "complet", onclick: function () { inviter(role === "admin" ? "admin" : "apporteur", clients); } }, icone("plus"), role === "admin" ? "Ajouter un membre" : "Inviter un apporteur")));
         if (!vus.length) { zone.appendChild(h("div", { class: "carte" }, vide("reseau", "Personne pour l'instant", role === "apporteur" ? "Invitez votre premier apporteur : il recevra un identifiant et un mot de passe provisoire." : null))); return; }
         zone.appendChild(h("div", { class: "carte" }, h("ul", { class: "liste" }, vus.map(function (p) {
-          var sous = role === "apporteur" ? [p.leads + " lead" + (p.leads > 1 ? "s" : ""), p.signes + " signé" + (p.signes > 1 ? "s" : ""), Number(p.commissions_dues) ? euros(p.commissions_dues) + " à payer" : null].filter(Boolean).join(" · ") : p.email;
+          var sous = role === "apporteur" ? [p.leads + " lead" + (p.leads > 1 ? "s" : ""), p.signes + " signé" + (p.signes > 1 ? "s" : ""), Number(p.commissions_dues) ? euros(p.commissions_dues) + " à payer" : null].filter(Boolean).join(" · ") : p.email + " · " + libelleDroit("admin", p.droit);
           return h("li", null, h("a", { class: "ligne", href: "#/a/personne/" + p.user_id },
             h("span", { class: "pastille" }, initiales(p.nom, p.email)),
             h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, p.nom || p.email), h("div", { class: "ligne-sous" }, sous)),
@@ -4267,54 +4397,91 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         }))));
       }
       dessiner();
-      return { titre: "Réseau", contenu: [entete("Réseau", "Vos apporteurs, vos clients et votre équipe."), segs, zone] };
+      return { titre: "Réseau", contenu: [entete("Réseau", "Vos apporteurs, vos clients et votre équipe.", [h("a", { class: "btn", href: "#/a/acces", "data-droit": "complet" }, icone("cle"), "Accès et droits")]), segs, zone] };
     });
   });
 
+  // Aucun mail ne part de la plateforme : l'administrateur transmet lui-même l'identifiant et le mot de passe provisoire.
   function afficherAcces(res, nom, role) {
     var lien = location.origin + location.pathname;
-    var message = "Bonjour" + (prenom(nom) ? " " + prenom(nom) : "") + ",\n\nVoici votre accès à " + nomPlateforme() + " : " + lien + "\nPour vous connecter : saisissez votre adresse mail (" + res.email + "), vous recevez un code par mail.\n\nSi le mail n'arrive pas, choisissez « Se connecter avec un mot de passe ».\nMot de passe provisoire : " + res.mot_de_passe + " (valable jusqu'à votre première connexion)" + (role === "apporteur" ? " Vous lirez aussi notre charte : elle tient en une page." : "") + "\n\n" + (prenom(etat.moi.nom) || "");
+    var message = "Bonjour" + (prenom(nom) ? " " + prenom(nom) : "") + ",\n\nVoici votre accès à " + nomPlateforme() + " : " + lien +
+      "\n\nIdentifiant : " + res.email + "\nMot de passe provisoire : " + res.mot_de_passe +
+      "\n\nÀ la première connexion, vous choisirez votre propre mot de passe." + (role === "apporteur" ? " Vous lirez aussi notre charte, elle tient en une page." : "") +
+      "\n\n" + (prenom(etat.moi.nom) || "");
     var f;
-    var bCopier = h("button", { class: "btn btn-primaire", type: "button", onclick: function () { copier(message).then(function (ok) { toast(ok ? "Message copié. Envoyez-le par le canal de votre choix." : "Copie impossible : sélectionnez le texte."); }); } }, icone("copier"), "Copier le message");
+    var bCopier = h("button", { class: "btn btn-primaire", type: "button", onclick: function () { copier(message).then(function (ok) { toast(ok ? "Message copié. Transmettez-le par le canal de votre choix." : "Copie impossible : sélectionnez le texte."); }); } }, icone("copier"), "Copier le message");
     f = fenetre("Accès prêt", h("div", null,
-      h("p", { class: "attenue", style: { marginBottom: "12px" } }, "Mot de passe provisoire de " + (nom || res.email) + ". Il ne sera plus affiché : copiez le message maintenant."),
+      h("p", { class: "attenue", style: { marginBottom: "12px" } }, "Mot de passe provisoire de " + (nom || res.email) + ". Il ne sera plus affiché : copiez le message maintenant et transmettez-le vous-même."),
       h("div", { class: "secret" }, res.mot_de_passe),
-      h("textarea", { class: "saisie", rows: "8", readonly: true, style: { marginTop: "14px", fontSize: "14px" }, value: message })),
+      h("textarea", { class: "saisie", rows: "9", readonly: true, "aria-label": "Message à transmettre", style: { marginTop: "14px", fontSize: "14px" }, value: message })),
       [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f.fermer(); } }, "Fermer"), bCopier]);
   }
 
   function inviter(roleDefaut, clients, clientId) {
-    var c = {
-      role: liste([["apporteur", "Apporteur"], ["client", "Accès client"], ["admin", "Membre de la société"]], roleDefaut),
-      email: saisie({ type: "email", autocomplete: "off" }),
-      nom: saisie({ autocomplete: "off" }),
-      telephone: saisie({ type: "tel" }),
-      societe: saisie(),
-      siret: saisie({ inputmode: "numeric" }),
-      ville: saisie(),
-      client_id: liste((clients || []).map(function (x) { return [x.id, x.nom]; }), clientId || "")
-    };
-    var blocApporteur = h("div", null, h("div", { class: "rangee rangee-2" }, champ("Son entreprise", c.societe), champ("SIRET", c.siret, "Un apporteur indépendant a son propre numéro.")), champ("Ville", c.ville));
-    var blocClient = h("div", null, champ("Client", c.client_id));
-    function maj() { blocApporteur.hidden = c.role.value !== "apporteur"; blocClient.hidden = c.role.value !== "client"; }
-    c.role.addEventListener("change", maj); maj();
-    var erreur = h("div", { class: "erreur-form", role: "alert" });
-    var f;
-    var bouton = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
-      erreur.textContent = "";
-      var email = c.email.value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erreur.textContent = "Adresse mail invalide."; c.email.focus(); return; }
-      if (!c.nom.value.trim()) { erreur.textContent = "Indiquez le nom."; c.nom.focus(); return; }
-      if (c.role.value === "client" && !c.client_id.value) { erreur.textContent = "Créez d'abord le client dans l'onglet Clients."; return; }
-      enCours(bouton, true);
-      api.fonction("comptes", { action: "creer", role: c.role.value, email: email, nom: c.nom.value.trim(), telephone: c.telephone.value, societe: c.societe.value, siret: c.siret.value, ville: c.ville.value, client_id: c.role.value === "client" ? c.client_id.value : "" })
-        .then(function (res) { f.fermer(); etat.admin.personnes = null; afficherAcces(res, c.nom.value.trim(), c.role.value); rendre(); }, function (e) { enCours(bouton, false); erreur.textContent = messageErreur(e); });
-    } }, "Créer l'accès");
-    f = fenetre("Nouvel accès", h("div", null,
-      champ("Rôle", c.role), h("div", { class: "rangee rangee-2" }, champ("Adresse mail", c.email, "Elle servira d'identifiant."), champ("Nom", c.nom)),
-      champ("Téléphone", c.telephone), blocApporteur, blocClient,
-      h("p", { class: "tres-petit discret", style: { marginTop: "14px" } }, "Aucun mail n'est envoyé : vous transmettez vous-même l'accès."), erreur),
-      [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f.fermer(); } }, "Annuler"), bouton]);
+    return charger("admin.missions", "ap_admin_missions").then(function (missions) {
+      missions = missions || [];
+      var c = {
+        role: liste([["apporteur", "Apporteur d'affaires"], ["client", "Accès client"], ["admin", "Membre de la société"]], roleDefaut || "apporteur"),
+        email: saisie({ type: "email", autocomplete: "off" }),
+        nom: saisie({ autocomplete: "off" }),
+        droit: h("select", { class: "saisie" }),
+        telephone: saisie({ type: "tel" }),
+        societe: saisie(),
+        siret: saisie({ inputmode: "numeric" }),
+        ville: saisie(),
+        client_id: liste((clients || []).map(function (x) { return [x.id, x.nom]; }), clientId || "")
+      };
+      var aideDroit = h("p", { class: "aide-droit" });
+      var toutes = h("input", { type: "checkbox", checked: true });
+      var choisies = [];
+      var listeM = h("div", { class: "choix-missions" }, missions.map(function (m) {
+        return h("label", { class: "case" },
+          h("input", { type: "checkbox", onchange: function (e) { choisies = e.target.checked ? choisies.concat(m.id) : choisies.filter(function (x) { return x !== m.id; }); } }),
+          h("span", null, m.titre, h("small", null, m.client + (m.actif ? "" : " · fermée"))));
+      }));
+      var blocClient = h("div", null, champ("Client", c.client_id));
+      var blocDroit = h("div", null, champ("Droit", c.droit), aideDroit);
+      var blocApporteur = h("div", null,
+        h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Missions ouvertes"), h("label", { class: "case" }, toutes, h("span", null, "Toutes les missions, y compris les prochaines")), listeM),
+        h("div", { class: "rangee rangee-2", style: { marginTop: "14px" } }, champ("Son entreprise", c.societe), champ("SIRET", c.siret, "Un apporteur indépendant a son propre numéro.")),
+        champ("Ville", c.ville));
+      function remplirDroits() {
+        var role = c.role.value, defaut = role === "admin" ? "gestion" : role === "client" ? "validation" : "standard";
+        vider(c.droit);
+        (DROITS[role] || []).forEach(function (d) { c.droit.appendChild(h("option", { value: d[0], selected: d[0] === defaut }, d[1])); });
+      }
+      function maj() {
+        blocApporteur.hidden = c.role.value !== "apporteur";
+        blocClient.hidden = c.role.value !== "client";
+        blocDroit.hidden = c.role.value === "apporteur";
+        listeM.hidden = toutes.checked;
+        aideDroit.textContent = descriptionDroit(c.role.value, c.droit.value);
+      }
+      c.role.addEventListener("change", function () { remplirDroits(); maj(); });
+      [c.droit, toutes].forEach(function (x) { x.addEventListener("change", maj); });
+      remplirDroits(); maj();
+      var erreur = h("div", { class: "erreur-form", role: "alert" });
+      var f;
+      var bouton = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+        erreur.textContent = "";
+        var email = c.email.value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erreur.textContent = "Adresse mail invalide."; c.email.focus(); return; }
+        if (!c.nom.value.trim()) { erreur.textContent = "Indiquez le prénom et le nom."; c.nom.focus(); return; }
+        if (c.role.value === "client" && !c.client_id.value) { erreur.textContent = "Créez d'abord le client dans Réseau, onglet Clients."; return; }
+        var lesMissions = c.role.value === "apporteur" && !toutes.checked ? choisies.slice() : null;
+        if (lesMissions && !lesMissions.length) { erreur.textContent = "Cochez au moins une mission, ou laissez-les toutes."; return; }
+        enCours(bouton, true);
+        api.fonction("comptes", { action: "creer", role: c.role.value, droit: c.role.value === "apporteur" ? "standard" : c.droit.value, missions: lesMissions, email: email, nom: c.nom.value.trim(), telephone: c.telephone.value, societe: c.societe.value, siret: c.siret.value, ville: c.ville.value, client_id: c.role.value === "client" ? c.client_id.value : "" })
+          .then(function (res) { f.fermer(); etat.admin.personnes = null; afficherAcces(res, c.nom.value.trim(), c.role.value); rendre(); }, function (e) { enCours(bouton, false); erreur.textContent = messageErreur(e); });
+      } }, "Créer l'accès");
+      f = fenetre("Donner l'accès", h("div", null,
+        champ("Rôle", c.role),
+        h("div", { class: "rangee rangee-2" }, champ("Adresse mail", c.email, "Elle sert d'identifiant."), champ("Prénom et nom", c.nom)),
+        blocClient, blocDroit, blocApporteur,
+        champ("Téléphone", c.telephone),
+        h("p", { class: "tres-petit discret", style: { marginTop: "14px" } }, "Un mot de passe provisoire s'affiche ensuite. Vous le transmettez vous-même ; la personne choisit le sien à la première connexion."), erreur),
+        [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f.fermer(); } }, "Annuler"), bouton]);
+    });
   }
 
   route("/a/personne/:id", function (id) {
@@ -4324,7 +4491,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
       if (!p) throw new ErreurApi("Personne introuvable.");
       var c = { nom: saisie({ value: p.nom || "" }), telephone: saisie({ type: "tel", value: p.telephone || "" }), societe: saisie({ value: p.societe || "" }), siret: saisie({ value: p.siret || "" }), ville: saisie({ value: p.ville || "" }), client_id: liste(clients.map(function (x) { return [x.id, x.nom]; }), p.client_id || "") };
       var bouton = h("button", { class: "btn btn-primaire", type: "submit" }, "Enregistrer");
-      var form = h("form", { novalidate: true, onsubmit: function (e) {
+      var form = h("form", { novalidate: true, "data-droit": "complet", onsubmit: function (e) {
         e.preventDefault(); enCours(bouton, true);
         var d = { nom: c.nom.value, telephone: c.telephone.value, ville: c.ville.value };
         if (p.role === "apporteur") { d.societe = c.societe.value; d.siret = c.siret.value; }
@@ -4336,7 +4503,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         p.role === "client" ? champ("Client", c.client_id) : null,
         champ("Ville", c.ville),
         h("div", { class: "actions", style: { marginTop: "16px" } }, bouton));
-      var bReinit = h("button", { class: "btn", type: "button", onclick: function () {
+      var bReinit = h("button", { class: "btn", type: "button", "data-droit": "complet", onclick: function () {
         confirmer("Réinitialiser l'accès ?", "Un nouveau mot de passe provisoire remplacera l'actuel. " + (p.nom || p.email) + " devra le changer à la connexion.", "Réinitialiser").then(function (oui) {
           if (!oui) return;
           enCours(bReinit, true);
@@ -4344,7 +4511,7 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         });
       } }, "Réinitialiser l'accès");
       var suspendu = p.statut !== "actif";
-      var bStatut = h("button", { class: "btn " + (suspendu ? "" : "btn-danger"), type: "button", onclick: function () {
+      var bStatut = h("button", { class: "btn " + (suspendu ? "" : "btn-danger"), type: "button", "data-droit": "complet", onclick: function () {
         confirmer(suspendu ? "Réactiver cet accès ?" : "Suspendre cet accès ?", suspendu ? "La personne retrouvera son espace." : "La personne ne pourra plus rien consulter ni transmettre. Ses leads et ses commissions restent.", suspendu ? "Réactiver" : "Suspendre", !suspendu).then(function (oui) {
           if (!oui) return;
           appel("ap_admin_personne_maj", { p_user: p.user_id, p: { statut: suspendu ? "actif" : "suspendu" } }).then(function () { etat.admin.personnes = null; toast(suspendu ? "Accès réactivé." : "Accès suspendu."); aller("/a/personne/" + p.user_id); }, surErreur);
@@ -4359,12 +4526,12 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
           p.role === "apporteur" ? h("div", { class: "grille grille-chiffres grille-4", style: { marginBottom: "14px" } },
             h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Leads"), h("div", { class: "val" }, String(p.leads))),
             h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Validés"), h("div", { class: "val" }, String(p.valides))),
-            h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "À payer"), h("div", { class: "val accent" }, euros(p.commissions_dues))),
-            h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Payé"), h("div", { class: "val" }, euros(p.commissions_payees)))) : null,
+            h("div", { class: "carte chiffre", "data-droit": "complet" }, h("div", { class: "lib" }, "À payer"), h("div", { class: "val accent" }, euros(p.commissions_dues))),
+            h("div", { class: "carte chiffre", "data-droit": "complet" }, h("div", { class: "lib" }, "Payé"), h("div", { class: "val" }, euros(p.commissions_payees)))) : null,
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Fiche"), form),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "6px" } }, "Accès"),
-            h("p", { class: "attenue petit", style: { marginBottom: "14px" } }, (p.active ? "Mot de passe personnel choisi." : "Pas encore connecté : le mot de passe provisoire est toujours actif.") + (p.role === "apporteur" ? (p.charte_le ? " Charte acceptée le " + date(p.charte_le) + "." : " Charte pas encore acceptée.") : "")),
-            h("div", { class: "actions" }, bReinit, p.user_id !== etat.moi.id ? bStatut : null)),
+            h("p", { class: "attenue petit", style: { marginBottom: "14px" } }, "Droit : " + libelleDroit(p.role, p.droit) + ". " + (p.active ? "Mot de passe personnel choisi." : "Pas encore connecté : le mot de passe provisoire est toujours actif.") + (p.role === "apporteur" ? (p.charte_le ? " Charte acceptée le " + date(p.charte_le) + "." : " Charte pas encore acceptée.") : "")),
+            h("div", { class: "actions" }, bReinit, p.user_id !== etat.moi.id ? bStatut : null, h("a", { class: "btn btn-plat", href: "#/a/acces", "data-droit": "complet" }, icone("cle"), "Droits et accès"))),
           p.role === "apporteur" ? h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Le carnet et l'activité de l'apporteur ne sont pas visibles ici : seuls ses leads transmis et leurs résultats le sont.") : null
         ]
       };
@@ -4393,6 +4560,19 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
         champ("Note interne", c.note_interne, "Conditions du contrat, délais de paiement… Visible par la société seulement."),
         champ("État", c.actif), erreur,
         h("div", { class: "actions", style: { marginTop: "16px" } }, bouton));
+      // Supprimer un client : seulement s'il n'a plus ni mission ni accès. Sinon on dit pourquoi, et quoi faire à la place.
+      var supprimable = !nouveau && !cl.missions && !cl.acces;
+      var bSupprClient = nouveau ? null : h("button", { class: "btn btn-danger", type: "button", disabled: !supprimable, onclick: function () {
+        confirmer("Supprimer " + cl.nom + " ?", "Le client disparaît de la plateforme. C'est définitif.", "Supprimer le client", true).then(function (oui) {
+          if (!oui) return;
+          enCours(bSupprClient, true);
+          appel("ap_admin_client_supprimer", { p_id: cl.id }).then(function () { etat.admin.clients = null; toast("Client supprimé."); aller("/a/reseau"); }, function (er) { enCours(bSupprClient, false); surErreur(er); });
+        });
+      } }, icone("poubelle"), "Supprimer le client");
+      var zoneSupprClient = nouveau ? null : h("div", { class: "carte carte-corps zone-sensible", "data-droit": "complet" },
+        h("h2", null, "Supprimer ce client"),
+        h("p", null, cl.missions ? "Il a encore " + pluriel(cl.missions, "mission") + " : supprimez-les ou rattachez-les à un autre client d'abord." : cl.acces ? "Des accès client lui sont rattachés : passez-le plutôt en Inactif." : "Il n'a ni mission ni accès : vous pouvez le supprimer."),
+        h("div", { class: "actions" }, bSupprClient));
       return {
         titre: nouveau ? "Nouveau client" : cl.nom,
         etroit: true,
@@ -4400,11 +4580,195 @@ dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter
           retour("/a/reseau", "Réseau"),
           entete(nouveau ? "Nouveau client" : cl.nom, nouveau ? "L'entreprise à qui vous transmettez des leads." : cl.secteur),
           h("div", { class: "carte carte-corps" }, form),
-          nouveau ? null : h("div", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Missions"), h("a", { class: "btn btn-petit", href: "#/a/mission/nouvelle" }, icone("plus"), "Nouvelle")),
+          nouveau ? null : h("div", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Missions"), h("a", { class: "btn btn-petit", href: "#/a/mission/nouvelle", "data-ecriture": true }, icone("plus"), "Nouvelle")),
             missions.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, missions.map(function (m) { return h("li", null, h("a", { class: "ligne", href: "#/a/mission/" + m.id }, h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, m.titre), h("div", { class: "ligne-sous" }, m.leads + " leads · " + m.signes + " signés")), m.actif ? badge("Ouverte", "vert") : badge("Fermée", "gris"), icone("chevron", "chevron"))); })) : h("div", { class: "carte-corps attenue" }, "Aucune mission.")),
-          nouveau ? null : h("div", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Accès client"), h("button", { class: "btn btn-petit", type: "button", onclick: function () { inviter("client", r[0], cl.id); } }, icone("plus"), "Créer")),
+          nouveau ? null : h("div", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Accès client"), h("button", { class: "btn btn-petit", type: "button", "data-droit": "complet", onclick: function () { inviter("client", r[0], cl.id); } }, icone("plus"), "Créer")),
             h("p", { class: "carte-corps attenue petit", style: { paddingTop: "6px", paddingBottom: acces.length ? "0" : "18px" } }, "Ils voient les leads de leurs missions et en suivent le résultat, sans les montants ni le nom des apporteurs."),
-            acces.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, acces.map(function (p) { return h("li", null, h("a", { class: "ligne", href: "#/a/personne/" + p.user_id }, h("span", { class: "pastille" }, initiales(p.nom, p.email)), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, p.nom || p.email), h("div", { class: "ligne-sous" }, p.email)), icone("chevron", "chevron"))); })) : null)
+            acces.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, acces.map(function (p) { return h("li", null, h("a", { class: "ligne", href: "#/a/personne/" + p.user_id }, h("span", { class: "pastille" }, initiales(p.nom, p.email)), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, p.nom || p.email), h("div", { class: "ligne-sous" }, p.email)), icone("chevron", "chevron"))); })) : null),
+          zoneSupprClient
+        ]
+      };
+    });
+  });
+
+  /* Accès et droits : qui entre, et ce que chacun peut faire. Réservé à l'administrateur. */
+  var filtreAcces = "tous", rechercheAcces = "";
+  route("/a/acces", function () {
+    return Promise.all([appel("ap_admin_acces"), charger("admin.clients", "ap_admin_clients"), charger("admin.missions", "ap_admin_missions")]).then(function (r) {
+      var gens = r[0] || [], clients = r[1] || [], missions = r[2] || [];
+      var moiId = etat.moi.id;
+      var zone = h("div", { class: "carte acces-liste" });
+      var puces = h("div", { class: "puces", role: "group", "aria-label": "Filtrer les accès" });
+      var champR = saisie({ type: "search", placeholder: "Nom, adresse, client…", "aria-label": "Chercher une personne", value: rechercheAcces });
+      champR.addEventListener("input", debounce(function () { rechercheAcces = champR.value; dessiner(); }, 120));
+      var FILTRES = [
+        ["tous", "Tous", function () { return true; }],
+        ["admin", "Société", function (p) { return p.role === "admin"; }],
+        ["apporteur", "Apporteurs", function (p) { return p.role === "apporteur"; }],
+        ["client", "Clients", function (p) { return p.role === "client"; }],
+        ["jamais", "Jamais connectés", function (p) { return !p.derniere_connexion && p.statut === "actif"; }],
+        ["coupe", "Accès coupés", function (p) { return p.statut !== "actif"; }]
+      ];
+      var GROUPES = [["admin", "Société"], ["apporteur", "Apporteurs"], ["client", "Clients"]];
+
+      function nomDe(p) { return p.nom || p.email; }
+      function maj(x) { gens = gens.map(function (p) { return p.user_id === x.user_id ? x : p; }); etat.admin.personnes = null; dessiner(); }
+      function resumeMissions(p) {
+        if (!p.missions) return "Toutes les missions";
+        var t = missions.filter(function (m) { return p.missions.indexOf(m.id) >= 0; });
+        return t.length === 1 ? t[0].titre : t.length ? t.length + " missions" : "Aucune mission";
+      }
+
+      function changerDroit(p, sel) {
+        var droit = sel.value;
+        function faire() {
+          sel.disabled = true;
+          appel("ap_admin_droit_maj", { p_user: p.user_id, p: { droit: droit } }).then(function (x) {
+            maj(x); toast("Droit de " + nomDe(x) + " : " + libelleDroit(x.role, x.droit) + ".");
+          }, function (e) { sel.value = p.droit; sel.disabled = false; surErreur(e); });
+        }
+        if (droit !== "complet") { faire(); return; }
+        confirmer("Tous les droits pour " + nomDe(p) + " ?", "Cette personne verra l'argent, pourra créer des accès, changer les droits et modifier les réglages.", "Donner tous les droits").then(function (oui) { if (oui) faire(); else sel.value = p.droit; });
+      }
+
+      function ouvrirMissions(p) {
+        var choisies = (p.missions || []).slice();
+        var toutes = h("input", { type: "checkbox", checked: !p.missions });
+        var listeM = h("div", { class: "choix-missions" }, missions.map(function (m) {
+          return h("label", { class: "case" },
+            h("input", { type: "checkbox", checked: choisies.indexOf(m.id) >= 0, onchange: function (e) { choisies = e.target.checked ? choisies.concat(m.id) : choisies.filter(function (x) { return x !== m.id; }); } }),
+            h("span", null, m.titre, h("small", null, m.client + (m.actif ? "" : " · fermée"))));
+        }));
+        function majM() { listeM.hidden = toutes.checked; }
+        toutes.addEventListener("change", majM); majM();
+        var erreur = h("div", { class: "erreur-form", role: "alert" });
+        var f;
+        var bouton = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+          erreur.textContent = "";
+          var val = toutes.checked ? null : choisies.filter(function (id) { return missions.some(function (m) { return m.id === id; }); });
+          if (val && !val.length) { erreur.textContent = "Cochez au moins une mission, ou laissez-les toutes."; return; }
+          enCours(bouton, true);
+          appel("ap_admin_droit_maj", { p_user: p.user_id, p: { missions: val } }).then(function (x) {
+            f.fermer(); maj(x); toast("Missions de " + nomDe(x) + " : " + resumeMissions(x) + ".");
+          }, function (e) { enCours(bouton, false); erreur.textContent = messageErreur(e); });
+        } }, "Enregistrer");
+        f = fenetre("Missions de " + nomDe(p), h("div", null,
+          h("p", { class: "attenue petit", style: { marginBottom: "14px" } }, "Ce que cette personne voit, et ce pour quoi elle peut transmettre. Son carnet et les leads déjà transmis ne bougent pas."),
+          h("label", { class: "case" }, toutes, h("span", null, "Toutes les missions, y compris les prochaines")),
+          listeM, erreur),
+          [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f.fermer(); } }, "Annuler"), bouton]);
+      }
+
+      function nouveauMdp(p, b) {
+        confirmer(p.active ? "Nouveau mot de passe pour " + nomDe(p) + " ?" : "Renvoyer l'accès de " + nomDe(p) + " ?",
+          "Un mot de passe provisoire remplace l'actuel. Vous le transmettez vous-même, et la personne en choisit un nouveau à sa connexion.",
+          p.active ? "Remplacer le mot de passe" : "Renvoyer l'accès").then(function (oui) {
+          if (!oui) return;
+          enCours(b, true);
+          api.fonction("comptes", { action: "reinitialiser", user_id: p.user_id }).then(function (res) {
+            enCours(b, false); maj(Object.assign({}, p, { active: false })); afficherAcces(res, p.nom, p.role);
+          }, function (e) { enCours(b, false); surErreur(e); });
+        });
+      }
+
+      // Couper un accès se fait en deux temps, comme dans l'espace projet : le bouton demande confirmation quatre secondes.
+      function boutonCouper(p) {
+        var arme = false, minuterie = 0;
+        var b = h("button", { class: "btn btn-petit btn-plat btn-danger", type: "button" }, "Couper l'accès");
+        b.addEventListener("click", function () {
+          if (!arme) {
+            arme = true; b.textContent = "Confirmer la coupure"; b.classList.add("arme");
+            minuterie = setTimeout(function () { arme = false; b.textContent = "Couper l'accès"; b.classList.remove("arme"); }, 4000);
+            return;
+          }
+          clearTimeout(minuterie); enCours(b, true);
+          appel("ap_admin_droit_maj", { p_user: p.user_id, p: { statut: "suspendu" } }).then(function (x) {
+            maj(x); toast("Accès coupé : " + nomDe(x) + " ne peut plus rien consulter. Ses leads et ses commissions restent.");
+          }, function (e) { enCours(b, false); surErreur(e); });
+        });
+        return b;
+      }
+      function retablir(p, b) {
+        enCours(b, true);
+        appel("ap_admin_droit_maj", { p_user: p.user_id, p: { statut: "actif" } }).then(function (x) { maj(x); toast("Accès rétabli pour " + nomDe(x) + "."); }, function (e) { enCours(b, false); surErreur(e); });
+      }
+
+      function ligne(p) {
+        var soi = p.user_id === moiId, coupe = p.statut !== "actif";
+        var quandTxt = p.derniere_connexion ? "Dernière connexion " + quand(p.derniere_connexion) : "Aucune connexion pour l'instant";
+        var contexte = p.role === "client" ? "Client" + (p.client ? " · " + p.client : "") : p.role === "admin" ? "Société" : "Apporteur";
+        var droitEl;
+        if (soi) droitEl = badge(libelleDroit(p.role, p.droit), "orange", true);
+        else if (p.role === "apporteur") droitEl = h("button", { class: "btn btn-petit acces-missions", type: "button", "aria-label": "Missions de " + nomDe(p) + " : " + resumeMissions(p), onclick: function () { ouvrirMissions(p); } }, icone("cible"), h("span", null, resumeMissions(p)), icone("bas"));
+        else {
+          droitEl = liste(DROITS[p.role].map(function (d) { return [d[0], d[1]]; }), p.droit, { class: "saisie acces-droit", "aria-label": "Droit de " + nomDe(p) });
+          droitEl.addEventListener("change", function () { changerDroit(p, droitEl); });
+        }
+        var actions = [];
+        if (!soi) {
+          if (!coupe) actions.push(h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function (e) { nouveauMdp(p, e.currentTarget); } }, icone("cle"), p.active ? "Nouveau mot de passe" : "Renvoyer l'accès"));
+          actions.push(coupe ? h("button", { class: "btn btn-petit", type: "button", onclick: function (e) { retablir(p, e.currentTarget); } }, "Rétablir l'accès") : boutonCouper(p));
+        }
+        return h("li", { class: "acces-ligne" + (coupe ? " coupe" : "") },
+          h("div", { class: "acces-qui" },
+            h("span", { class: "tuile-mono" + (p.role === "admin" ? " or" : "") }, initiales(p.nom, p.email)),
+            h("div", { class: "acces-id" },
+              h("a", { class: "acces-nom", href: "#/a/personne/" + p.user_id }, nomDe(p) + (soi ? " (vous)" : "")),
+              h("div", { class: "acces-mail" }, p.email),
+              h("div", { class: "acces-etat" },
+                coupe ? badge("Accès coupé", "rouge") : !p.active ? badge("Mot de passe provisoire", "jaune") : null,
+                h("span", null, (coupe ? "" : quandTxt + " · ") + contexte)))),
+          h("div", { class: "acces-outils" }, h("div", { class: "acces-droit-zone" }, droitEl), h("div", { class: "acces-actions" }, actions)));
+      }
+
+      function dessiner() {
+        vider(puces);
+        FILTRES.forEach(function (f) {
+          var n = gens.filter(f[2]).length;
+          if (!n && (f[0] === "jamais" || f[0] === "coupe") && filtreAcces !== f[0]) return;
+          puces.appendChild(h("button", { class: "puce", type: "button", "aria-pressed": filtreAcces === f[0] ? "true" : "false", onclick: function () { filtreAcces = f[0]; dessiner(); } }, f[1], h("span", { class: "compte" }, String(n))));
+        });
+        var test = (FILTRES.find(function (f) { return f[0] === filtreAcces; }) || FILTRES[0])[2];
+        var q = normaliser(rechercheAcces).trim();
+        var vus = gens.filter(test).filter(function (p) { return !q || normaliser([p.nom, p.email, p.client].join(" ")).indexOf(q) >= 0; });
+        vider(zone);
+        if (!vus.length) { zone.appendChild(vide("personne", "Personne ici", q ? "Aucun accès ne correspond à cette recherche." : null)); return; }
+        var ul = h("ul", { class: "liste" });
+        GROUPES.forEach(function (g) {
+          var lot = vus.filter(function (p) { return p.role === g[0]; });
+          if (!lot.length) return;
+          ul.appendChild(h("li", { class: "acces-groupe" }, h("span", null, g[1]), h("span", { class: "compte" }, String(lot.length))));
+          lot.forEach(function (p) { ul.appendChild(ligne(p)); });
+        });
+        zone.appendChild(ul);
+      }
+      dessiner();
+
+      var LIGNES = [
+        ["Consulter les leads, les missions et le réseau", 1, 1, 1],
+        ["Qualifier les leads", 1, 1, 0],
+        ["Créer et modifier les missions et les clients", 1, 1, 0],
+        ["Voir l'argent : montants, commissions, finances", 1, 0, 0],
+        ["Créer des accès et changer les droits", 1, 0, 0],
+        ["Supprimer une mission ou un client", 1, 0, 0],
+        ["Modifier les réglages et la charte", 1, 0, 0]
+      ];
+      function marque(v) { return v ? h("span", { class: "oui" }, icone("coche"), h("span", { class: "cache-visuel" }, "Oui")) : h("span", { class: "non" }, icone("fermer"), h("span", { class: "cache-visuel" }, "Non")); }
+      var matrice = h("section", { class: "carte", style: { marginTop: "16px" } },
+        h("div", { class: "carte-titre" }, h("h2", null, "Qui peut faire quoi")),
+        h("div", { class: "tableau-defile matrice-zone", style: { marginTop: "8px" } }, h("table", { class: "matrice" },
+          h("thead", null, h("tr", null, h("td", null), DROITS.admin.map(function (d) { return h("th", { scope: "col" }, d[1]); }))),
+          h("tbody", null, LIGNES.map(function (l) { return h("tr", null, h("th", { scope: "row" }, l[0]), h("td", null, marque(l[1])), h("td", null, marque(l[2])), h("td", null, marque(l[3]))); })))),
+        h("div", { class: "droits-resume" }, DROITS.admin.map(function (d) { return h("div", { class: "droit-fiche" }, h("div", { class: "droit-nom" }, d[1]), h("p", null, d[2])); })),
+        h("p", { class: "tres-petit discret", style: { padding: "12px 20px 18px" } }, "Un apporteur voit les missions que vous lui ouvrez, jamais l'activité des autres. Un client voit les leads de ses missions, sans les montants ni le nom des apporteurs : il les qualifie, ou les suit en lecture seule. Chaque règle est vérifiée par la base, pas seulement par l'affichage."));
+
+      return {
+        titre: "Accès et droits",
+        contenu: [
+          entete("Accès et droits", "Qui entre dans " + nomPlateforme() + ", et ce que chacun peut y faire.", [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { inviter("apporteur", clients); } }, icone("plus"), "Donner l'accès")]),
+          puces,
+          h("div", { class: "recherche", style: { marginBottom: "12px" } }, icone("loupe"), champR),
+          zone, matrice
         ]
       };
     });

@@ -1,8 +1,9 @@
 // Fonction « comptes » : création et réinitialisation des accès.
 //
 // Elle seule détient la clé secrète du projet. Avant de toucher à quoi que ce soit,
-// elle vérifie le jeton de la personne qui l'appelle, puis son rôle dans la base :
-// seul un admin actif de la plateforme peut créer un compte ou en réinitialiser un.
+// elle vérifie le jeton de la personne qui l'appelle, puis son rôle et son droit dans la base :
+// seul un administrateur actif, avec tous les droits, peut créer un compte ou en réinitialiser un.
+// Le droit et les missions choisis à la création sont contrôlés par la base (ap_srv_creer_profil).
 //
 // Aucun mail n'est envoyé : la fonction renvoie un mot de passe provisoire, que l'admin
 // transmet lui-même. La personne doit le changer à sa première connexion.
@@ -148,6 +149,8 @@ async function creer(base, cle, demande) {
       siret: texte(demande.siret, 20),
       ville: texte(demande.ville, 120),
       client_id: role === "client" ? texte(demande.client_id, 40) : "",
+      droit: texte(demande.droit, 20),
+      missions: role === "apporteur" && Array.isArray(demande.missions) ? demande.missions.slice(0, 200).map((m) => texte(m, 40)) : null,
     },
   });
   if (!profil.ok) {
@@ -197,7 +200,9 @@ export async function traiter(req) {
 
   // 2. Avec quel rôle ?
   const profil = await rpc(base, cle, "ap_srv_profil", { p_user: appelant });
-  if (!profil.ok || !profil.corps || profil.corps.role !== "admin" || profil.corps.statut !== "actif") {
+  // Tant que la migration des droits n'est pas posée, le droit est absent : seul le rôle compte.
+  const droit = profil.ok && profil.corps ? profil.corps.droit : undefined;
+  if (!profil.ok || !profil.corps || profil.corps.role !== "admin" || profil.corps.statut !== "actif" || (droit !== undefined && droit !== "complet")) {
     return reponse({ erreur: "Action réservée aux administrateurs de la plateforme." }, 403);
   }
 
