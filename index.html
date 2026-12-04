@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Espace apporteurs</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D1D1F'/%3E%3Cpath d='M9 21.5 15 9l2.6 5.4' fill='none' stroke='%23FAF8F3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.5' cy='20' r='3.2' fill='%23FF6B1A'/%3E%3C/svg%3E">
+<title>Hiranali</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 role=%22img%22 aria-label=%22Hiranali%22%3E%3Cdefs%3E%3ClinearGradient id=%22or%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23F8E3A1%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23E3B341%22/%3E%3Cstop offset=%221%22 stop-color=%22%23B8860B%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cdefs%3E%3ClinearGradient id=%22fd%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%231B1C21%22/%3E%3Cstop offset=%221%22 stop-color=%22%230A0B0D%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22url%28%23fd%29%22/%3E%3Cg transform=%22translate%286.4 6.4%29 scale%28.8%29%22%3E%3Crect x=%2213%22 y=%2210%22 width=%229%22 height=%2244%22 rx=%224.5%22 fill=%22%23F3F0E8%22/%3E%3Crect x=%2242%22 y=%2227%22 width=%229%22 height=%2227%22 rx=%224.5%22 fill=%22%23F3F0E8%22/%3E%3Cpath d=%22M17.5 41 46.5 31.5%22 fill=%22none%22 stroke=%22%23F3F0E8%22 stroke-width=%228.6%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2246.5%22 cy=%2214.5%22 r=%225.6%22 fill=%22url%28%23or%29%22/%3E%3C/g%3E%3C/svg%3E">
 <script id="config">
 /* Seuls réglages à renseigner pour brancher la plateforme sur Supabase.
    La clé publique est faite pour être visible : la base ne s'ouvre qu'aux fonctions contrôlées.
@@ -16,7 +16,7 @@
 window.PLATEFORME = {
   supabaseUrl: "https://htbndaijjuxdokxmfics.supabase.co",
   clePublique: "sb_publishable_Co8UzHjw_0qtW6Og1xZG1A_JOM7wUR8",
-  nom: "Espace apporteurs"
+  nom: "Hiranali"
 };
 </script>
 <style>
@@ -704,6 +704,69 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 @keyframes eclot { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes pousse { from { transform: scaleY(0); } to { transform: none; } }
 
+/* ===================================================================
+   Marque Hiranali : encre, ivoire, or. Un seul accent.
+   =================================================================== */
+:root {
+  --fond: #F5F2EA; --surface: #FFFFFF; --surface-2: #EFEBE1; --surface-3: #E7E2D6;
+  --encre: #0E0F12; --attenue: #4A4B50; --discret: #75756F; --filet: #E3DED1; --filet-fort: #CFC8B8;
+  --orange: #E3B341; --orange-texte: #7A5800; --orange-teinte: #F7EDCF;
+  --jaune: #A14D0B; --jaune-teinte: #FBE8D6; --gris-teinte: #ECE8DE;
+  --graphe: #B8860B; --voile: rgba(14, 15, 18, .5); --vitrine: #0A0B0D;
+}
+:root[data-theme="dark"] {
+  --fond: #0A0B0D; --surface: #131417; --surface-2: #1A1B1F; --surface-3: #24252A;
+  --encre: #F3F0E8; --attenue: #C4C1B8; --discret: #9A978E; --filet: #25262B; --filet-fort: #383940;
+  --orange: #E3B341; --orange-texte: #EFCB6B; --orange-teinte: #2B2410;
+  --jaune: #F0A868; --jaune-teinte: #33200F; --gris-teinte: #1F2024; --graphe: #BE8F24;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --fond: #0A0B0D; --surface: #131417; --surface-2: #1A1B1F; --surface-3: #24252A;
+    --encre: #F3F0E8; --attenue: #C4C1B8; --discret: #9A978E; --filet: #25262B; --filet-fort: #383940;
+    --orange: #E3B341; --orange-texte: #EFCB6B; --orange-teinte: #2B2410;
+    --jaune: #F0A868; --jaune-teinte: #33200F; --gris-teinte: #1F2024; --graphe: #BE8F24;
+  }
+}
+:focus-visible { outline-color: var(--orange-texte); }
+.saisie:focus { border-color: var(--orange-texte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent); }
+.btn-accent, .btn-accent:hover { background: linear-gradient(180deg, #EDC65C, #D9A62B); border-color: #D9A62B; color: #0E0F12; box-shadow: 0 8px 20px -10px rgba(184, 134, 11, .9); }
+.btn-accent:hover { opacity: .93; }
+.etapes-points span[aria-current="step"] { background: var(--graphe); }
+.marque { color: var(--encre); gap: 8px; }
+.marque-signe { width: 30px; height: 30px; }
+.marque-nom { font-size: 18px; font-weight: 660; letter-spacing: -0.035em; }
+.acces-carte .marque-signe { width: 40px; height: 40px; }
+.acces-carte .marque-nom { font-size: 23px; }
+.vitrine-signe svg { width: 76px; height: 76px; margin-left: -10px; }
+@media (min-width: 960px) {
+  .acces-vitrine { background: radial-gradient(110% 80% at 100% 100%, rgba(227, 179, 65, .26), transparent 62%), var(--vitrine); }
+  .vitrine-points svg { color: #E3B341; }
+  .vitrine-titre { margin-top: 28px; }
+}
+.s-g, .s-d, .s-b, .s-p { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .signe-anime .s-g { transform-origin: 50% 100%; animation: tige var(--dur-large) var(--ease-enter) both; }
+  .signe-anime .s-d { transform-origin: 50% 100%; animation: tige var(--dur-large) var(--ease-enter) 90ms both; }
+  .signe-anime .s-b { transform-origin: 0 100%; animation: trait var(--dur-large) var(--ease-enter) 220ms both; }
+  .signe-anime .s-p { transform-origin: 50% 50%; animation: point var(--dur-large) var(--ease-enter) 420ms both; }
+  .marque:hover .s-p { transform: translateY(-2px); }
+  .s-p { transition: transform var(--dur-base) var(--ease-standard); }
+  .frais .liste > li, .frais .grille > * { animation: apparait var(--dur-base) var(--ease-enter) both; }
+  .frais .liste > li:nth-child(2), .frais .grille > :nth-child(2) { animation-delay: 35ms; }
+  .frais .liste > li:nth-child(3), .frais .grille > :nth-child(3) { animation-delay: 70ms; }
+  .frais .liste > li:nth-child(4), .frais .grille > :nth-child(4) { animation-delay: 105ms; }
+  .frais .liste > li:nth-child(5) { animation-delay: 140ms; }
+  .frais .liste > li:nth-child(n+6) { animation-delay: 175ms; }
+  .glisse-d { animation: glisse-d var(--dur-base) var(--ease-enter); }
+  .glisse-g { animation: glisse-g var(--dur-base) var(--ease-enter); }
+}
+@keyframes tige { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+@keyframes trait { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes point { from { opacity: 0; transform: translateY(10px) scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes glisse-d { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes glisse-g { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+
 @media print {
   .barre, .onglets, .pied-collant, .bandeau-demo, .actions { display: none !important; }
   .page { padding: 0 !important; }
@@ -798,12 +861,13 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     s.innerHTML = ICONES[nom] || "";
     return s;
   }
-  function signe() {
+  // Le signe Hiranali : un H et un i liés, la barre monte, le point est en or.
+  function signe(anime) {
     var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    s.setAttribute("viewBox", "0 0 32 32");
-    s.setAttribute("class", "marque-signe");
+    s.setAttribute("viewBox", "0 0 64 64");
+    s.setAttribute("class", "marque-signe" + (anime ? " signe-anime" : ""));
     s.setAttribute("aria-hidden", "true");
-    s.innerHTML = '<rect width="32" height="32" rx="9" fill="var(--encre)"/><path d="M9 21.5 15 9l2.6 5.4" fill="none" stroke="var(--fond)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21.5" cy="20" r="3.2" fill="#FF6B1A"/>';
+    s.innerHTML = '<rect class="s-g" x="13" y="10" width="9" height="44" rx="4.5" fill="currentColor"/><rect class="s-d" x="42" y="27" width="9" height="27" rx="4.5" fill="currentColor"/><path class="s-b" d="M17.5 41 46.5 31.5" fill="none" stroke="currentColor" stroke-width="8.6" stroke-linecap="round"/><circle class="s-p" cx="46.5" cy="14.5" r="5.6" fill="#E3B341"/>';
     return s;
   }
 
@@ -1259,7 +1323,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 
     var db = {
       reglages: {
-        plateforme: { nom: "Démo Apport", email_contact: "contact@example.com", tel_contact: "01 99 00 12 34" },
+        plateforme: { nom: "Hiranali", email_contact: "contact@example.com", tel_contact: "01 99 00 12 34" },
         charte: { texte: MODELE_CHARTE, maj_le: il(30) }
       },
       clients: [], missions: [], profils: [], carnet: [], depots: [], evenements: []
@@ -1697,7 +1761,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   }
   function nomPlateforme() {
     var n = etat.moi && etat.moi.plateforme && etat.moi.plateforme.nom;
-    return n || CONFIG.nom || "Espace apporteurs";
+    return n || CONFIG.nom || "Hiranali";
   }
   function jetons(mission, fiche) {
     return {
@@ -1819,7 +1883,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   window.addEventListener("resize", debounce(placerIndic, 80));
   function vitrine() {
     function p(ico, fort, texte) { return h("li", null, icone(ico), h("span", null, h("strong", null, fort), " " + texte)); }
-    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("p", { class: "vitrine-titre" }, "Trouver. Appeler. Transmettre."),
+    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", null, h("div", { class: "vitrine-signe" }, signe(true)), h("p", { class: "vitrine-titre" }, "Trouver. Appeler. Transmettre.")),
       h("ul", { class: "vitrine-points" }, p("loupe", "Des entreprises ciblées.", "Par ville, rayon, date de création et secteur."), p("cible", "Un guide pendant l'appel.", "La trame, les questions, les réponses aux objections."), p("bouclier", "Chaque lead horodaté.", "L'antériorité est établie à la seconde.")));
   }
 
@@ -1847,6 +1911,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       page.appendChild(contenu);
       if (res.apres) res.apres();
       compter(contenu);
+      contenu.classList.add("frais"); setTimeout(function () { contenu.classList.remove("frais"); }, 700);
       placerIndic();
     }).catch(function (e) {
       if (monJeton !== jetonRendu) return;
@@ -1872,7 +1937,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     coquille = null;
     vider(racine);
     var carte = h("main", { class: "acces" }, h("div", { class: "acces-carte vue-entree" },
-      h("div", { class: "marque" }, signe(), h("span", { class: "marque-nom" }, (etat.moi && etat.moi.plateforme && etat.moi.plateforme.nom) || CONFIG.nom || "Espace apporteurs")),
+      h("div", { class: "marque" }, signe(true), h("span", { class: "marque-nom" }, (etat.moi && etat.moi.plateforme && etat.moi.plateforme.nom) || CONFIG.nom || "Hiranali")),
       enfants), vitrine());
     racine.appendChild(carte);
     var premier = carte.querySelector("input, button");
@@ -2433,7 +2498,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       }, 700);
 
       var zone = h("div");
-      var ongletCourant = "trame", etape = 0;
+      var ongletCourant = "trame", etape = 0, sens = 0;
       var segs = h("div", { class: "segments", role: "tablist" });
       [["trame", "Trame"], ["questions", "Questions"], ["objections", "Objections"]].forEach(function (o) {
         segs.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": o[0] === ongletCourant ? "true" : "false", onclick: function () { ongletCourant = o[0]; dessiner(); } }, o[1]));
@@ -2444,7 +2509,8 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         if (!t.length) return h("div", { class: "carte" }, vide("info", "Pas de trame pour cette mission", "Utilisez les questions et vos propres mots."));
         var s = t[Math.min(etape, t.length - 1)];
         var points = h("div", { class: "etapes-points", "aria-hidden": "true" }, t.map(function (_, i) { return h("span", { "aria-current": i === etape ? "step" : null }); }));
-        return h("div", { class: "carte carte-corps" },
+        var cls = "carte carte-corps" + (sens > 0 ? " glisse-d" : sens < 0 ? " glisse-g" : ""); sens = 0;
+        return h("div", { class: cls },
           h("div", { class: "tres-petit discret", style: { fontWeight: "650", textTransform: "uppercase", letterSpacing: ".05em" } }, "Étape " + (etape + 1) + " sur " + t.length),
           h("h2", { style: { margin: "6px 0 12px" } }, s.titre || ""),
           script(s.texte, j),
@@ -2452,8 +2518,8 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
           relances(s.relances, j),
           points,
           h("div", { class: "actions", style: { justifyContent: "space-between", marginTop: "14px" } },
-            h("button", { class: "btn", type: "button", disabled: etape === 0, onclick: function () { etape--; dessiner(); } }, icone("retour"), "Précédent"),
-            etape < t.length - 1 ? h("button", { class: "btn btn-primaire", type: "button", onclick: function () { etape++; dessiner(); } }, "Suivant", icone("chevron"))
+            h("button", { class: "btn", type: "button", disabled: etape === 0, onclick: function () { etape--; sens = -1; dessiner(); } }, icone("retour"), "Précédent"),
+            etape < t.length - 1 ? h("button", { class: "btn btn-primaire", type: "button", onclick: function () { etape++; sens = 1; dessiner(); } }, "Suivant", icone("chevron"))
               : h("button", { class: "btn btn-primaire", type: "button", onclick: function () { ongletCourant = "questions"; dessiner(); } }, "Aux questions", icone("chevron"))
           ));
       }
