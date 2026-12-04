@@ -65,6 +65,10 @@ await db.exec(suppressionsSql);
 const doublonsSql = readFileSync(new URL('../supabase/migrations/0006_doublons_carnet.sql', import.meta.url), 'utf8');
 await db.exec(doublonsSql);
 await db.exec(doublonsSql);
+// Rappel sous 72 h et engagement chez un concurrent : posé deux fois aussi.
+const rappelSql = readFileSync(new URL('../supabase/migrations/0007_rappel_engagement.sql', import.meta.url), 'utf8');
+await db.exec(rappelSql);
+await db.exec(rappelSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -185,8 +189,8 @@ const lead = (extra) => JSON.stringify({
 await attendErreur(en(a1, 'ap_deposer', lead({})), /charte/, 'pas de transmission avant la charte');
 await en(a1, 'ap_accepter_charte');
 await attendErreur(en(a1, 'ap_deposer', lead({ accord_prospect: false })), /accord/, "l'accord du prospect est obligatoire");
-await attendErreur(en(a1, 'ap_deposer', lead({ type: 'rdv' })), /rendez-vous/, 'un RDV sans date est refusé');
-await attendErreur(en(a1, 'ap_deposer', lead({ type: 'rdv', rdv_le: '2020-01-01T10:00:00Z', rdv_mode: 'visio' })), /rendez-vous/, 'un RDV dans le passé est refusé');
+await attendErreur(en(a1, 'ap_deposer', lead({ type: 'rdv', rdv_le: '2030-03-02T09:30:00Z', rdv_mode: 'sur_place' })), /heure fixe/, "un rendez-vous à heure fixe n'est plus accepté");
+await attendErreur(en(a1, 'ap_deposer', lead({ creneaux: '  ' })), /rappelé/, 'sans le moment du rappel, le lead est refusé');
 await attendErreur(en(a1, 'ap_deposer', lead({ telephone: '12' })), /obligatoires/, 'un téléphone incomplet est refusé');
 
 const d1 = await en(a1, 'ap_deposer', lead({ carnet_id: f1.id }));
@@ -204,8 +208,9 @@ ok(d4.statut === 'recu', 'même entreprise sur une autre mission : reçu');
 const d5 = await en(a2, 'ap_deposer', lead({ mission_id: m3.id }));
 const d6 = await en(a1, 'ap_deposer', lead({ mission_id: m3.id }));
 ok(d5.statut === 'recu' && d6.statut === 'recu', 'mission sans antériorité : pas de doublon');
-const rdv = await en(a1, 'ap_deposer', lead({ siren: '732 829 320', telephone: '07 11 22 33 44', societe: 'Garage Leroy', type: 'rdv', rdv_le: '2030-03-02T09:30:00Z', rdv_mode: 'sur_place' }));
-ok(rdv.statut === 'recu', 'un RDV daté est reçu');
+const rdv = await en(a1, 'ap_deposer', lead({ siren: '732 829 320', telephone: '07 11 22 33 44', societe: 'Garage Leroy', creneaux: 'jeudi vers 14 h' }));
+const promis = (new Date(rdv.rappel_avant) - Date.now()) / 36e5;
+ok(rdv.statut === 'recu' && promis > 71.9 && promis <= 72, 'le lead est reçu avec un rappel promis sous 72 heures');
 
 const ant = await en(a2, 'ap_anteriorite', m1.id, '552100554', '');
 ok(ant.libre === false && ant.mois === 12, "la vérification d'antériorité répond « déjà transmis »");
@@ -389,6 +394,39 @@ await attendErreur(en(admin, 'ap_admin_client_supprimer', cAcces.id), /désactiv
 const renomme = await en(g1, 'ap_admin_client_enregistrer', JSON.stringify({ ...c1, nom: 'OOB Télécoms' }));
 ok(renomme.nom === 'OOB Télécoms' && renomme.secteur === c1.secteur, 'la gestion renomme un client sans effacer le reste de sa fiche');
 ok((await en(a1, 'ap_missions')).every((x) => x.client === 'OOB Télécoms'), 'le nouveau nom apparaît partout, apporteurs compris');
+
+// --- 14. Engagement chez un concurrent et délai de rappel (0007) ------------------------------
+const moisDans = (k) => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() + k, 1)).toISOString().slice(0, 7); };
+await en(admin, 'ap_admin_droit_maj', a1, JSON.stringify({ missions: null }));   // toutes les missions à nouveau
+await db.query(`update app.missions set engagement_mois_max = 6 where id = $1`, [m1.id]);
+const eng = (k, extra) => lead({ siren: '', societe: 'Engagement ' + k, telephone: '05 55 00 00 ' + String(10 + k).padStart(2, '0'), ...extra });
+await attendErreur(en(a1, 'ap_deposer', eng(1, {})), /concurrent/, "la mission exige de savoir s'il est engagé chez un concurrent");
+await attendErreur(en(a1, 'ap_deposer', eng(2, { concurrent: 'oui' })), /fin de son engagement/, 'chez un concurrent, le mois de fin est obligatoire');
+await attendErreur(en(a1, 'ap_deposer', eng(3, { concurrent: 'oui', fin_engagement: moisDans(8) })), /Il lui reste 8 mois/, 'huit mois restants : refusé, avec le nombre de mois');
+await attendErreur(en(a1, 'ap_deposer', eng(4, { concurrent: 'oui', fin_engagement: moisDans(6) })), /Il lui reste 6 mois.*moins de 6 mois/, 'six mois restants : refusé aussi');
+await attendErreur(en(a1, 'ap_deposer', eng(5, { concurrent: 'oui', fin_engagement: 'juin' })), /illisible/, 'un mois illisible est refusé');
+await attendErreur(en(a1, 'ap_deposer', eng(6, { concurrent: 'peut-être' })), /invalide/, 'une réponse inconnue est refusée');
+const e5 = await en(a1, 'ap_deposer', eng(7, { concurrent: 'oui', fin_engagement: moisDans(5) + '-17' }));
+const e5Vu = (await en(a1, 'ap_mes_depots')).find((d) => d.id === e5.id);
+ok(e5.statut === 'recu' && e5Vu.concurrent === 'oui' && e5Vu.fin_engagement === moisDans(5) + '-01', 'cinq mois restants : reçu, fin ramenée au premier du mois');
+const eNon = await en(a1, 'ap_deposer', eng(8, { concurrent: 'non' }));
+const eInc = await en(a1, 'ap_deposer', eng(9, { concurrent: 'inconnu', fin_engagement: moisDans(20) }));
+ok(eNon.statut === 'recu' && eInc.statut === 'recu', "pas chez un concurrent, ou il ne sait pas : reçu");
+const vusClient = await en(u1, 'ap_client_depots');
+ok(vusClient.find((d) => d.id === eInc.id).fin_engagement === null, "« il ne sait pas » n'enregistre pas de date");
+ok(vusClient.find((d) => d.id === e5.id).rappel_avant && vusClient.find((d) => d.id === e5.id).concurrent === 'oui', 'le client voit le rappel promis et la situation du prospect');
+await db.query(`update app.missions set rappel_heures = 48 where id = $1`, [m1.id]);
+const e48 = await en(a1, 'ap_deposer', eng(10, { concurrent: 'non' }));
+const h48 = (new Date(e48.rappel_avant) - Date.now()) / 36e5;
+ok(h48 > 47.9 && h48 <= 48, 'le délai de rappel suit la mission');
+const mVue = (await en(a1, 'ap_missions')).find((x) => x.id === m1.id);
+ok(mVue.rappel_heures === 48 && mVue.engagement_mois_max === 6, "l'apporteur reçoit le délai de rappel et la règle d'engagement");
+const mAdm = (await en(admin, 'ap_admin_missions')).find((x) => x.id === m1.id);
+await attendErreur(en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ ...mAdm, engagement_mois_max: 0 })), /1 à 60/, "une règle d'engagement à 0 mois est refusée");
+const sansRegle = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ ...mAdm, engagement_mois_max: '', rappel_heures: 72 }));
+ok(sansRegle.engagement_mois_max === null && sansRegle.rappel_heures === 72, "l'admin retire la règle et remet 72 heures");
+const libre = await en(a1, 'ap_deposer', eng(11, {}));
+ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient facultative');
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);
 process.exit(echecs.length ? 1 : 0);

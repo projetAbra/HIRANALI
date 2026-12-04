@@ -1385,6 +1385,34 @@ form.fige .saisie { opacity: .92; }
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
   }
   function depuisChampDate(v) { return v ? new Date(v).toISOString() : null; }
+  // Mois au format « 2027-06 » : lecture souple, libellé, mois restants depuis aujourd'hui, décalage.
+  var fmtMois = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+  function moisCle(v) {
+    var t = String(v || "").trim(), m = /^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/.exec(t) || null, a, mo;
+    if (m) { a = +m[1]; mo = +m[2]; } else if ((m = /^(\d{1,2})[\/.\-\s](\d{4})$/.exec(t))) { a = +m[2]; mo = +m[1]; }
+    else if ((m = /^([a-z]+)\.?\s+(\d{4})$/.exec(t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")))) {
+      a = +m[2]; mo = 1 + ["jan", "fev", "mar", "avr", "mai", "juin", "juil", "aou", "sep", "oct", "nov", "dec"].findIndex(function (n) { return m[1].indexOf(n) === 0; });
+    } else return "";
+    return mo >= 1 && mo <= 12 && a > 1990 && a < 2100 ? a + "-" + String(mo).padStart(2, "0") : "";
+  }
+  function moisLibelle(cle) { if (!cle) return ""; var p = cle.split("-"); return fmtMois.format(new Date(Date.UTC(+p[0], +p[1] - 1, 15))); }
+  function moisRestants(cle) { if (!cle) return null; var p = cle.split("-"), a = cleJour(new Date()).split("-"); return (+p[0] * 12 + +p[1]) - (+a[0] * 12 + +a[1]); }
+  function moisDecale(cle, k) { var p = cle.split("-"), t = +p[0] * 12 + (+p[1] - 1) + k; return Math.floor(t / 12) + "-" + String(t % 12 + 1).padStart(2, "0"); }
+  // Premier jour ouvré du mois, à 10 h, et jamais avant demain.
+  function debutDeMois(cle) {
+    var p = cle.split("-"), d = new Date(+p[0], +p[1] - 1, 1, 10, 0, 0, 0), dem = new Date(); dem.setDate(dem.getDate() + 1); dem.setHours(10, 0, 0, 0);
+    if (d < dem) d = dem;
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  function delaiRappel(m) { return ((m && m.rappel_heures) || 72) + " heures"; }
+  function rappelEnRetard(d) { return !!d.rappel_avant && d.type !== "rdv" && d.statut === "recu" && new Date(d.rappel_avant) < new Date(); }
+  function libelleEngagement(d) {
+    if (d.concurrent === "non") return "Pas engagé chez un concurrent";
+    if (d.concurrent === "inconnu") return "Il ne sait pas s'il est engagé";
+    if (d.concurrent === "oui") return d.fin_engagement ? "Chez un concurrent, jusqu'en " + moisLibelle(String(d.fin_engagement).slice(0, 7)) : "Chez un concurrent";
+    return "";
+  }
   function prenom(nom) { return String(nom || "").trim().split(/\s+/)[0] || ""; }
   function initiales(nom, email) {
     var base = String(nom || "").trim() || String(email || "").split("@")[0].replace(/[._-]+/g, " ");
@@ -1444,12 +1472,12 @@ form.fige .saisie { opacity: .92; }
   }
   function remplacer(t, jetons) {
     if (!jetons) return String(t || "");
-    return String(t || "").replace(/\{(prenom|client|contact|entreprise)\}/g, function (x, k) { return jetons[k] || x; });
+    return String(t || "").replace(/\{(prenom|client|contact|entreprise|delai)\}/g, function (x, k) { return jetons[k] || x; });
   }
   // Script d'appel : les mots remplacés ressortent, pour qu'on les dise naturellement.
   function script(t, jetons) {
     var p = h("p", { class: "script" });
-    var re = /\{(prenom|client|contact|entreprise)\}|\[([^\]]{1,40})\]/g, i = 0, m;
+    var re = /\{(prenom|client|contact|entreprise|delai)\}|\[([^\]]{1,40})\]/g, i = 0, m;
     t = String(t || "");
     while ((m = re.exec(t))) {
       if (m.index > i) p.appendChild(document.createTextNode(t.slice(i, m.index)));
@@ -1887,7 +1915,7 @@ form.fige .saisie { opacity: .92; }
       interdits: "- Pas d'annonce de prix ni de pourcentage d'économie\n- Ne pas demander de facture par téléphone",
       presentation: "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, qui aide les commerces à renégocier leurs contrats d'énergie.",
       remuneration: "60 € par contrat signé.",
-      anteriorite_mois: 6, actif: true, ordre: 2, cree_le: il(35), maj_le: il(35)
+      anteriorite_mois: 6, rappel_heures: 48, actif: true, ordre: 2, cree_le: il(35), maj_le: il(35)
     });
     var m3 = Object.assign(modeleMission(), {
       id: nid(), client_id: c3.id, titre: "Assurance des artisans du bâtiment", secteur: "Assurance",
@@ -1933,25 +1961,27 @@ form.fige .saisie { opacity: .92; }
     );
 
     var numero = 0;
+    function finDans(k) { var n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() + k, 1)).toISOString().slice(0, 10); }
     function depot(o, events) {
       numero++;
-      var d = Object.assign({ id: nid(), numero: numero, mission_id: m1.id, apporteur: moi.user_id, carnet_id: null, depose_le: il(10), type: "rappel", rdv_le: null, rdv_mode: null, creneaux: "", societe: "", siren: "", contact: "", fonction: "", telephone: "", email: "", adresse: "", code_postal: "", ville: "", activite: "", besoin: "", reponses: [], commentaire: "", accord_prospect: true, statut: "recu", motif: "", note_interne: "", anteriorite_de: null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: il(1) }, o);
+      var d = Object.assign({ id: nid(), numero: numero, mission_id: m1.id, apporteur: moi.user_id, carnet_id: null, depose_le: il(10), type: "rappel", rdv_le: null, rdv_mode: null, creneaux: "Dans la matinée", concurrent: "", fin_engagement: null, rappel_avant: null, societe: "", siren: "", contact: "", fonction: "", telephone: "", email: "", adresse: "", code_postal: "", ville: "", activite: "", besoin: "", reponses: [], commentaire: "", accord_prospect: true, statut: "recu", motif: "", note_interne: "", anteriorite_de: null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: il(1) }, o);
+      if (!d.rappel_avant) d.rappel_avant = new Date(new Date(d.depose_le).getTime() + (d.mission_id === m2.id ? 48 : 72) * 36e5).toISOString();
       db.depots.push(d);
       (events || [["recu", "", d.depose_le, "apporteur"]]).forEach(function (e) { db.evenements.push({ id: db.evenements.length + 1, depot_id: d.id, statut: e[0], motif: e[1] || "", le: e[2], par: e[3] === "client" ? cli.user_id : e[3] === "admin" ? admin.user_id : d.apporteur, par_role: e[3] }); });
       return d;
     }
-    depot({ societe: "Pharmacie du Port", contact: "Claire Dumas", fonction: "Titulaire", telephone: "06 39 98 20 06", ville: "Ouistreham", type: "rdv", rdv_le: dans(2, 10, 0), rdv_mode: "sur_place", depose_le: il(4), besoin: "Deux lignes fixes et un terminal de paiement qui décroche souvent.", reponses: [{ question: "Qui décide sur ce sujet ?", reponse: "La titulaire" }, { question: "Niveau d'intérêt", reponse: "Fort" }], statut: "recevable" },
+    depot({ societe: "Pharmacie du Port", contact: "Claire Dumas", fonction: "Titulaire", telephone: "06 39 98 20 06", ville: "Ouistreham", creneaux: "Mardi matin, avant 11 h", concurrent: "oui", fin_engagement: finDans(3), depose_le: il(4), besoin: "Deux lignes fixes et un terminal de paiement qui décroche souvent.", reponses: [{ question: "Qui décide sur ce sujet ?", reponse: "La titulaire" }, { question: "Niveau d'intérêt", reponse: "Fort" }], statut: "recevable" },
       [["recu", "", il(4), "apporteur"], ["recevable", "Rendez-vous calé avec Lucas, notre conseiller.", il(3), "client"]]);
-    depot({ societe: "Menuiserie Vasseur", contact: "Jean Vasseur", telephone: "06 39 98 21 01", ville: "Caen", depose_le: il(32), type: "rdv", rdv_le: il(25), rdv_mode: "telephone", statut: "signe", montant_client: 450, facturation: "encaisse", commission: 190, commission_statut: "payee", commission_payee_le: il(5).slice(0, 10) },
+    depot({ societe: "Menuiserie Vasseur", contact: "Jean Vasseur", telephone: "06 39 98 21 01", ville: "Caen", depose_le: il(32), creneaux: "En fin de journée", concurrent: "non", statut: "signe", montant_client: 450, facturation: "encaisse", commission: 190, commission_statut: "payee", commission_payee_le: il(5).slice(0, 10) },
       [["recu", "", il(32), "apporteur"], ["recevable", "", il(31), "client"], ["rdv_tenu", "", il(25), "client"], ["signe", "Contrat fibre et deux mobiles.", il(20), "client"]]);
-    depot({ societe: "Coiffure Élégance", contact: "Laura Simon", telephone: "06 39 98 21 02", ville: "Caen", depose_le: il(18), type: "rdv", rdv_le: il(12), rdv_mode: "sur_place", statut: "signe", montant_client: 450, facturation: "a_facturer", commission: 190, commission_statut: "due" },
+    depot({ societe: "Coiffure Élégance", contact: "Laura Simon", telephone: "06 39 98 21 02", ville: "Caen", depose_le: il(18), creneaux: "Lundi matin", concurrent: "oui", fin_engagement: finDans(-1), statut: "signe", montant_client: 450, facturation: "a_facturer", commission: 190, commission_statut: "due" },
       [["recu", "", il(18), "apporteur"], ["recevable", "", il(17), "client"], ["rdv_tenu", "", il(12), "client"], ["signe", "", il(9), "client"]]);
     depot({ societe: "Plomberie Normande", contact: "Éric Duval", telephone: "06 39 98 21 03", ville: "Falaise", depose_le: il(14), statut: "perdu", motif: "Le gérant a préféré rester chez son opérateur." },
       [["recu", "", il(14), "apporteur"], ["recevable", "", il(13), "client"], ["perdu", "Le gérant a préféré rester chez son opérateur.", il(8), "client"]]);
     depot({ societe: "Optique Centrale", contact: "Lina Martin", telephone: "06 39 98 21 04", ville: "Caen", depose_le: il(7), statut: "deja_connu", motif: "Déjà cliente chez nous depuis 2025." },
       [["recu", "", il(7), "apporteur"], ["deja_connu", "Déjà cliente chez nous depuis 2025.", il(6), "client"]]);
     depot({ societe: "Café des Arts", contact: "Yann Morvan", telephone: "06 39 98 21 05", ville: "Caen", mission_id: m2.id, depose_le: il(1, 2), type: "rappel", creneaux: "Jeudi après 14 h", statut: "recu" });
-    depot({ societe: "Électricité Leroy", contact: "Bruno Leroy", telephone: "06 39 98 21 06", ville: "Rouen", apporteur: a2.user_id, depose_le: il(2), type: "rdv", rdv_le: dans(3, 14, 0), rdv_mode: "visio", statut: "recu" });
+    depot({ societe: "Électricité Leroy", contact: "Bruno Leroy", telephone: "06 39 98 21 06", ville: "Rouen", apporteur: a2.user_id, depose_le: il(2), creneaux: "Dès que possible", concurrent: "inconnu", statut: "recu" });
     depot({ societe: "Boulangerie Martin", contact: "Sophie Martin", telephone: "06 39 98 20 01", ville: "Caen", apporteur: a2.user_id, depose_le: il(20), statut: "signe", montant_client: 450, facturation: "facture", commission: 190, commission_statut: "due" },
       [["recu", "", il(20), "apporteur"], ["recevable", "", il(19), "client"], ["signe", "", il(11), "client"]]);
 
@@ -2081,27 +2111,37 @@ form.fige .saisie { opacity: .92; }
         if (!missionOuverte(m)) throw new ErreurApi("Cette mission ne vous est pas ouverte.", "42501", 403);
         if (p.accord_prospect !== true) throw new ErreurApi("L'accord du prospect est obligatoire.", "22023", 400);
         if (!String(p.societe || "").trim() || !String(p.contact || "").trim() || !telCle(p.telephone)) throw new ErreurApi("Entreprise, contact et téléphone sont obligatoires.", "22023", 400);
-        if (p.type === "rdv" && (!p.rdv_le || new Date(p.rdv_le).getTime() < Date.now() - 36e5)) throw new ErreurApi("Date de rendez-vous invalide ou passée.", "22023", 400);
+        if ((p.type || "rappel") === "rdv") throw new ErreurApi("Les rendez-vous à heure fixe ne se prennent plus : notez le moment où le prospect veut être rappelé.", "22023", 400);
+        if (!String(p.creneaux || "").trim()) throw new ErreurApi("Indiquez quand le prospect veut être rappelé.", "22023", 400);
+        var conc = p.concurrent || "";
+        if (["", "non", "oui", "inconnu"].indexOf(conc) < 0) throw new ErreurApi("Réponse sur l'engagement invalide.", "22023", 400);
+        var finM = conc === "oui" ? moisCle(p.fin_engagement) : "";
+        if (conc === "oui" && p.fin_engagement && !finM) throw new ErreurApi("Date de fin d'engagement illisible.", "22023", 400);
+        if (m.engagement_mois_max) {
+          if (!conc) throw new ErreurApi("Indiquez si le prospect est engagé chez un concurrent.", "22023", 400);
+          if (conc === "oui" && !finM) throw new ErreurApi("Indiquez le mois de fin de son engagement.", "22023", 400);
+          if (conc === "oui" && moisRestants(finM) >= m.engagement_mois_max) throw new ErreurApi("Il lui reste " + moisRestants(finM) + " mois d'engagement : ce n'est pas un bon rendez-vous. Notez plutôt de le rappeler quand il lui restera moins de " + m.engagement_mois_max + " mois.", "22023", 400);
+        }
         var ant = anterieur(m, siren(p.siren), telCle(p.telephone));
         numero++;
-        var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, depose_le: new Date().toISOString(), type: p.type, rdv_le: p.type === "rdv" ? p.rdv_le : null, rdv_mode: p.type === "rdv" ? p.rdv_mode : null, creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
+        var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, depose_le: new Date().toISOString(), type: "rappel", rdv_le: null, rdv_mode: null, concurrent: conc, fin_engagement: finM ? finM + "-01" : null, rappel_avant: new Date(Date.now() + (m.rappel_heures || 72) * 36e5).toISOString(), creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
         db.depots.push(d);
         if (d.statut === "recu") noterActivite(compte.user_id, new Date(), 0, 0, 1);
         db.evenements.push({ id: db.evenements.length + 1, depot_id: d.id, statut: d.statut, motif: ant ? "Déjà transmis pour cette mission depuis moins de " + m.anteriorite_mois + " mois." : "", le: d.depose_le, par: compte.user_id, par_role: "apporteur" });
         if (p.carnet_id) { var f = db.carnet.find(function (x) { return x.id === p.carnet_id && x.apporteur === compte.user_id; }); if (f) { f.etape = "transmis"; f.maj_le = d.depose_le; } }
-        return { id: d.id, numero: d.numero, statut: d.statut, depose_le: d.depose_le };
+        return { id: d.id, numero: d.numero, statut: d.statut, depose_le: d.depose_le, rappel_avant: d.rappel_avant };
       },
       ap_mes_depots: function () {
         exiger(["apporteur"]);
         return db.depots.filter(function (d) { return d.apporteur === compte.user_id; }).sort(function (a, b) { return a.depose_le < b.depose_le ? 1 : -1; }).map(function (d) {
           var m = missionDe(d.mission_id);
-          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: m.titre, client: clientDe(m.client_id).nom, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, ville: d.ville, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, commission: d.commission, commission_statut: d.commission_statut, commission_payee_le: d.commission_payee_le, evenements: evenementsDe(d.id) };
+          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: m.titre, client: clientDe(m.client_id).nom, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, ville: d.ville, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, commission: d.commission, commission_statut: d.commission_statut, commission_payee_le: d.commission_payee_le, evenements: evenementsDe(d.id) };
         });
       },
       ap_client_depots: function () {
         exiger(["client"]);
         return db.depots.filter(function (d) { var m = missionDe(d.mission_id); return m.client_id === compte.client_id && d.statut !== "doublon"; }).sort(function (a, b) { return a.depose_le < b.depose_le ? 1 : -1; }).map(function (d) {
-          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: missionDe(d.mission_id).titre, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, adresse: d.adresse, code_postal: d.code_postal, ville: d.ville, activite: d.activite, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, evenements: evenementsDe(d.id) };
+          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: missionDe(d.mission_id).titre, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, adresse: d.adresse, code_postal: d.code_postal, ville: d.ville, activite: d.activite, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, evenements: evenementsDe(d.id) };
         });
       },
       ap_client_maj_depot: function (a) {
@@ -2156,6 +2196,10 @@ form.fige .saisie { opacity: .92; }
         if (!m) { m = { id: nid(), cree_le: new Date().toISOString() }; db.missions.push(m); }
         ["client_id", "titre", "resume", "secteur", "zone", "cible", "recevable", "interdits", "presentation", "remuneration"].forEach(function (k) { m[k] = String(p[k] || "").trim(); });
         m.anteriorite_mois = Math.max(0, Math.min(60, parseInt(p.anteriorite_mois, 10) || 0));
+        m.rappel_heures = Math.max(1, Math.min(720, parseInt(p.rappel_heures, 10) || 72));
+        var eng = String(p.engagement_mois_max === null || p.engagement_mois_max === undefined ? "" : p.engagement_mois_max).trim();
+        if (eng && (!(parseInt(eng, 10) >= 1) || parseInt(eng, 10) > 60)) throw new ErreurApi("L'engagement restant maximal va de 1 à 60 mois.", "22023", 400);
+        m.engagement_mois_max = eng ? parseInt(eng, 10) : null;
         ["questions", "trame", "objections"].forEach(function (k) { m[k] = Array.isArray(p[k]) ? copie(p[k]) : []; });
         m.actif = p.actif !== false; m.ordre = parseInt(p.ordre, 10) || 0; m.maj_le = new Date().toISOString();
         return copie(m);
@@ -2307,25 +2351,25 @@ form.fige .saisie { opacity: .92; }
     return {
       titre: "", resume: "", secteur: "", zone: "", cible: "", recevable: "", interdits: "",
       presentation: "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, qui [ce que fait le client, en une phrase].",
-      remuneration: "", anteriorite_mois: 12, actif: true, ordre: 0,
+      remuneration: "", anteriorite_mois: 12, rappel_heures: 72, engagement_mois_max: null, actif: true, ordre: 0,
       questions: [
         { id: "decideur", libelle: "Qui décide sur ce sujet ?", type: "texte", aide: "Prénom, nom et fonction" },
         { id: "situation", libelle: "Comment ça se passe aujourd'hui ?", type: "texte", aide: "Notez ses mots exacts, ils serviront au conseiller" },
         { id: "echeance", libelle: "Échéance du contrat actuel", type: "date", aide: "" },
         { id: "interet", libelle: "Niveau d'intérêt", type: "choix", choix: ["Fort", "Moyen", "Faible"], aide: "" },
-        { id: "present", libelle: "Le décideur sera présent au rendez-vous ?", type: "oui_non", aide: "" }
+        { id: "present", libelle: "C'est bien le décideur que le conseiller rappellera ?", type: "oui_non", aide: "" }
       ],
       trame: [
         { titre: "Se présenter", texte: "Bonjour, {contact} ? Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, et je vous prends deux minutes, pas plus.", conseil: "Dites tout de suite qui vous êtes et pour qui vous appelez. C'est ce qui installe la confiance." },
         { titre: "Vérifier l'interlocuteur", texte: "C'est bien vous qui vous occupez de [sujet] chez {entreprise} ?", conseil: "Si ce n'est pas la bonne personne, demandez son prénom et le meilleur moment pour la joindre." },
         { titre: "Comprendre la situation", texte: "Comment ça se passe pour vous aujourd'hui sur [sujet] ? Qu'est-ce qui vous agace le plus ?", conseil: "Laissez parler. Notez ses mots exacts dans les questions : ils serviront au conseiller." },
-        { titre: "Proposer la mise en relation", texte: "Ce que je vous propose : un conseiller de {client} vous appelle, regarde votre situation et vous dit franchement s'il peut faire mieux. Plutôt [jour] à [heure], ou [jour] à [heure] ?", conseil: "Vous ne parlez ni prix ni contrat : c'est son rôle. Proposez deux créneaux précis, jamais « quand vous voulez »." },
-        { titre: "Conclure et demander l'accord", texte: "Je récapitule : [jour] à [heure], avec un conseiller de {client}. Vous êtes d'accord pour que je lui transmette vos coordonnées ?", conseil: "Sans un oui clair, on ne transmet pas. C'est la règle." }
+        { titre: "Proposer le rappel", texte: "Ce que je vous propose : un conseiller de {client} vous rappelle sous {delai}, regarde votre situation et vous dit franchement s'il peut faire mieux. Quel moment vous arrange le mieux : plutôt le matin ou l'après-midi ?", conseil: "Vous n'avez pas l'agenda des conseillers : ne fixez pas d'heure. Notez le moment qui arrange la personne, et promettez un rappel sous {delai}. Ni prix ni contrat : c'est le rôle du conseiller." },
+        { titre: "Conclure et demander l'accord", texte: "Je récapitule : un conseiller de {client} vous rappelle [moment], au plus tard sous {delai}. Vous êtes d'accord pour que je lui transmette vos coordonnées ?", conseil: "Sans un oui clair, on ne transmet pas. C'est la règle." }
       ],
       objections: [
         { objection: "Je n'ai pas le temps.", reponse: "Je comprends, c'est pour ça que je fais court. Deux minutes maintenant, ou je vous rappelle à un meilleur moment : plutôt ce soir ou demain matin ?" },
         { objection: "Envoyez-moi un mail.", reponse: "Avec plaisir. Pour vous envoyer quelque chose d'utile et pas une brochure de plus, deux questions rapides : qui s'en occupe chez vous, et quand se termine votre contrat actuel ?" },
-        { objection: "Je suis déjà satisfait.", reponse: "Tant mieux, c'est souvent le cas. Le conseiller ne vous fera changer que si c'est clairement à votre avantage. Le rendez-vous sert à le vérifier, rien de plus." },
+        { objection: "Je suis déjà satisfait.", reponse: "Tant mieux, c'est souvent le cas. Le conseiller ne vous fera changer que si c'est clairement à votre avantage. Son appel sert à le vérifier, rien de plus." },
         { objection: "C'est combien ?", reponse: "Je ne peux pas vous répondre, et je préfère vous le dire franchement : le prix dépend de votre situation, c'est le conseiller qui le calcule. Mon rôle, c'est de vous mettre en relation." },
         { objection: "Comment avez-vous eu mon numéro ?", reponse: "Il est public, dans l'annuaire des entreprises. Si vous ne souhaitez plus être appelé, je le note tout de suite et je ne vous rappellerai pas." }
       ]
@@ -2338,10 +2382,10 @@ form.fige .saisie { opacity: .92; }
       titre: "Télécoms pour jeunes entreprises", secteur: "Télécoms", zone: "",
       resume: "Des entreprises créées depuis moins de deux ans, à équiper en mobile, internet et téléphonie. Le client leur réserve 30 % de remise pendant un an.",
       cible: "- TPE et PME créées depuis moins de deux ans\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection",
-      recevable: "- Le dirigeant a accepté un échange de 15 à 30 minutes avec un conseiller\n- Il a donné son accord pour être rappelé\n- L'entreprise est active et a moins de deux ans (SIREN vérifié)",
-      interdits: "- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais critiquer l'opérateur actuel\n- Ne jamais vous présenter comme un salarié du client ou d'un opérateur",
+      recevable: "- Le dirigeant accepte d'être rappelé par un conseiller, au moment qu'il a choisi : le client le rappelle sous {delai}\n- S'il est chez un autre opérateur : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé\n- L'entreprise est active et a moins de deux ans (SIREN vérifié)",
+      interdits: "- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un autre opérateur : notez de le rappeler plus tard\n- Ne jamais critiquer l'opérateur actuel\n- Ne jamais vous présenter comme un salarié du client ou d'un opérateur",
       presentation: "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, qui équipe les jeunes entreprises en téléphonie et en internet.",
-      remuneration: "", anteriorite_mois: 12, actif: true, ordre: 0,
+      remuneration: "", anteriorite_mois: 12, rappel_heures: 72, engagement_mois_max: null, actif: true, ordre: 0,
       questions: [
         { id: "decideur", libelle: "Qui choisit les abonnements ?", type: "texte", aide: "Prénom, nom et fonction" },
         { id: "equipement", libelle: "Équipement actuel", type: "choix", choix: ["Rien encore", "Forfaits personnels", "Box grand public", "Offre pro"], aide: "" },
@@ -2349,7 +2393,7 @@ form.fige .saisie { opacity: .92; }
         { id: "internet", libelle: "Internet au local", type: "choix", choix: ["Fibre", "ADSL ou 4G", "Pas de local", "Ne sait pas"], aide: "" },
         { id: "echeance", libelle: "Fin d'engagement, s'il y en a un", type: "date", aide: "" },
         { id: "projet", libelle: "Ce qui arrive dans l'année", type: "texte", aide: "Embauche, nouveau local, standard, déménagement" },
-        { id: "present", libelle: "Le dirigeant sera présent au rendez-vous ?", type: "oui_non", aide: "" }
+        { id: "present", libelle: "C'est bien le dirigeant que le conseiller rappellera ?", type: "oui_non", aide: "" }
       ],
       trame: [
         { titre: "Se présenter", texte: "Bonjour, {contact} ? Je m'appelle {prenom}, je suis apporteur d'affaires indépendant et je travaille avec {client}. Je vous appelle parce que {entreprise} vient d'être créée. Vous avez deux minutes ?",
@@ -2359,19 +2403,19 @@ form.fige .saisie { opacity: .92; }
           conseil: "Laissez la personne raconter. Un créateur parle volontiers de son projet, et vous apprenez ce qu'il lui faut.", relances: "" },
         { titre: "Comprendre l'équipement", texte: "Pour le téléphone et internet, vous êtes parti sur quoi pour démarrer ? Un forfait personnel, une box, une offre pro ?",
           conseil: "Notez ses réponses dans l'onglet Questions : elles partent avec le lead.",
-          relances: "Forfait personnel ou box => C'est ce que font la plupart des créateurs au début. Ça tient tant qu'on est seul, moins dès qu'il y a des clients à rappeler ou un salarié.\nDéjà une offre pro => Très bien. Vous êtes engagé jusqu'à quand ?\nRien encore => Alors c'est le bon moment pour en parler, avant de signer quoi que ce soit." },
+          relances: "Forfait personnel ou box => C'est ce que font la plupart des créateurs au début. Ça tient tant qu'on est seul, moins dès qu'il y a des clients à rappeler ou un salarié.\nDéjà une offre pro => Très bien. Chez quel opérateur ? Et vous êtes engagé jusqu'à quand ?\nAutre opérateur, encore six mois d'engagement ou plus => Alors c'est trop tôt pour en parler. Je note la date de fin et je vous rappelle à l'approche de l'échéance, ça vous va ?\nRien encore => Alors c'est le bon moment pour en parler, avant de signer quoi que ce soit." },
         { titre: "Présenter l'offre", texte: "Si je vous appelle, c'est que {client} réserve une offre aux entreprises de moins de deux ans : 30 % de remise pendant un an sur ses solutions télécoms, mobile, internet et standard. Un conseiller regarde ce qu'il vous faut vraiment et vous dit ce que ça donne pour vous.",
           conseil: "Citez l'offre telle qu'elle est écrite, rien de plus. Les prix en euros, c'est le conseiller.",
           relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nQuel opérateur ? => Je travaille avec {client}. C'est son conseiller qui vous présentera les solutions, je préfère ne pas vous dire de bêtise.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place." },
-        { titre: "Proposer le rendez-vous", texte: "Le plus simple : un conseiller de {client} vous appelle un quart d'heure. Plutôt [jour] à [heure], ou [jour] à [heure] ?",
-          conseil: "Deux créneaux précis valent mieux qu'un « quand vous voulez ».",
+        { titre: "Proposer le rappel", texte: "Le plus simple : un conseiller de {client} vous rappelle sous {delai}, pour un quart d'heure. Quel moment vous arrange le mieux : plutôt le matin ou l'après-midi ?",
+          conseil: "Vous n'avez pas l'agenda des conseillers : ne fixez pas d'heure. Notez le moment qui arrange la personne, et promettez un rappel sous {delai}.",
           relances: "Envoyez-moi un mail => Avec plaisir. Pour que le conseiller vous envoie quelque chose d'utile, combien de lignes vous faut-il, et vous avez un local ?\nRappelez plus tard => Bien sûr. Quel jour vous arrange, et plutôt le matin ou l'après-midi ?" },
-        { titre: "Recueillir l'accord", texte: "Je récapitule : [jour] à [heure], avec un conseiller de {client}, au [numéro]. Vous êtes d'accord pour que je lui transmette vos coordonnées ?",
+        { titre: "Recueillir l'accord", texte: "Je récapitule : un conseiller de {client} vous rappelle [moment], au [numéro], au plus tard sous {delai}. Vous êtes d'accord pour que je lui transmette vos coordonnées ?",
           conseil: "Sans un oui clair, on ne transmet pas. C'est la règle.", relances: "" }
       ],
       objections: [
         { objection: "Je n'ai pas le temps.", reponse: "Je comprends, quand on lance sa boîte on court partout. Deux minutes maintenant, ou je vous rappelle : plutôt ce soir ou demain matin ?" },
-        { objection: "Je viens de signer ailleurs.", reponse: "Très bien, vous êtes équipé. Vous êtes engagé jusqu'à quand ? Je le note, et le conseiller vous rappellera au bon moment, pas avant." },
+        { objection: "Je viens de signer ailleurs.", reponse: "Très bien, vous êtes équipé. Vous êtes engagé jusqu'à quand ? Je le note, et je vous rappellerai quand ce sera le bon moment, pas avant." },
         { objection: "Envoyez-moi un mail.", reponse: "Avec plaisir. Pour vous envoyer quelque chose d'utile et pas une brochure de plus, deux questions : combien de lignes, et vous avez un local ?" },
         { objection: "C'est combien ?", reponse: "L'offre, c'est 30 % de remise pendant un an. Le montant exact dépend de ce qu'il vous faut : le conseiller le calcule avec vous." },
         { objection: "J'ai déjà quelqu'un qui s'en occupe.", reponse: "Parfait. Le conseiller ne vous fera changer que si c'est clairement à votre avantage. L'échange sert à le vérifier, rien de plus." },
@@ -2383,31 +2427,32 @@ form.fige .saisie { opacity: .92; }
   function missionOOB() {
     var m = modeleJeunes();
     m.titre = "Jeunes entreprises : télécoms Orange Business";
-    m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1;
+    m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1; m.rappel_heures = 72; m.engagement_mois_max = 6;
     m.resume = "OOB est un revendeur certifié Orange Business. Il équipe les TPE et les petites PME : internet et fibre, forfaits mobiles, standard téléphonique, wifi, réseau et cybersécurité. Priorité aux entreprises de moins de deux ans, à qui s'applique 30 % de remise pendant un an.";
     m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes, sans conseiller Orange attitré\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
-    m.recevable = "- Le dirigeant a accepté un rendez-vous de 30 minutes avec un conseiller OOB, sur place ou à distance\n- Il sera présent : tout se décide à ce premier rendez-vous\n- Il a donné son accord pour être rappelé par OOB\n- SIREN vérifié, entreprise active";
-    m.interdits = "- Ne jamais dire que vous appelez de la part d'Orange : vous travaillez avec OOB, revendeur certifié Orange Business\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais critiquer l'opérateur actuel";
+    m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller OOB, au moment qu'il a choisi : OOB s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un autre opérateur qu'Orange : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé par OOB\n- SIREN vérifié, entreprise active";
+    m.interdits = "- Ne jamais dire que vous appelez de la part d'Orange : vous travaillez avec OOB, revendeur certifié Orange Business\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers. Notez le moment souhaité, OOB rappelle sous {delai}\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un autre opérateur : notez de le rappeler plus tard\n- Ne jamais critiquer l'opérateur actuel";
     m.presentation = "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, revendeur certifié Orange Business, qui équipe les jeunes entreprises en internet, mobile et téléphonie.";
     m.questions = [
       { id: "decideur", libelle: "Qui choisit les abonnements ?", type: "texte", aide: "Prénom, nom et fonction" },
       { id: "equipement", libelle: "Équipement actuel", type: "choix", choix: ["Rien encore", "Forfaits personnels", "Box grand public", "Offre pro Orange", "Offre pro d'un autre opérateur"], aide: "" },
+      { id: "operateur", libelle: "Son opérateur aujourd'hui", type: "choix", choix: ["Aucun", "Orange", "SFR", "Bouygues Telecom", "Free", "Autre"], aide: "Autre qu'Orange : demandez la fin de son engagement" },
       { id: "conseiller", libelle: "A-t-il déjà un conseiller Orange attitré ?", type: "oui_non", aide: "" },
       { id: "lignes", libelle: "Combien de lignes mobiles, aujourd'hui et dans six mois ?", type: "texte", aide: "" },
       { id: "internet", libelle: "Internet au local", type: "choix", choix: ["Fibre", "ADSL ou 4G", "Pas de local", "Ne sait pas"], aide: "" },
       { id: "besoins", libelle: "Ce dont il a parlé", type: "texte", aide: "Standard, wifi pour les clients, sécurité, travail à distance, deuxième site, embauche" },
-      { id: "echeance", libelle: "Fin d'engagement, s'il y en a un", type: "date", aide: "" },
-      { id: "present", libelle: "Le dirigeant sera présent au rendez-vous ?", type: "oui_non", aide: "" }
+      { id: "echeance", libelle: "Fin de son engagement chez l'autre opérateur", type: "date", aide: "S'il reste six mois ou plus, ne le transmettez pas : notez de le rappeler plus tard" },
+      { id: "present", libelle: "C'est bien le dirigeant que le conseiller rappellera ?", type: "oui_non", aide: "" }
     ];
     m.trame[3] = { titre: "Présenter l'offre", texte: "Si je vous appelle, c'est que {client}, revendeur certifié Orange Business, applique une offre aux entreprises de moins de deux ans : 30 % de remise pendant un an sur les solutions télécoms, internet, mobile et standard. Un conseiller regarde ce qu'il vous faut vraiment et vous dit ce que ça donne pour vous.",
       conseil: "Citez l'offre telle qu'elle est écrite, rien de plus. Les prix en euros, c'est le conseiller.",
       relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nVous êtes Orange ? => Non. Je suis indépendant, et je travaille avec {client}, un revendeur certifié Orange Business : les offres sont celles d'Orange, avec un conseiller {client} comme interlocuteur.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place." };
-    m.trame[4] = { titre: "Proposer le rendez-vous", texte: "Le plus simple : un conseiller de {client} fait le point avec vous une demi-heure, chez vous ou à distance. Plutôt [jour] à [heure], ou [jour] à [heure] ?",
-      conseil: "Le dirigeant doit être là : tout se décide à ce premier rendez-vous.",
+    m.trame[4] = { titre: "Proposer le rappel", texte: "Le plus simple : un conseiller de {client} vous rappelle sous {delai} pour faire le point avec vous. Quel moment vous arrange le mieux : plutôt le matin ou l'après-midi ?",
+      conseil: "Vous n'avez pas l'agenda des conseillers : ne fixez pas d'heure. Notez le moment qui arrange le dirigeant et promettez un rappel sous {delai}. C'est lui que le conseiller doit avoir au bout du fil : tout se décide à ce premier échange.",
       relances: "Envoyez-moi un mail => Avec plaisir. Pour que le conseiller vous envoie quelque chose d'utile, combien de lignes vous faut-il, et vous avez un local ?\nRappelez plus tard => Bien sûr. Quel jour vous arrange, et plutôt le matin ou l'après-midi ?" };
     m.objections = m.objections.concat([
       { objection: "Vous êtes Orange ?", reponse: "Non. Je suis indépendant, et je travaille avec {client}, un revendeur certifié Orange Business. Les offres sont celles d'Orange, et c'est un conseiller {client} qui vous suit." },
-      { objection: "J'ai déjà Orange.", reponse: "Très bien. Vous avez un conseiller attitré qui vous suit ? Le rendez-vous sert à faire le point sur ce que vous avez, et à voir si l'offre jeunes entreprises s'applique chez vous." }
+      { objection: "J'ai déjà Orange.", reponse: "Très bien. Vous avez un conseiller attitré qui vous suit ? L'appel du conseiller sert à faire le point sur ce que vous avez, et à voir si l'offre jeunes entreprises s'applique chez vous." }
     ]);
     return m;
   }
@@ -2462,7 +2507,8 @@ form.fige .saisie { opacity: .92; }
       prenom: prenom(etat.moi && etat.moi.nom) || "[votre prénom]",
       client: (mission && mission.client) || "[client]",
       contact: (fiche && prenom(fiche.contact)) || "[prénom du contact]",
-      entreprise: (fiche && fiche.societe) || "[entreprise]"
+      entreprise: (fiche && fiche.societe) || "[entreprise]",
+      delai: delaiRappel(mission)
     };
   }
 
@@ -3832,7 +3878,7 @@ form.fige .saisie { opacity: .92; }
           h("div", { class: "tres-petit discret", style: { fontWeight: "650", textTransform: "uppercase", letterSpacing: ".05em" } }, "Étape " + (etape + 1) + " sur " + t.length),
           h("h2", { style: { margin: "6px 0 12px" } }, s.titre || ""),
           script(s.texte, j),
-          s.conseil ? h("p", { class: "conseil" }, icone("ampoule"), s.conseil) : null,
+          s.conseil ? h("p", { class: "conseil" }, icone("ampoule"), remplacer(s.conseil, j)) : null,
           relances(s.relances, j),
           points,
           h("div", { class: "actions", style: { justifyContent: "space-between", marginTop: "14px" } },
@@ -3915,6 +3961,28 @@ form.fige .saisie { opacity: .92; }
           } }, "Enregistrer")
         ]);
       }
+      function demanderEngagement() {
+        var max = mission.engagement_mois_max, champM = saisie({ type: "month", placeholder: "AAAA-MM" }), avis = h("div", { "aria-live": "polite" }), f4;
+        if (moisCle(reponses.echeance)) champM.value = moisCle(reponses.echeance);
+        function verifier() {
+          vider(avis); var cle = moisCle(champM.value); if (!cle) return;
+          var reste = moisRestants(cle);
+          avis.appendChild(reste >= max
+            ? h("div", { class: "note", style: { marginTop: "12px" } }, icone("horloge"), "Il lui reste " + reste + " mois. La fiche reviendra en " + moisLibelle(moisDecale(cle, 1 - max)) + " : il lui restera moins de " + max + " mois.")
+            : h("div", { class: "note ton-orange", style: { marginTop: "12px" } }, icone("info"), "Il ne lui reste que " + Math.max(0, reste) + " mois : c'est le bon moment. Proposez-lui le rappel du conseiller maintenant."));
+        }
+        champM.addEventListener("input", verifier); champM.addEventListener("change", verifier);
+        f4 = fenetre("Engagé chez un concurrent", h("div", null, h("p", { class: "attenue", style: { marginTop: "0" } }, "S'il lui reste " + max + " mois d'engagement ou plus, ce n'est pas un bon rendez-vous. Notez la fin de son engagement : la fiche reviendra au bon moment."), champ("Fin de son engagement", champM, "Le mois suffit."), avis), [
+          h("button", { class: "btn btn-plat", type: "button", onclick: function () { f4.fermer(); } }, "Annuler"),
+          h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+            var cle = moisCle(champM.value); if (!cle) { champM.focus(); return; }
+            if (moisRestants(cle) < max) { verifier(); return; }
+            var cible = moisDecale(cle, 1 - max); reponses.echeance = cle + "-01";
+            f4.fermer(); issue({ etape: "a_rappeler", rappel_le: debutDeMois(cible).toISOString() }, "Rappel noté pour " + moisLibelle(cible) + ".");
+          } }, "Le rappeler plus tard")
+        ]);
+        verifier();
+      }
       function menuIssue() {
         var f3;
         function b(texte, sous, ico, action, ton) {
@@ -3925,6 +3993,7 @@ form.fige .saisie { opacity: .92; }
         f3 = fenetre("Comment s'est passé l'appel ?", h("div", { class: "liste", style: { margin: "0 -20px" } },
           b("Intéressé : je transmets", "Préparer la transmission du lead", "envoi", function () { issue({ etape: "interesse" }, null, function (x) { aller("/transmettre/" + x.id); }); }, "orange"),
           b("À rappeler", "Choisir le moment", "horloge", demanderRappel, "jaune"),
+          mission.engagement_mois_max ? b("Engagé trop longtemps", (mission.engagement_mois_max) + " mois ou plus chez un concurrent : le rappeler plus tard", "horloge", demanderEngagement, "jaune") : null,
           b("Pas de réponse", "Compter l'essai, la fiche reste à appeler", "telephone", function () { issue({}, "Essai noté."); }, "bleu"),
           b("Pas intéressé", "La fiche est mise de côté", "fermer", function () { issue({ etape: "pas_interesse", rappel_le: null }, "Fiche mise de côté."); }),
           b("Ne plus appeler", "La personne l'a demandé", "bouclier", function () { issue({ etape: "ne_plus_appeler", rappel_le: null }, "C'est noté : vous ne la rappellerez pas."); }, "rouge")
@@ -3934,7 +4003,7 @@ form.fige .saisie { opacity: .92; }
       var avant = h("details", { class: "carte detail", style: { marginBottom: "14px" } },
         h("summary", null, h("span", null, "Avant d'appeler : comment vous présenter"), icone("bas")),
         h("div", { class: "detail-corps" }, script(mission.presentation || "", j),
-          mission.interdits ? h("div", { style: { marginTop: "12px" } }, h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "À ne pas faire"), texteRiche(mission.interdits)) : null,
+          mission.interdits ? h("div", { style: { marginTop: "12px" } }, h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "À ne pas faire"), texteRiche(mission.interdits, j)) : null,
           h("p", { class: "conseil" }, icone("bouclier"), "Pas de prix, pas de contrat : votre rôle s'arrête à la mise en relation, avec l'accord de la personne.")));
 
       return {
@@ -3975,23 +4044,68 @@ form.fige .saisie { opacity: .92; }
         ville: saisie({ value: f.ville || "" }),
         activite: saisie({ value: f.activite || "" }),
         besoin: zoneTexte({ rows: "3", placeholder: "Ce que la personne attend, avec ses mots." }),
-        commentaire: zoneTexte({ rows: "2", placeholder: "Bon à savoir pour le conseiller : meilleur moment, interlocuteur, contexte." }),
-        rdv_le: saisie({ type: "datetime-local" }),
-        rdv_mode: liste([["telephone", "Par téléphone"], ["visio", "En visio"], ["sur_place", "Sur place"]], "telephone"),
-        creneaux: saisie({ placeholder: "Par exemple : jeudi après 14 h, ou le matin avant 9 h" })
+        commentaire: zoneTexte({ rows: "2", placeholder: "Bon à savoir pour le conseiller : interlocuteur, contexte." }),
+        creneaux: saisie({ placeholder: "Par exemple : jeudi vers 14 h, ou demain en fin de matinée" })
       };
-      var type = "rdv";
-      var segs = h("div", { class: "segments", role: "tablist", "aria-label": "Type de transmission" });
-      var blocRdv = h("div", null, h("div", { class: "rangee rangee-2" }, champ("Date et heure du rendez-vous", c.rdv_le), champ("Mode", c.rdv_mode)));
-      var blocRappel = h("div", null, champ("Disponibilités du prospect", c.creneaux, "Le client le rappellera sur ces créneaux."));
-      [["rdv", "Rendez-vous fixé"], ["rappel", "À rappeler par le client"]].forEach(function (o) {
-        segs.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": o[0] === type ? "true" : "false", onclick: function () { type = o[0]; majType(); } }, o[1]));
-      });
-      function majType() {
-        Array.prototype.forEach.call(segs.children, function (b, i) { b.setAttribute("aria-selected", (i === 0 ? "rdv" : "rappel") === type ? "true" : "false"); });
-        blocRdv.hidden = type !== "rdv"; blocRappel.hidden = type !== "rappel";
+      function missionCourante() { return missions.find(function (x) { return x.id === c.mission_id.value; }) || {}; }
+
+      // Le rappel : l'apporteur n'a pas l'agenda des conseillers, il note seulement le moment qui arrange le prospect.
+      var noteRappel = h("p", { class: "petit attenue", style: { margin: "0 0 12px" } });
+      function majRappel() {
+        var m = missionCourante();
+        noteRappel.textContent = "Vous n'avez pas l'agenda des conseillers : notez seulement quand " + (prenom(c.contact.value) || "la personne") + " veut être rappelé(e). " + (m.client || "Le client") + " s'engage à rappeler sous " + delaiRappel(m) + ".";
       }
-      majType();
+      var blocRappel = h("div", null, h("h2", { style: { marginBottom: "6px" } }, "Le rappel"), noteRappel,
+        champ("Quand le rappeler ?", c.creneaux, "Un jour, un moment : la personne choisit, le conseiller s'adapte."),
+        h("div", { class: "choix-boutons", style: { marginTop: "10px" } }, ["Dès que possible", "Demain matin", "Demain après-midi", "En fin de journée", "Lundi matin"].map(function (t) {
+          return h("button", { class: "puce", type: "button", onclick: function () { c.creneaux.value = t; } }, t);
+        })));
+
+      // L'engagement chez un concurrent, quand la mission le demande
+      var conc = "", bloque = false;
+      var champFin = saisie({ type: "month", placeholder: "AAAA-MM" });
+      var finNotee = String((f.reponses || {}).echeance || "");
+      if (moisCle(finNotee)) champFin.value = moisCle(finNotee);
+      var segsEng = h("div", { class: "segments", role: "tablist", "aria-label": "Engagé chez un concurrent ?" });
+      [["non", "Non"], ["oui", "Oui"], ["inconnu", "Il ne sait pas"]].forEach(function (o) {
+        segsEng.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": "false", onclick: function () { conc = o[0]; majEngagement(); } }, o[1]));
+      });
+      var avisEng = h("div", { "aria-live": "polite" });
+      var blocFin = h("div", { style: { marginTop: "12px" } }, champ("Fin de son engagement", champFin, "Le mois suffit : il figure sur sa facture ou son contrat."));
+      var titreEng = h("p", { class: "petit attenue", style: { margin: "0 0 10px" } });
+      var blocEng = h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "6px" } }, "Son engagement"), titreEng, segsEng, blocFin, avisEng);
+      function noterPlusTard(cible, fin, btn) {
+        var rep2 = Object.assign({}, f.reponses || {}); rep2.echeance = fin + "-01";
+        enCours(btn, true);
+        appel("ap_carnet_enregistrer", { p: Object.assign({}, f, { etape: "a_rappeler", rappel_le: debutDeMois(cible).toISOString(), reponses: rep2 }) }).then(function () {
+          etat.carnet = null; toast("Rappel noté pour " + moisLibelle(cible) + ". La fiche reviendra le jour venu."); aller("/carnet");
+        }, function (e) { enCours(btn, false); surErreur(e); });
+      }
+      function majEngagement() {
+        var m = missionCourante(), max = m.engagement_mois_max;
+        blocEng.hidden = !max;
+        titreEng.textContent = "Est-il engagé chez un concurrent ? S'il lui reste " + (max || 6) + " mois ou plus, ce n'est pas un bon rendez-vous : on ne le transmet pas.";
+        Array.prototype.forEach.call(segsEng.children, function (b, i) { b.setAttribute("aria-selected", ["non", "oui", "inconnu"][i] === conc ? "true" : "false"); });
+        blocFin.hidden = conc !== "oui";
+        vider(avisEng); bloque = false;
+        if (!max) return;
+        if (conc === "inconnu") { avisEng.appendChild(h("div", { class: "note", style: { marginTop: "12px" } }, icone("info"), "Le conseiller vérifiera. Si possible, proposez-lui de regarder sa facture pendant l'appel.")); return; }
+        if (conc !== "oui") return;
+        var cle = moisCle(champFin.value);
+        if (!cle) return;
+        var reste = moisRestants(cle);
+        if (reste >= max) {
+          bloque = true;
+          var cible = moisDecale(cle, 1 - max);
+          avisEng.appendChild(h("div", { class: "note ton-rouge", style: { marginTop: "12px" } }, icone("info"),
+            "Il lui reste " + reste + " mois d'engagement : ce n'est pas un bon rendez-vous, ne le transmettez pas. Notez plutôt de le rappeler en " + moisLibelle(cible) + " : il lui restera moins de " + max + " mois."));
+          if (f.id) avisEng.appendChild(h("button", { class: "btn", type: "button", style: { marginTop: "10px" }, onclick: function (e) { noterPlusTard(cible, cle, e.currentTarget); } }, icone("horloge"), "Le rappeler en " + moisLibelle(cible)));
+        } else {
+          avisEng.appendChild(h("div", { class: "note ton-vert", style: { marginTop: "12px" } }, icone("coche"),
+            reste < 0 ? "Son engagement est terminé : vous pouvez transmettre." : reste === 0 ? "Son engagement se termine ce mois-ci : vous pouvez transmettre." : "Il lui reste " + reste + " mois : vous pouvez transmettre."));
+        }
+      }
+      champFin.addEventListener("input", majEngagement); champFin.addEventListener("change", majEngagement);
 
       var zoneReponses = h("div");
       var reponsesFiche = f.reponses || {};
@@ -4017,7 +4131,7 @@ form.fige .saisie { opacity: .92; }
       }, 450);
       c.siren.addEventListener("input", verifierAnt);
       c.telephone.addEventListener("input", verifierAnt);
-      c.mission_id.addEventListener("change", function () { verifierAnt(); dessinerReponses(); majAccord(); });
+      c.mission_id.addEventListener("change", function () { verifierAnt(); dessinerReponses(); majAccord(); majRappel(); majEngagement(); });
       dessinerReponses();
 
       var accord = h("input", { type: "checkbox" });
@@ -4026,7 +4140,7 @@ form.fige .saisie { opacity: .92; }
         var m = missions.find(function (x) { return x.id === c.mission_id.value; }) || {};
         texteAccord.textContent = (prenom(c.contact.value) || "La personne") + " est d'accord pour être contacté(e) par " + (m.client || "le client") + ", et je lui ai dit qui j'étais.";
       }
-      c.contact.addEventListener("input", majAccord); majAccord();
+      c.contact.addEventListener("input", function () { majAccord(); majRappel(); }); majAccord(); majRappel(); majEngagement();
 
       var erreur = h("div", { class: "erreur-form", role: "alert" });
       var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, icone("envoi"), "Transmettre le lead");
@@ -4036,14 +4150,15 @@ form.fige .saisie { opacity: .92; }
         var manque = [["societe", "l'entreprise"], ["contact", "le contact"], ["telephone", "le téléphone"]].filter(function (x) { return !String(c[x[0]].value).trim(); });
         if (manque.length) { erreur.textContent = "Il manque " + manque.map(function (x) { return x[1]; }).join(", ") + "."; c[manque[0][0]].focus(); return; }
         if (chiffres(c.telephone.value).length < 9) { erreur.textContent = "Le numéro de téléphone semble incomplet."; c.telephone.focus(); return; }
-        if (type === "rdv" && !c.rdv_le.value) { erreur.textContent = "Indiquez la date et l'heure du rendez-vous."; c.rdv_le.focus(); return; }
-        if (type === "rdv" && new Date(c.rdv_le.value) < new Date()) { erreur.textContent = "Le rendez-vous est dans le passé."; c.rdv_le.focus(); return; }
-        if (type === "rappel" && !String(c.creneaux.value).trim()) { erreur.textContent = "Indiquez quand le client peut rappeler."; c.creneaux.focus(); return; }
+        if (!String(c.creneaux.value).trim()) { erreur.textContent = "Indiquez quand la personne veut être rappelée."; c.creneaux.focus(); return; }
+        var mEng = missionCourante().engagement_mois_max;
+        if (mEng && !conc) { erreur.textContent = "Dites s'il est engagé chez un concurrent."; segsEng.children[0].focus(); return; }
+        if (mEng && conc === "oui" && !moisCle(champFin.value)) { erreur.textContent = "Indiquez le mois de fin de son engagement."; champFin.focus(); return; }
+        if (mEng && bloque) { erreur.textContent = "Avec " + moisRestants(moisCle(champFin.value)) + " mois d'engagement restants, ce lead serait refusé. Notez plutôt de le rappeler plus tard."; return; }
         if (!accord.checked) { erreur.textContent = "L'accord de la personne est obligatoire pour transmettre."; accord.focus(); return; }
-        var p = { mission_id: c.mission_id.value, type: type, carnet_id: f.id || null, accord_prospect: true, reponses: zoneReponses._lignes || [] };
-        ["societe", "siren", "contact", "fonction", "telephone", "email", "adresse", "code_postal", "ville", "activite", "besoin", "commentaire", "creneaux", "rdv_mode"].forEach(function (k) { p[k] = c[k].value; });
-        p.rdv_le = type === "rdv" ? depuisChampDate(c.rdv_le.value) : null;
-        if (type !== "rdv") { p.rdv_mode = null; } else { p.creneaux = ""; }
+        var p = { mission_id: c.mission_id.value, type: "rappel", carnet_id: f.id || null, accord_prospect: true, reponses: zoneReponses._lignes || [],
+          concurrent: mEng ? conc : "", fin_engagement: mEng && conc === "oui" ? moisCle(champFin.value) : null };
+        ["societe", "siren", "contact", "fonction", "telephone", "email", "adresse", "code_postal", "ville", "activite", "besoin", "commentaire", "creneaux"].forEach(function (k) { p[k] = c[k].value; });
         enCours(bouton, true);
         appel("ap_deposer", { p: p }).then(function (res) {
           etat.carnet = null; etat.depots = null;
@@ -4058,7 +4173,8 @@ form.fige .saisie { opacity: .92; }
             h("dl", { class: "cles", style: { marginTop: "16px" } },
               h("dt", null, "Numéro"), h("dd", { class: "mono" }, "n° " + res.numero),
               h("dt", null, "Horodatage"), h("dd", { class: "mono" }, horodatage(res.depose_le)),
-              h("dt", null, "Entreprise"), h("dd", null, p.societe)),
+              h("dt", null, "Entreprise"), h("dd", null, p.societe),
+              res.rappel_avant ? [h("dt", null, "Rappel promis"), h("dd", null, "avant " + jourHeure(res.rappel_avant))] : null),
             h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads ».")),
             [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
             { surFermeture: function () { aller("/leads"); } });
@@ -4076,7 +4192,8 @@ form.fige .saisie { opacity: .92; }
           champ("Adresse", c.adresse),
           h("div", { class: "rangee rangee-2" }, champ("Code postal", c.code_postal), champ("Ville", c.ville))
         ),
-        h("div", { class: "carte carte-corps" }, segs, blocRdv, blocRappel),
+        h("div", { class: "carte carte-corps" }, blocRappel),
+        blocEng,
         h("div", { class: "carte carte-corps" }, champ("Le besoin", c.besoin), zoneReponses, champ("Pour le conseiller", c.commentaire)),
         h("label", { class: "case", style: { marginTop: "14px" } }, accord, texteAccord),
         erreur,
@@ -4138,7 +4255,10 @@ form.fige .saisie { opacity: .92; }
       d.siren ? [h("dt", null, "SIREN"), h("dd", { class: "mono" }, d.siren)] : null,
       (d.adresse || d.ville) ? [h("dt", null, "Adresse"), h("dd", null, [d.adresse, [d.code_postal, d.ville].filter(Boolean).join(" ")].filter(Boolean).join(", "))] : null,
       d.activite ? [h("dt", null, "Activité"), h("dd", null, d.activite)] : null,
-      h("dt", null, d.type === "rdv" ? "Rendez-vous" : "À rappeler"), h("dd", null, d.type === "rdv" ? jourHeure(d.rdv_le) + " · " + (MODES[d.rdv_mode] || "") : d.creneaux || "")
+      d.type === "rdv" ? [h("dt", null, "Rendez-vous"), h("dd", null, jourHeure(d.rdv_le) + " · " + (MODES[d.rdv_mode] || ""))]
+        : [h("dt", null, "À rappeler"), h("dd", null, d.creneaux || ""),
+          d.rappel_avant ? [h("dt", null, "Rappel promis"), h("dd", null, "avant " + jourHeure(d.rappel_avant), rappelEnRetard(d) ? [" ", badge("En retard", "rouge")] : null)] : null],
+      d.concurrent ? [h("dt", null, "Engagement"), h("dd", null, libelleEngagement(d))] : null
     );
   }
   function blocQualification(d) {
@@ -4216,10 +4336,12 @@ form.fige .saisie { opacity: .92; }
           h("div", { class: "grille grille-2", style: { marginTop: "14px" } },
             section("À ne pas faire", m.interdits ? texteRiche(m.interdits, j) : null),
             section("Votre rémunération", h("div", null, m.remuneration ? texteRiche(m.remuneration) : h("p", { class: "attenue" }, "Selon votre contrat."),
-              h("p", { class: "tres-petit discret", style: { marginTop: "10px" } }, m.anteriorite_mois ? "Antériorité : " + m.anteriorite_mois + " mois sur le SIREN ou le téléphone." : "Pas de règle d'antériorité sur cette mission.")))),
+              h("p", { class: "tres-petit discret", style: { marginTop: "10px" } }, m.anteriorite_mois ? "Antériorité : " + m.anteriorite_mois + " mois sur le SIREN ou le téléphone." : "Pas de règle d'antériorité sur cette mission."),
+              h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Rappel promis au prospect : sous " + delaiRappel(m) + ". Vous ne fixez pas d'heure, vous notez le moment qui l'arrange."),
+              m.engagement_mois_max ? h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Chez un concurrent : il doit lui rester moins de " + m.engagement_mois_max + " mois d'engagement.") : null))),
           section("Comment vous présenter", m.presentation ? script(m.presentation, j) : null),
           (m.trame || []).length ? h("div", { class: "carte" }, h("div", { class: "carte-titre", style: { paddingBottom: "6px" } }, h("h2", null, "La trame d'appel")),
-            m.trame.map(function (s, i) { return h("details", { class: "detail" }, h("summary", null, (i + 1) + ". " + (s.titre || "Étape"), icone("bas")), h("div", { class: "detail-corps" }, script(s.texte, j), s.conseil ? h("p", { class: "conseil" }, icone("ampoule"), s.conseil) : null)); })) : null,
+            m.trame.map(function (s, i) { return h("details", { class: "detail" }, h("summary", null, (i + 1) + ". " + (s.titre || "Étape"), icone("bas")), h("div", { class: "detail-corps" }, script(s.texte, j), s.conseil ? h("p", { class: "conseil" }, icone("ampoule"), remplacer(s.conseil, j)) : null)); })) : null,
           (m.objections || []).length ? h("div", { class: "carte" }, h("div", { class: "carte-titre", style: { paddingBottom: "6px" } }, h("h2", null, "Objections fréquentes")),
             m.objections.map(function (o) { return h("details", { class: "detail" }, h("summary", null, "« " + String(o.objection || "").replace(/^[«"\s]+|[»"\s]+$/g, "") + " »", icone("bas")), h("div", { class: "detail-corps" }, script(o.reponse, j))); })) : null
         ]
@@ -4318,8 +4440,8 @@ form.fige .saisie { opacity: .92; }
         if (!vus.length) { zone.appendChild(vide("envoi", depots.length ? "Rien dans ce filtre" : "Aucun lead pour l'instant")); return; }
         zone.appendChild(h("ul", { class: "liste" }, vus.map(function (d) {
           return h("li", null, h("a", { class: "ligne", href: "#/c/lead/" + d.id },
-            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, d.societe), h("div", { class: "ligne-sous" }, "n° " + d.numero + " · " + (d.type === "rdv" ? "RDV " + jourHeure(d.rdv_le) : "À rappeler") + " · " + d.mission)),
-            h("div", { class: "ligne-fin" }, badgeStatut(d.statut)), icone("chevron", "chevron")));
+            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, d.societe), h("div", { class: "ligne-sous" }, ["n° " + d.numero, d.type === "rdv" ? "RDV " + jourHeure(d.rdv_le) : d.statut === "recu" && d.rappel_avant ? "À rappeler avant " + jourHeure(d.rappel_avant) : "", d.mission].filter(Boolean).join(" · "))),
+            h("div", { class: "ligne-fin" }, rappelEnRetard(d) ? badge("Rappel en retard", "rouge") : null, badgeStatut(d.statut)), icone("chevron", "chevron")));
         })));
       }
       dessiner();
@@ -4534,6 +4656,8 @@ form.fige .saisie { opacity: .92; }
         presentation: zoneTexte({ rows: "3", value: m.presentation || "" }),
         remuneration: zoneTexte({ rows: "2", value: m.remuneration || "" }),
         anteriorite_mois: saisie({ type: "number", min: "0", max: "60", value: String(m.anteriorite_mois === undefined ? 12 : m.anteriorite_mois) }),
+        rappel_heures: saisie({ type: "number", min: "1", max: "720", value: String(m.rappel_heures || 72) }),
+        engagement_mois_max: saisie({ type: "number", min: "1", max: "60", placeholder: "Pas de règle", value: m.engagement_mois_max ? String(m.engagement_mois_max) : "" }),
         ordre: saisie({ type: "number", value: String(m.ordre || 0) }),
         actif: liste([["oui", "Ouverte aux apporteurs"], ["non", "Fermée"]], m.actif === false ? "non" : "oui")
       };
@@ -4602,7 +4726,8 @@ form.fige .saisie { opacity: .92; }
           h("div", { class: "rangee rangee-2" }, h("div", null, champ("Client", c.client_id), outilsClient), champ("État", c.actif)),
           champ("Titre", c.titre), champ("En une ou deux phrases", c.resume, "Ce que l'apporteur lit en premier."),
           h("div", { class: "rangee rangee-2" }, champ("Secteur", c.secteur), champ("Zone", c.zone)),
-          h("div", { class: "rangee rangee-2" }, champ("Antériorité (mois)", c.anteriorite_mois, "0 pour ne pas en appliquer."), champ("Ordre d'affichage", c.ordre))),
+          h("div", { class: "rangee rangee-2" }, champ("Antériorité (mois)", c.anteriorite_mois, "0 pour ne pas en appliquer."), champ("Ordre d'affichage", c.ordre)),
+          h("div", { class: "rangee rangee-2" }, champ("Rappel promis (heures)", c.rappel_heures, "Le délai annoncé au prospect."), champ("Engagement restant maximal (mois)", c.engagement_mois_max, "Chez un concurrent. Vide : pas de règle."))),
         h("div", { class: "carte carte-corps" },
           champ("Qui cibler", c.cible, "Une ligne par critère, précédée d'un tiret."),
           champ("Ce qui est accepté", c.recevable, "Les conditions pour qu'un lead soit validé et rémunéré."),

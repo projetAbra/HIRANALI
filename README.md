@@ -14,6 +14,8 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 - **Indépendance des apporteurs.** Aucun objectif imposé, aucun classement, aucun suivi d'activité par la société. Le carnet, les appels et le journal de progression restent à l'apporteur : la société ne voit que ce qu'il transmet. Les outils sont proposés, jamais imposés.
 - **Antériorité.** Chaque lead est horodaté à la seconde. Par mission, un même SIREN ou un même téléphone transmis dans la fenêtre d'antériorité devient un doublon, qui reste enregistré.
 - **Accord du prospect.** Pas de transmission sans la case cochée par l'apporteur.
+- **Rappel, pas de rendez-vous.** L'apporteur n'a pas l'agenda des conseillers : il note quand le prospect veut être rappelé, et le client s'engage à rappeler dans le délai de la mission (72 heures par défaut). La base refuse les rendez-vous à heure fixe.
+- **Engagement chez un concurrent.** Une mission peut fixer un engagement restant maximal (6 mois pour la mission télécoms). Au-delà, la base refuse le lead et l'apporteur note la fiche à rappeler le premier mois où il restera moins que ce maximum.
 - **Cloisonnement par la base.** Les tables vivent dans un schéma privé que l'API ne publie pas. Tout passe par des fonctions `ap_*` qui vérifient le rôle et le droit de l'appelant. Les inscriptions sont fermées : un compte ne naît que pour une adresse invitée.
 
 ## Contenu
@@ -27,6 +29,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0004_droits.sql` | Droits : niveaux de la société, missions ouvertes par apporteur, client en validation ou en lecture, page des accès. Se rejoue sans risque. |
 | `supabase/migrations/0005_suppressions.sql` | Suppression d'une mission sans lead et d'un client sans mission ni accès, par l'administrateur. |
 | `supabase/migrations/0006_doublons_carnet.sql` | Une entreprise (même SIREN) n'entre qu'une fois dans le carnet d'un apporteur : un second ajout renvoie la fiche existante, complétée là où elle était vide. |
+| `supabase/migrations/0007_rappel_engagement.sql` | Chaque lead devient un rappel au moment choisi par le prospect, avec une échéance (délai réglable par mission, 72 heures par défaut) ; règle d'engagement restant chez un concurrent, par mission. Se rejoue sans risque. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
@@ -34,7 +37,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0006` (SQL Editor, ou `supabase db push`).
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0007` (SQL Editor, ou `supabase db push`).
 2. **Fonction.** Déployer `comptes` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`. La fonction fait le contrôle elle-même.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql

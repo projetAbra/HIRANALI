@@ -26,6 +26,12 @@ def stats():
         return json.loads(r.read())
 
 
+def mois_dans(k):
+    """Le mois situé k mois après le mois en cours, au format AAAA-MM."""
+    n = datetime.now(); t = n.year * 12 + (n.month - 1) + k
+    return f"{t // 12}-{t % 12 + 1:02d}"
+
+
 def connexion(page, email, mdp):
     page.goto(SITE)
     page.get_by_label("Adresse mail").fill(email)
@@ -90,6 +96,8 @@ with sync_playwright() as p:
         page.locator(".onglets").get_by_text("Missions").click()
         page.get_by_role("link", name="Nouvelle mission").first.click()
         page.get_by_label("Titre").fill("Mission test")
+        page.get_by_label("Rappel promis (heures)").fill("48")
+        page.get_by_label("Engagement restant maximal (mois)").fill("6")
         page.get_by_role("button", name="Enregistrer la mission").click()
         expect(page.get_by_text("Mission enregistrée.")).to_be_visible()
 
@@ -140,11 +148,30 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Intéressé : je transmets").click()
         expect(page.get_by_role("heading", name="Transmettre un lead", level=1)).to_be_visible()
         expect(page.get_by_text("Aucune transmission antérieure pour cette mission.")).to_be_visible()
-        rdv = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=30, second=0, microsecond=0)
-        page.locator('input[type="datetime-local"]').fill(rdv.strftime("%Y-%m-%dT%H:%M"))
+        # Pas d'heure de rendez-vous : le moment du rappel, promis sous 48 heures pour cette mission
+        expect(page.locator('input[type="datetime-local"]')).to_have_count(0)
+        expect(page.get_by_text("s'engage à rappeler sous 48 heures")).to_be_visible()
+        page.get_by_label("Quand le rappeler ?").fill("Jeudi vers 14 h")
+        page.get_by_role("tab", name="Oui", exact=True).click()
+        page.get_by_label("Fin de son engagement").fill(mois_dans(8))
+        expect(page.get_by_text("Il lui reste 8 mois d'engagement")).to_be_visible()
+        # Le serveur refuse lui aussi un prospect engagé huit mois de plus
+        refus_eng = page.evaluate("""async (fin) => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          const ms = await (await fetch('http://localhost:54321/rest/v1/rpc/ap_missions', { method: 'POST', headers: h, body: '{}' })).json();
+          const p = { mission_id: ms[0].id, societe: 'Essai Serveur', contact: 'Jean Essai', telephone: '06 98 76 54 32', accord_prospect: true,
+            type: 'rappel', creneaux: 'Demain matin', concurrent: 'oui', fin_engagement: fin };
+          const r = await fetch('http://localhost:54321/rest/v1/rpc/ap_deposer', { method: 'POST', headers: h, body: JSON.stringify({ p }) });
+          return [r.status, await r.text()];
+        }""", mois_dans(8))
+        assert refus_eng[0] == 400 and "Il lui reste 8 mois" in refus_eng[1], refus_eng
+        page.get_by_label("Fin de son engagement").fill(mois_dans(2))
+        expect(page.get_by_text("Il lui reste 2 mois : vous pouvez transmettre.")).to_be_visible()
         page.locator('label.case input[type="checkbox"]').check()
         page.get_by_role("button", name="Transmettre le lead").click()
         expect(page.get_by_role("heading", name="Lead transmis")).to_be_visible()
+        expect(page.get_by_text("Rappel promis")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-02-transmis.png"), full_page=True)
         page.get_by_role("button", name="Voir mes leads").click()
         expect(page.get_by_text("Reçu, en vérification")).to_be_visible()
@@ -160,7 +187,10 @@ with sync_playwright() as p:
         # Client : première connexion, validation, sans voir l'apporteur
         premiere_connexion(page, "client@test.fr", mdp_client, "Client-Essai-2026")
         expect(page.get_by_role("heading", name="Leads reçus", level=1)).to_be_visible()
+        expect(page.get_by_text(re.compile("À rappeler avant"))).to_be_visible()
         page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
+        expect(page.get_by_text("Jeudi vers 14 h")).to_be_visible()
+        expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu'en "))).to_be_visible()
         texte = page.locator("main").inner_text()
         assert "Alice" not in texte and "€" not in texte, "le client voit l'apporteur ou un montant"
         page.get_by_role("button", name="Valider").click()
