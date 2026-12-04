@@ -28,6 +28,8 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0005_suppressions.sql` | Suppression d'une mission sans lead et d'un client sans mission ni accès, par l'administrateur. |
 | `supabase/migrations/0006_doublons_carnet.sql` | Une entreprise (même SIREN) n'entre qu'une fois dans le carnet d'un apporteur : un second ajout renvoie la fiche existante, complétée là où elle était vide. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
+| `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
+| `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
 ## Mise en service
@@ -64,6 +66,7 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - Contrôle du SIREN ou du SIRET saisi (clé de contrôle, puis annuaire) et remplissage des champs.
 - Trame d'appel avec relances « selon sa réponse », et modèle de mission pour les entreprises de moins de deux ans.
 - Police Inter Tight embarquée (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.
+- Présentation vidéo de 1 min 18 (voix off, musique, sous-titres incrustés) : en tête de l'accueil de l'apporteur tant qu'elle n'a pas été vue, puis à côté de la prise en main ; aussi dans la prise en main, le compte, la page d'arrivée de la société et du client (tant qu'elle n'a pas été vue), l'écran de connexion et la démo. La voix est une voix de synthèse générée hors ligne (Kokoro, voix française « ff_siwis », licence Apache 2.0) ; la musique et les bruitages sont synthétisés, sans banque de sons. Les écrans filmés sont ceux de la démo, avec des données fictives, et le film le dit à l'écran.
 
 ## Marque Hiranali
 

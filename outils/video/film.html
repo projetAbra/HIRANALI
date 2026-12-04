@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hiranali en 78 secondes</title>
+<style>
+/* Film vertical 1080 x 1920, rendu image par image : tout l'état se calcule depuis t, aucune transition CSS. */
+@font-face { font-family: "IT"; src: url(inter-tight.woff2) format("woff2"); font-weight: 100 900; }
+html, body { margin: 0; background: #000; }
+#scene { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #06070A; font-family: "IT", system-ui, sans-serif; color: #F3F5F9; }
+#monde { position: absolute; inset: 0; }
+.abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+
+/* Fond : lueurs, grille au sol, poussière d'or */
+.lueur { position: absolute; border-radius: 50%; filter: blur(10px); }
+.l1 { width: 1500px; height: 1500px; background: radial-gradient(closest-side, rgba(227,179,65,.34), rgba(227,179,65,.08) 55%, transparent 75%); }
+.l2 { width: 1400px; height: 1400px; background: radial-gradient(closest-side, rgba(88,101,242,.26), rgba(88,101,242,.06) 55%, transparent 75%); }
+.l3 { width: 1100px; height: 1100px; background: radial-gradient(closest-side, rgba(246,216,122,.22), transparent 70%); }
+.grille { position: absolute; left: -900px; bottom: -120px; width: 2880px; height: 1100px; transform-origin: 50% 100%;
+  background-image: linear-gradient(rgba(227,179,65,.32) 2px, transparent 2px), linear-gradient(90deg, rgba(227,179,65,.22) 2px, transparent 2px);
+  background-size: 120px 120px; -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%); mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%); }
+.pt { position: absolute; border-radius: 50%; background: #F6D87A; box-shadow: 0 0 8px rgba(246,216,122,.9); }
+.vignette { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.75)); pointer-events: none; }
+.rayons { width: 2600px; height: 2600px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(246,216,122,.0) 0deg 7deg, rgba(246,216,122,.16) 9deg 12deg, rgba(246,216,122,0) 14deg 20deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 72%); mask-image: radial-gradient(closest-side, #000 20%, transparent 72%); }
+
+/* Mots d'ouverture */
+.mot { z-index: 60; font-weight: 900; font-size: 170px; letter-spacing: -.045em; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+.or { background: linear-gradient(180deg, #FFF3C4 0%, #F6D87A 30%, #E3B341 62%, #B8860B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.blanc { color: #FFFFFF; text-shadow: 0 0 40px rgba(246,216,122,.35); }
+
+/* Le signe Hiranali */
+.signe svg { display: block; overflow: visible; }
+.nom { font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.nom span { display: inline-block; }
+.tagline { font-size: 46px; font-weight: 600; color: rgba(243,245,249,.86); letter-spacing: -.01em; white-space: nowrap; }
+
+/* Téléphone */
+#tel { width: 632px; height: 1330.5px; }
+.coque { position: absolute; inset: 0; border-radius: 96px; background: linear-gradient(160deg, #2A2D36, #0B0C10 40%, #1C1E25);
+  box-shadow: 0 0 0 2px rgba(246,216,122,.55), 0 0 60px rgba(227,179,65,.35), 0 60px 120px -30px rgba(0,0,0,.9), inset 0 0 0 3px rgba(255,255,255,.06); }
+.ecran { position: absolute; left: 16px; top: 16px; width: 600px; height: 1298.5px; border-radius: 80px; overflow: hidden; background: #0A0B0D; }
+.couche { position: absolute; left: 0; top: 0; width: 600px; height: 1298.5px; overflow: hidden; display: none; }
+.couche img.contenu { position: absolute; left: 0; top: 0; width: 600px; }
+.couche img.vue { position: absolute; left: 0; top: 0; width: 600px; height: 1298.5px; }
+.fixe { position: absolute; left: 0; width: 600px; background-size: 600px auto; background-repeat: no-repeat; }
+.ile { position: absolute; left: 50%; top: 20px; width: 168px; height: 46px; margin-left: -84px; border-radius: 30px; background: #000; z-index: 50; }
+.reflet { position: absolute; inset: 0; border-radius: 80px; background: linear-gradient(125deg, rgba(255,255,255,.10), transparent 32%); z-index: 49; pointer-events: none; }
+#ovE { position: absolute; inset: 0; z-index: 40; }
+.halo { position: absolute; border-radius: 22px; border: 4px solid #F6D87A; box-shadow: 0 0 0 6px rgba(246,216,122,.18), 0 0 36px rgba(246,216,122,.7); }
+.doigt { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.95), rgba(255,255,255,.55) 60%, rgba(255,255,255,.25)); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.onde { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 5px solid #F6D87A; }
+.cache { position: absolute; }
+.puce-statut { position: absolute; height: 36px; padding: 0 16px; border-radius: 18px; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.puce-statut::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+
+/* Habillage global */
+.chapitres { display: flex; gap: 10px; width: 960px; }
+.chapitres i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; position: relative; }
+.chapitres i b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #B8860B, #F6D87A); box-shadow: 0 0 12px rgba(246,216,122,.8); }
+.marque { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 40px; letter-spacing: -.03em; }
+.orbe { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; }
+.orbe .anneau { position: absolute; inset: 0; border-radius: 50%; }
+.orbe .coeur { position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2A2416, #0E0D09); display: grid; place-items: center; text-align: center; }
+.orbe .coeur small { display: block; font-size: 15px; font-weight: 800; color: #E3B341; letter-spacing: .08em; line-height: 1; }
+.orbe .coeur b { display: block; font-size: 38px; font-weight: 900; line-height: 1; color: #FFF3C4; }
+.titre { z-index: 56; font-weight: 900; font-size: 128px; letter-spacing: -.05em; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+.carte { width: 340px; padding: 24px 26px 26px; border-radius: 30px; background: rgba(13,14,19,.84); border: 2px solid rgba(246,216,122,.5);
+  box-shadow: 0 24px 60px -18px rgba(0,0,0,.85), 0 0 40px rgba(227,179,65,.22); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.carte .ico { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(160deg, #F6D87A, #E3B341 60%, #B8860B); color: #14110A; margin-bottom: 14px; }
+.carte .ico svg { width: 32px; height: 32px; }
+.carte .lib { font-size: 24px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(243,245,249,.72); line-height: 1.15; }
+.carte .val { font-size: 60px; font-weight: 900; letter-spacing: -.04em; line-height: 1.02; margin-top: 8px; white-space: nowrap; }
+.carte .det { font-size: 24px; font-weight: 600; color: rgba(243,245,249,.7); margin-top: 8px; line-height: 1.25; }
+.carte .pilule { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 23px; font-size: 26px; font-weight: 900; letter-spacing: .04em; margin-top: 10px; }
+.puce-xp { display: flex; align-items: center; gap: 10px; height: 74px; padding: 0 30px 0 22px; border-radius: 37px; font-size: 40px; font-weight: 900; color: #14110A;
+  background: linear-gradient(180deg, #FFF0B8, #F6D87A 40%, #E3B341); box-shadow: 0 0 0 3px rgba(255,255,255,.35), 0 0 46px rgba(246,216,122,.95), 0 18px 30px -10px rgba(0,0,0,.7); white-space: nowrap; }
+.puce-xp svg { width: 34px; height: 34px; }
+.piece { z-index: 50; width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+.confetti { width: 18px; height: 30px; margin: -15px 0 0 -9px; border-radius: 4px; }
+.tampon { padding: 26px 44px; border: 10px solid #2BD27A; border-radius: 34px; color: #2BD27A; font-size: 92px; font-weight: 900; letter-spacing: -.02em; text-transform: uppercase;
+  white-space: nowrap; background: rgba(6,20,13,.72); box-shadow: 0 0 60px rgba(43,210,122,.55), inset 0 0 30px rgba(43,210,122,.25); text-align: center; line-height: .95; }
+.tampon small { display: block; font-size: 40px; letter-spacing: .02em; }
+.eclair { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #FFF8DA, rgba(246,216,122,.6) 45%, rgba(246,216,122,0) 80%); pointer-events: none; }
+#sstitres { z-index: 70; position: absolute; left: 50px; width: 980px; top: 1694px; height: 190px; display: grid; place-items: center; text-align: center; }
+#sstitres .page { font-size: 52px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
+#sstitres .page span { display: inline-block; margin: 0 .12em; }
+.mention { font-size: 22px; font-weight: 600; color: rgba(243,245,249,.42); letter-spacing: .02em; white-space: nowrap; }
+.appel { z-index: 58; display: inline-flex; align-items: center; gap: 16px; height: 120px; padding: 0 64px; border-radius: 60px; font-size: 56px; font-weight: 900; color: #14110A; white-space: nowrap;
+  background: linear-gradient(180deg, #FFF0B8, #F6D87A 38%, #E3B341 75%, #CF9B25); box-shadow: 0 0 0 4px rgba(255,255,255,.25), 0 0 80px rgba(246,216,122,.8), 0 30px 50px -20px rgba(0,0,0,.8); }
+.slogan { z-index: 58; font-size: 64px; font-weight: 800; letter-spacing: -.035em; line-height: 1.12; text-align: center; width: 980px; }
+.slogan span { display: inline-block; margin: 0 .1em; }
+</style>
+</head>
+<body>
+<div id="scene"><div id="monde"></div></div>
+<script src="donnees.js"></script>
+<script>
+(() => {
+"use strict";
+const W = 1080, H = 1920, DUREE = 78;
+const S = 600 / 390, SW = 600, SH = 844 * S, BZ = 16, TW = 632, TH = SH + 2 * BZ;
+const ECRANS = window.ECRANS, VOIXDATA = window.VOIXDATA;
+
+/* --- Outils de temps ---------------------------------------------------- */
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const pr = (t, a, b) => cl((t - a) / (b - a));
+const E = {
+  lin: x => x, out3: x => 1 - Math.pow(1 - x, 3), in3: x => x * x * x, in2: x => x * x,
+  io3: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  out5: x => 1 - Math.pow(1 - x, 5),
+  outBack: x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  outExpo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  outElastic: x => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - .75) * (2 * Math.PI / 3)) + 1,
+};
+const A = (t, a, b, v0, v1, e = E.out3) => v0 + (v1 - v0) * e(pr(t, a, b));
+function K(t, ks) {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return ks[i - 1][1] + (ks[i][1] - ks[i - 1][1]) * (ks[i][2] || E.io3)(pr(t, ks[i - 1][0], ks[i][0]));
+  return ks[ks.length - 1][1];
+}
+const fen = (t, a, b, fi = .2, fo = .2) => Math.min(pr(t, a, a + fi), 1 - pr(t, b - fo, b));
+function alea(graine) { let s = graine >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+const scene = document.getElementById("monde");
+function el(tag, cls, parent, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; (parent || scene).appendChild(e); return e; }
+function pose(e, x, y, s = 1, r = 0, op = 1) { e.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${s.toFixed(4)})`; e.style.opacity = op.toFixed(3); e.style.visibility = op <= 0.001 ? "hidden" : "visible"; }
+// pose centrée : (x, y) est le centre de l'élément
+function poseC(e, x, y, s = 1, r = 0, op = 1) { const w = e._w || (e._w = e.offsetWidth), h = e._h || (e._h = e.offsetHeight); pose(e, x - w / 2, y - h / 2, s, r, op); }
+
+/* --- Montage : voix, sons, scènes ------------------------------------------ */
+const VOIX = [["v1a", 1.0], ["v1b", 2.0], ["v1c", 3.0], ["v2", 4.3], ["v3", 8.45], ["v4", 18.4], ["v5", 26.4], ["v6", 36.4], ["v7", 46.4], ["v8", 54.4], ["v9", 62.4], ["v10", 70.6]];
+const SCENES = [
+  { de: 8, a: 18, titre: "Trouver" }, { de: 18, a: 26, titre: "Ajouter" }, { de: 26, a: 36, titre: "Appeler" },
+  { de: 36, a: 46, titre: "Transmettre" }, { de: 46, a: 54, titre: "Encaisser" }, { de: 54, a: 62, titre: "Progresser" }, { de: 62, a: 70, titre: "Piloter" },
+];
+const SONS = [];
+const son = (t, type, gain = 1) => SONS.push({ t, type, gain });
+
+/* --- Icônes ---------------------------------------------------------------- */
+const IC = {
+  eclair: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg>',
+  bouclier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+  loupe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>',
+  tel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
+  flamme: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.7 2.2-5.1.4 1.4 1.1 2.3 2.1 2.9-.3-3.6.5-7.1 2.2-10.5z"/></svg>',
+  euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17.5 6.2A7 7 0 1 0 17.5 17.8"/><path d="M4 10h9M4 14h9"/></svg>',
+  coche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  cible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  trophee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.2a2.8 2.8 0 0 0 2.8 4M16 5.5h2.8a2.8 2.8 0 0 1-2.8 4"/><path d="M12 13v4M8.5 20h7M9.5 17h5"/></svg>',
+  cle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/></svg>',
+  horloge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+};
+const SIGNE = (dot = "#E3B341", fill = "currentColor") => `<svg viewBox="0 0 64 64"><rect class="s-g" x="13" y="10" width="9" height="44" rx="4.5" fill="${fill}"/><rect class="s-d" x="42" y="27" width="9" height="27" rx="4.5" fill="${fill}"/><path class="s-b" d="M17.5 41 46.5 31.5" fill="none" stroke="${fill}" stroke-width="8.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/><circle class="s-p" cx="46.5" cy="14.5" r="5.6" fill="${dot}"/></svg>`;
+const PIECE = '<svg viewBox="0 0 76 76"><defs><radialGradient id="pg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF6CF"/><stop offset=".45" stop-color="#F6D87A"/><stop offset=".8" stop-color="#E3B341"/><stop offset="1" stop-color="#A7780A"/></radialGradient></defs><circle cx="38" cy="38" r="36" fill="url(#pg)"/><circle cx="38" cy="38" r="27" fill="none" stroke="#B8860B" stroke-width="3" opacity=".75"/><text x="38" y="50" text-anchor="middle" font-family="IT" font-weight="900" font-size="34" fill="#8A6206">€</text></svg>';
+
+/* --- Fond ------------------------------------------------------------------ */
+const fond = el("div", "abs", scene); fond.style.cssText = "inset:0;width:1080px;height:1920px";
+const l1 = el("div", "lueur l1 abs", fond), l2 = el("div", "lueur l2 abs", fond), l3 = el("div", "lueur l3 abs", fond);
+const rayons = el("div", "rayons abs", fond);
+const grille = el("div", "grille", fond);
+const poussiere = []; { const R = alea(11); for (let i = 0; i < 80; i++) { const p = el("i", "pt", fond); const s = 1.5 + R() * 3.5; p.style.width = p.style.height = s + "px"; poussiere.push({ e: p, x: R() * W, y: R() * H, v: 14 + R() * 46, ph: R() * 6.28, f: .5 + R() * 1.6, dx: (R() - .5) * 30 }); } }
+el("div", "vignette", scene);
+function rFond(t) {
+  const boost = Math.max(eclatAt(t, 4.0, 1.6), eclatAt(t, 58.0, 1.4) * .8, eclatAt(t, 74.0, 1.8));
+  pose(l1, 140 + 120 * Math.sin(t * .13), -520 + 90 * Math.cos(t * .11), 1 + .08 * Math.sin(t * .21), 0, Math.min(1, .62 + .38 * boost));
+  pose(l2, -620 + 100 * Math.cos(t * .09), 1080 + 80 * Math.sin(t * .12), 1, 0, .9);
+  pose(l3, -10, 380, .9 + .5 * boost, 0, .35 + .65 * boost);
+  grille.style.transform = `perspective(700px) rotateX(64deg)`;
+  grille.style.backgroundPosition = `0 ${((t * 80) % 120).toFixed(2)}px`;
+  for (const p of poussiere) {
+    const y = ((p.y - p.v * t) % H + H) % H, x = p.x + p.dx * Math.sin(t * .4 + p.ph);
+    pose(p.e, x, y, 1, 0, (.18 + .55 * Math.abs(Math.sin(p.ph + t * p.f))) * (t < 4 ? .35 + .65 * pr(t, 3.6, 4.4) : 1));
+  }
+  const rop = Math.max(fen(t, 3.9, 7.4, .2, 1.2) * .9, fen(t, 57.8, 60.0, .2, .8), fen(t, 69.9, 77.6, .6, 1.2) * .85);
+  pose(rayons, 540 - 1300, (t < 30 ? 760 : t < 65 ? 900 : 820) - 1300, 1, t * 9, rop);
+}
+function eclatAt(t, t0, dur) { return t < t0 ? 0 : Math.exp(-(t - t0) * 3 / dur) * (t - t0 < dur * 2 ? 1 : 0); }
+
+/* --- Secousses et éclairs ----------------------------------------------------- */
+const SECOUSSES = [[1.0, 10], [2.0, 10], [3.0, 14], [4.0, 26], [42.85, 16], [58.0, 18], [74.0, 22]];
+function secousse(t) {
+  let x = 0, y = 0;
+  for (const [t0, a] of SECOUSSES) { if (t < t0 || t > t0 + .5) continue; const d = Math.exp(-(t - t0) * 9) * a; x += d * Math.sin((t - t0) * 87); y += d * Math.cos((t - t0) * 71); }
+  return [x, y];
+}
+const eclair = el("div", "eclair", scene);
+const ECLAIRS = [[1.0, .35], [2.0, .35], [3.0, .5], [4.0, .95], [42.85, .45], [58.0, .7], [74.0, .9]];
+function rEclair(t) { let o = 0; for (const [t0, a] of ECLAIRS) o = Math.max(o, t >= t0 ? a * Math.exp(-(t - t0) * 7) : 0); eclair.style.opacity = o.toFixed(3); }
+
+/* --- Ouverture : trois mots, puis le signe -------------------------------------- */
+const MOTS = [["Trouvez.", 1.0, "blanc"], ["Appelez.", 2.0, "blanc"], ["Encaissez.", 3.0, "or"]].map(([m, t0, c]) => ({ e: el("div", "mot abs " + c, scene, m), t0 }));
+son(0, "riser", .9); son(1.0, "impact", .8); son(2.0, "impact", .8); son(3.0, "impact", .9); son(3.02, "chaching", .9); son(4.0, "drop", 1);
+function rMots(t) {
+  for (const m of MOTS) {
+    const d = t - m.t0;
+    if (d < -.01 || d > 1.05) { m.e.style.visibility = "hidden"; continue; }
+    const s = d < .16 ? A(t, m.t0, m.t0 + .16, 1.9, 1, E.out3) : A(t, m.t0 + .78, m.t0 + .98, 1, .86, E.in3);
+    const op = Math.min(pr(t, m.t0, m.t0 + .05), 1 - pr(t, m.t0 + .8, m.t0 + .98));
+    m.e.style.filter = `blur(${A(t, m.t0, m.t0 + .16, 16, 0).toFixed(1)}px)`;
+    poseC(m.e, 540, 900, s, -4 + 4 * pr(t, m.t0, m.t0 + .3), op);
+  }
+}
+const logo = el("div", "signe abs", scene, SIGNE("#E3B341", "#FFFFFF")); logo.style.width = logo.style.height = "300px"; logo.style.color = "#fff";
+const lg = { g: logo.querySelector(".s-g"), d: logo.querySelector(".s-d"), b: logo.querySelector(".s-b"), p: logo.querySelector(".s-p") };
+[lg.g, lg.d].forEach(r => { r.style.transformBox = "fill-box"; r.style.transformOrigin = "50% 100%"; });
+const nomLogo = el("div", "nom abs", scene, "Hiranali".split("").map(c => `<span>${c}</span>`).join("")); nomLogo.style.fontSize = "150px";
+const lettres = Array.from(nomLogo.querySelectorAll("span"));
+const tagline = el("div", "tagline abs", scene, "L'espace des apporteurs d'affaires");
+const onde = el("div", "abs", scene); onde.style.cssText = "width:200px;height:200px;border-radius:50%;border:6px solid #F6D87A;box-shadow:0 0 40px #F6D87A";
+function rLogo(t) {
+  // Grand signe au centre (4,0 à 7,9), de retour pour la fin (70,0 à 78)
+  let vis = 0, cx = 540, cy = 760, sc = 1;
+  if (t >= 4 && t < 8.1) { vis = 1; const k = E.io3(pr(t, 7.35, 8.05)); cx = 540 + (88 - 540) * k; cy = 760 + (112 - 760) * k; sc = 1 - .86 * k; vis = 1 - pr(t, 7.95, 8.1); }
+  if (t >= 69.9) { vis = pr(t, 69.9, 70.3) * (1 - pr(t, 77.2, 78)); const k = 1 - E.out5(pr(t, 69.9, 70.7)); cx = 540 + (88 - 540) * k; cy = 640 + (112 - 640) * k; sc = 1 - .86 * k; }
+  const t0 = t >= 69.9 ? 69.9 : 4.0;
+  const gs = t >= 69.9 ? 1 : E.outBack(pr(t, t0, t0 + .28)), ds = t >= 69.9 ? 1 : E.outBack(pr(t, t0 + .14, t0 + .42));
+  lg.g.style.transform = `scaleY(${gs.toFixed(3)})`; lg.d.style.transform = `scaleY(${ds.toFixed(3)})`;
+  lg.b.style.strokeDashoffset = (t >= 69.9 ? 0 : 1 - E.out3(pr(t, t0 + .1, t0 + .4))).toFixed(3);
+  const chute = t >= 69.9 ? 0 : (1 - E.outElastic(pr(t, t0 + .3, t0 + 1.1))) * -120;
+  lg.p.style.transform = `translateY(${chute.toFixed(1)}px)`; lg.p.style.opacity = (t >= 69.9 ? 1 : pr(t, t0 + .3, t0 + .4)).toFixed(2);
+  poseC(logo, cx, cy - 110 * sc, sc, 0, vis);
+  // Nom : lettres qui montent une à une
+  lettres.forEach((l, i) => { const a = 4.45 + i * .05; const y = t >= 69.9 ? 0 : A(t, a, a + .35, 60, 0, E.outBack); l.style.transform = `translateY(${y.toFixed(1)}px)`; l.style.opacity = (t >= 69.9 ? 1 : pr(t, a, a + .2)).toFixed(2); });
+  poseC(nomLogo, cx, cy + 150 * sc, sc, 0, vis * (t >= 69.9 ? 1 : 1));
+  poseC(tagline, 540, 1060, 1, 0, Math.min(fen(t, 4.9, 7.4, .3, .25), 1));
+  const d = t - 4.0; poseC(onde, 540, 650, .3 + d * 9, 0, d < 0 || d > .8 ? 0 : (1 - d / .8) * .9);
+}
+
+/* --- Marque et orbe d'expérience ---------------------------------------------- */
+const marque = el("div", "marque abs", scene, `<span class="signe" style="width:56px;height:56px;color:#fff">${SIGNE()}</span><span>Hiranali</span>`);
+const chap = el("div", "chapitres abs", scene, SCENES.map(() => "<i><b></b></i>").join("")); const barres = Array.from(chap.querySelectorAll("b"));
+const orbe = el("div", "orbe abs", scene, `<div class="anneau"></div><div class="coeur"><div><small>NIV.</small><b>5</b></div></div>`);
+const anneau = orbe.querySelector(".anneau"), niv = orbe.querySelector("b");
+const GAINS = []; // [t, part de l'anneau]
+function rHabillage(t) {
+  const v = fen(t, 7.95, 69.9, .3, .35);
+  pose(marque, 64, 82, 1, 0, v);
+  pose(chap, 60, 30, 1, 0, v);
+  SCENES.forEach((s, i) => { barres[i].style.width = (pr(t, s.de, s.a) * 100).toFixed(2) + "%"; });
+  let part = .35; for (const [tg, p] of GAINS) if (t >= tg) part += p;
+  const monte = t >= 58.0;
+  if (monte) part = Math.max(0, part - 1) + .1 * (1 - pr(t, 58.0, 59.0));
+  const pouls = Math.max(0, ...GAINS.map(([tg]) => t >= tg ? Math.exp(-(t - tg) * 6) : 0), t >= 58.0 ? Math.exp(-(t - 58.0) * 3) : 0);
+  anneau.style.background = `conic-gradient(#F6D87A ${(cl(part) * 360).toFixed(1)}deg, rgba(255,255,255,.14) 0)`;
+  anneau.style.boxShadow = `0 0 ${(20 + 40 * pouls).toFixed(0)}px rgba(246,216,122,${(.4 + .5 * pouls).toFixed(2)})`;
+  niv.textContent = monte ? "6" : "5";
+  pose(orbe, 1080 - 64 - 92, 66, 1 + .18 * pouls, 0, v);
+}
+
+/* --- Téléphone et écrans ----------------------------------------------------------- */
+const tel = el("div", "abs", scene); tel.id = "tel";
+el("div", "coque", tel);
+const ecran = el("div", "ecran", tel);
+el("div", "reflet", ecran);
+const ovE = el("div", "", ecran); ovE.id = "ovE";
+const COUCHES = {};
+function couche(nom, mode) {
+  const d = ECRANS[nom], c = el("div", "couche", ecran);
+  c._mode = mode; c._h = d.hauteur;
+  if (mode === "vue") { const i = el("img", "vue", c); i.src = `ecrans/${nom}-vue.jpg`; }
+  else {
+    const i = el("img", "contenu", c); i.src = `ecrans/${nom}-contenu.jpg`; i.style.height = (d.hauteur * S) + "px"; c._img = i;
+    const hb = el("div", "fixe", c); hb.style.top = "0"; hb.style.height = (d.barre[3] * S) + "px"; hb.style.backgroundImage = `url(ecrans/${nom}-vue.jpg)`; hb.style.backgroundPosition = "0 0";
+    for (const f of [d.onglets, d.collant]) if (f) { const bb = el("div", "fixe", c); bb.style.top = (f[1] * S) + "px"; bb.style.height = (f[3] * S) + "px"; bb.style.backgroundImage = `url(ecrans/${nom}-vue.jpg)`; bb.style.backgroundPosition = `0 ${-f[1] * S}px`; }
+  }
+  ecran.insertBefore(c, ovE);
+  return (COUCHES[nom] = c);
+}
+// Plans de l'écran : [nom, mode, de, a, défilement [[t, y]], entrée]
+const PLANS = [
+  ["recherche-form", "page", 7.5, 10.62, [[9.9, 0], [10.45, 640]], "fondu"],
+  ["recherche-lecture", "page", 10.62, 13.3, [[10.62, 760]], "fondu"],
+  ["recherche-resultats", "page", 13.3, 19.45, [[13.3, 760], [14.5, 1080], [17.7, 1080], [18.6, 1180]], "fondu"],
+  ["recherche-ajoutee", "page", 19.45, 25.7, [[19.45, 1200.3]], "fondu"],
+  ["guide", "page", 25.7, 29.3, [[26.6, 0], [28.9, 190]], "monte"],
+  ["guide-objections", "page", 29.3, 31.1, [[29.3, 150]], "fondu"],
+  ["guide-issue", "vue", 31.1, 32.5, [[0, 0]], "feuille"],
+  ["guide-2", "page", 32.5, 35.7, [[32.5, 0], [35.5, 140]], "droite"],
+  ["transmettre", "page", 35.7, 42.9, [[37.0, 0], [37.7, 300], [42.0, 300], [42.6, 1489]], "monte"],
+  ["transmis", "vue", 42.9, 45.7, [[0, 0]], "feuille"],
+  ["mes-leads", "page", 45.7, 53.7, [[47.0, 0], [50.0, 0], [50.6, 120], [53.6, 120]], "monte"],
+  ["accueil", "page", 53.7, 58.0, [[55.2, 0], [56.0, 380]], "monte"],
+  ["niveau", "vue", 58.0, 59.65, [[0, 0]], "fondu"],
+  ["progression", "page", 59.65, 61.8, [[59.65, 980], [61.6, 1060]], "fondu"],
+  ["admin-acces", "page", 61.8, 64.9, [[62.6, 0], [64.6, 260]], "monte"],
+  ["client-lead", "page", 64.9, 70.5, [[64.9, 120]], "droite"],
+];
+PLANS.forEach(([nom, mode]) => { if (!COUCHES[nom]) couche(nom, mode); });
+const plan = nom => PLANS.find(p => p[0] === nom);
+const defil = (nom, t) => K(t, plan(nom)[4]);
+// Position d'un élément de l'écran (coordonnées de page, px CSS) en pixels d'écran, au temps t
+const FIXES = { issue: true };
+function surEcran(nom, cle, t, dx = 0, dy = 0) {
+  const b = ECRANS[nom].boites[cle], p = plan(nom), y0 = p[1] === "vue" || FIXES[cle] ? 0 : defil(nom, t);
+  return { x: (b[0] + dx) * S, y: (b[1] - y0 + dy) * S, w: b[2] * S, h: b[3] * S };
+}
+function rEcran(t) {
+  PLANS.forEach((p, i) => {
+    const [nom, mode, de, a, , entree] = p, c = COUCHES[nom], suivant = PLANS[i + 1];
+    if (t < de - .4 || t > a + .45) { c.style.display = "none"; return; }
+    c.style.display = "block"; c.style.zIndex = String(i + 1);
+    let x = 0, y = 0, op = 1, s = 1;
+    if (entree === "fondu") op = E.io3(pr(t, de - .2, de + .12));
+    if (entree === "monte") { y = (1 - E.out5(pr(t, de - .05, de + .45))) * 260; op = E.out3(pr(t, de - .05, de + .2)); }
+    if (entree === "droite") x = (1 - E.out3(pr(t, de - .08, de + .38))) * SW;
+    if (entree === "feuille") { y = (1 - E.out5(pr(t, de - .02, de + .35))) * 140; op = E.out3(pr(t, de - .02, de + .16)); }
+    if (suivant && suivant[5] === "droite" && t > suivant[2] - .1) x -= E.out3(pr(t, suivant[2] - .08, suivant[2] + .38)) * SW * .35;
+    c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s})`; c.style.opacity = op.toFixed(3);
+    if (mode === "page") c._img.style.transform = `translateY(${(-defil(nom, t) * S).toFixed(2)}px)`;
+  });
+}
+// Le téléphone : entrée, flottement, petites poussées de caméra, sortie
+const POUSSEES = [9.0, 9.75, 10.5, 19.25, 22.25, 31.0, 32.1, 42.75, 65.6];
+function etatTel(t) {
+  let px = 540, py = 985, z = .95, r = 0, op = 1;
+  const e = E.out5(pr(t, 7.55, 8.5)); py += (1 - e) * 1500; r += (1 - e) * 12; z *= .86 + .14 * e;
+  const sx = E.in3(pr(t, 69.55, 70.25)); py += sx * 1600; r -= sx * 14; op = 1 - pr(t, 70.0, 70.3);
+  py += 9 * Math.sin(t * 1.25); r += .7 * Math.sin(t * .63);
+  for (const s of SCENES) { z *= 1 + .035 * E.io3(pr(t, s.de, s.a)) * (1 - pr(t, s.a - .4, s.a)); }
+  for (const tp of POUSSEES) { const d = t - tp; if (d > -.05 && d < .45) z *= 1 + .022 * Math.sin(pr(t, tp - .05, tp + .45) * Math.PI); }
+  for (const s of SCENES) { const d = t - s.de; if (d > -.4 && d < .4) { r += 3.2 * Math.sin(pr(t, s.de - .4, s.de + .4) * Math.PI) * (SCENES.indexOf(s) % 2 ? 1 : -1); } }
+  if (t < 7.4 || t > 70.4) op = 0;
+  return { px, py, z, r, op };
+}
+function versCadre(st, sx, sy) {
+  const lx = BZ + sx - TW / 2, ly = BZ + sy - TH / 2, a = st.r * Math.PI / 180;
+  return { x: st.px + st.z * (lx * Math.cos(a) - ly * Math.sin(a)), y: st.py + st.z * (lx * Math.sin(a) + ly * Math.cos(a)) };
+}
+function rTel(t, st) {
+  tel.style.transform = `translate(${(st.px - TW / 2).toFixed(2)}px,${(st.py - TH / 2).toFixed(2)}px) rotate(${st.r.toFixed(3)}deg) scale(${st.z.toFixed(4)})`;
+  tel.style.opacity = st.op.toFixed(3); tel.style.visibility = st.op <= 0 ? "hidden" : "visible";
+}
+
+/* --- Gestes et halos sur l'écran -------------------------------------------------------- */
+const TAPES = [[9.0, "recherche-form", "ville", .3, .5], [9.75, "recherche-form", "km10", .5, .5], [10.5, "recherche-form", "lancer", .5, .5],
+  [19.25, "recherche-resultats", "ajouter3", .5, .5], [22.25, "recherche-ajoutee", "google3", .5, .5], [31.0, "guide-2", null], [31.0, "guide", "issue", .5, .5],
+  [32.1, "guide-issue", "pasrep", .3, .5], [42.75, "transmettre", "bouton", .5, .5], [65.6, "client-lead", "rdv", .5, .5]].filter(x => x[2]);
+TAPES.forEach(([t0]) => son(t0, "tap", .8));
+const doigts = TAPES.map(() => ({ d: el("div", "doigt abs", ovE), o: el("div", "onde abs", ovE) }));
+const HALOS = [[8.85, 9.6, "recherche-form", "ville"], [10.65, 13.2, "recherche-lecture", "jauge", 10], [13.6, 15.4, "recherche-resultats", "bilan", 8],
+  [20.05, 21.9, "recherche-ajoutee", "carnet3", 6], [21.95, 24.4, "recherche-ajoutee", "google3", 6],
+  [27.2, 28.7, "guide", "onglets", 6], [29.45, 30.9, "guide-objections", "objection", 6],
+  [40.2, 41.3, "transmettre", "siren", 6], [41.35, 42.1, "transmettre", "verifie", 8],
+  [46.9, 50.0, "mes-leads", "ligne1", 6], [50.1, 52.6, "mes-leads", "payees", 14],
+  [54.4, 55.6, "accueil", "heros", 4], [56.05, 57.8, "accueil", "defi1", 6],
+  [59.8, 61.5, "progression", "medailles", 6], [62.7, 64.6, "admin-acces", "matrice", 10], [65.55, 67.4, "client-lead", "rdv", 6]];
+const halos = HALOS.map(() => el("div", "halo abs", ovE));
+function rGestes(t) {
+  TAPES.forEach(([t0, nom, cle, fx, fy], i) => {
+    const { d, o } = doigts[i];
+    if (t < t0 - .45 || t > t0 + .7) { d.style.visibility = o.style.visibility = "hidden"; return; }
+    const b = surEcran(nom, cle, t0), x = b.x + b.w * fx, y = b.y + b.h * fy;
+    const app = E.out3(pr(t, t0 - .45, t0 - .08));
+    const presse = t < t0 ? 1 - .15 * pr(t, t0 - .08, t0) : .85 + .15 * pr(t, t0, t0 + .12);
+    pose(d, x + 60 * (1 - app), y + 90 * (1 - app), presse, 0, app * (1 - pr(t, t0 + .3, t0 + .55)));
+    const k = pr(t, t0, t0 + .55); pose(o, x, y, 1 + k * 4.5, 0, t < t0 ? 0 : (1 - k) * .95);
+  });
+  HALOS.forEach(([a, b, nom, cle, pad = 8], i) => {
+    const h = halos[i];
+    if (t < a - .1 || t > b + .1) { h.style.visibility = "hidden"; return; }
+    const r = surEcran(nom, cle, t); const p = pad * S * .7;
+    h.style.width = (r.w + 2 * p) + "px"; h.style.height = (r.h + 2 * p) + "px";
+    const s = A(t, a, a + .25, 1.12, 1, E.outBack) * (1 + .02 * Math.sin((t - a) * 9));
+    h.style.transformOrigin = "50% 50%";
+    pose(h, r.x - p, r.y - p, s, 0, fen(t, a, b, .18, .2));
+  });
+}
+
+/* --- Recouvrements sur l'écran : jauge, SIREN qui s'écrit, statut qui change ---------------- */
+const jauge = el("div", "abs", ovE); jauge.style.cssText += "height:12px;border-radius:6px;background:#1f212e;overflow:hidden";
+const jaugeIn = el("div", "", jauge); jaugeIn.style.cssText = "height:100%;width:0;background:linear-gradient(90deg,#B8860B,#E3B341 45%,#F6D87A);box-shadow:0 0 14px #F6D87A";
+const sirenCache = el("div", "abs", ovE); sirenCache.style.cssText += "background:#151821;font-size:24.6px;font-weight:500;color:#f4f5fa;display:flex;align-items:center;padding-left:20px;white-space:pre;letter-spacing:.01em";
+const verifCache = el("div", "abs", ovE); verifCache.style.background = "#10131c";
+const statutCache = el("div", "abs", ovE); statutCache.style.background = "#13161f";
+const statutPuce = el("div", "puce-statut abs", ovE);
+const ETATS_LEAD = [[46.0, "Reçu, en vérification", "#7e92e9", "rgba(126,146,233,.16)"], [47.5, "Validé", "#2BD27A", "rgba(43,210,122,.16)"], [48.35, "RDV tenu", "#F6D87A", "rgba(246,216,122,.16)"], [49.2, "Signé", "#14110A", "#F6D87A"]];
+[47.5, 48.35].forEach(x => son(x, "ding", .7)); son(49.2, "ding_fort", .9);
+function rRecouvrements(t) {
+  // Jauge de lecture : 0 à 100 %
+  if (t > 10.55 && t < 13.35) { const b = surEcran("recherche-lecture", "jauge", t); jauge.style.width = b.w + "px"; pose(jauge, b.x, b.y - 2, 1, 0, 1); jaugeIn.style.width = (E.io3(pr(t, 10.7, 13.15)) * 100).toFixed(2) + "%"; } else jauge.style.visibility = "hidden";
+  // SIREN tapé chiffre à chiffre, puis la vérification qui se déplie
+  if (t > 35.6 && t < 41.5) {
+    const b = surEcran("transmettre", "siren", t); const n = Math.round(14 * pr(t, 40.3, 41.0));
+    sirenCache.style.width = (b.w - 40) + "px"; sirenCache.style.height = (b.h - 8) + "px";
+    sirenCache.textContent = "91234567500017".slice(0, n) + (Math.floor(t * 3) % 2 && n < 14 ? "|" : "");
+    pose(sirenCache, b.x + 4, b.y + 4, 1, 0, 1);
+  } else sirenCache.style.visibility = "hidden";
+  if (t > 35.6 && t < 41.7) {
+    const b = surEcran("transmettre", "verifie", t); const k = E.out3(pr(t, 41.25, 41.62));
+    verifCache.style.width = (b.w + 70) + "px"; verifCache.style.height = ((b.h + 30) * (1 - k)) + "px";
+    pose(verifCache, b.x - 50, b.y - 12 + (b.h + 30) * k, 1, 0, 1);
+  } else verifCache.style.visibility = "hidden";
+  // Statut du premier lead qui avance
+  if (t > 45.6 && t < 53.8) {
+    const b = surEcran("mes-leads", "statut1", t); let e = ETATS_LEAD[0]; for (const x of ETATS_LEAD) if (t >= x[0]) e = x;
+    statutCache.style.width = (b.w + 14) + "px"; statutCache.style.height = (b.h + 16) + "px"; pose(statutCache, b.x - 7, b.y - 8, 1, 0, t >= 47.5 ? 1 : 0);
+    statutPuce.textContent = e[1]; statutPuce.style.color = e[2]; statutPuce.style.background = e[3];
+    const w = statutPuce.offsetWidth; const pop = Math.max(...ETATS_LEAD.slice(1).map(x => t >= x[0] ? Math.exp(-(t - x[0]) * 8) : 0));
+    pose(statutPuce, b.x + b.w - w, b.y + b.h / 2 - 18, 1 + .25 * pop, 0, t >= 47.5 ? 1 : 0);
+  } else { statutCache.style.visibility = statutPuce.style.visibility = "hidden"; }
+}
+
+/* --- Titres de scène ---------------------------------------------------------------------- */
+const titres = SCENES.map(s => el("div", "titre or abs", scene, s.titre));
+const titreNiv = el("div", "titre or abs", scene, "Niveau 6 !"); titreNiv.style.fontSize = "120px";
+SCENES.forEach(s => { son(s.de - .38, "whoosh", .85); son(s.de, "hit", .55); });
+function rTitres(t) {
+  SCENES.forEach((s, i) => {
+    const e = titres[i];
+    if (t < s.de - .05 || t > s.a + .05) { e.style.visibility = "hidden"; return; }
+    let op = Math.min(pr(t, s.de, s.de + .08), 1 - pr(t, s.a - .35, s.a - .05));
+    if (i === 5) op *= 1 - fen(t, 57.95, 59.6, .08, .25);
+    const sc = A(t, s.de, s.de + .2, 1.45, 1, E.out3) * (1 - .06 * pr(t, s.a - .35, s.a - .05));
+    e.style.filter = `blur(${A(t, s.de, s.de + .18, 14, 0).toFixed(1)}px)`;
+    e.style.backgroundPosition = `${(-200 + (t - s.de) * 160) % 600}px 0`;
+    poseC(e, 540, 236 - 30 * pr(t, s.a - .35, s.a - .05), sc, 0, op);
+  });
+  const k = fen(t, 57.95, 59.6, .08, .25); titreNiv.style.filter = `blur(${A(t, 57.95, 58.12, 14, 0).toFixed(1)}px)`;
+  poseC(titreNiv, 540, 236, A(t, 57.95, 58.15, 1.6, 1, E.out3), 0, k);
+}
+
+/* --- Cartes flottantes ---------------------------------------------------------------------- */
+function carte(ico, lib, val, det) { const c = el("div", "carte abs", scene, `<div class="ico">${IC[ico]}</div><div class="lib">${lib}</div>` + (val !== null ? `<div class="val or">${val}</div>` : "") + (det ? `<div class="det">${det}</div>` : "")); return c; }
+const CARTES = [
+  { de: 10.75, a: 16.9, cote: 1, y: 560, c: carte("loupe", "Entreprises examinées", "0", "dans l'annuaire officiel"), compte: [10.75, 13.3, 0, 370] },
+  { de: 13.5, a: 16.9, cote: -1, y: 1130, c: carte("cible", "Retenues", "0", "jeunes et dans le rayon"), compte: [13.5, 14.3, 0, 4] },
+  { de: 20.1, a: 24.6, cote: -1, y: 520, c: carte("bouclier", "Jamais en double", null, "Une entreprise n'entre qu'une fois dans votre carnet.") },
+  { de: 22.55, a: 25.6, cote: 1, y: 1160, c: carte("tel", "Sur Google", "", "fiche, site, téléphone"), tape: [22.75, 23.7, "02 31 45 67 89"] },
+  { de: 33.2, a: 35.6, cote: -1, y: 1140, c: carte("flamme", "Série en cours", "6 jours", null) },
+  { de: 41.35, a: 42.35, cote: 1, y: 600, c: carte("coche", "SIREN vérifié", null, "Entreprise active, champs remplis.") },
+  { de: 43.6, a: 45.6, cote: -1, y: 560, c: carte("horloge", "Antériorité protégée", null, "Horodaté à la seconde : le premier qui transmet est protégé.") },
+  { de: 50.2, a: 53.6, cote: 1, y: 1080, c: carte("euro", "Commission", "190,00 €", null), pilule: true },
+  { de: 55.9, a: 57.85, cote: 1, y: 1150, c: carte("cible", "Défis du jour", null, "Des objectifs courts, des points à la clé.") },
+  { de: 59.8, a: 61.65, cote: -1, y: 1120, c: carte("trophee", "Médailles", "12", "à collectionner") },
+  { de: 62.7, a: 64.7, cote: 1, y: 560, c: carte("cle", "Droits d'accès", null, "Complet, gestion ou lecture, mission par mission.") },
+  { de: 66.4, a: 69.4, cote: -1, y: 1120, c: carte("horloge", "Tout est tracé", null, "Statuts, historique, commissions.") },
+];
+const pilule = el("div", "pilule", CARTES[7].c); CARTES[7].c.appendChild(pilule);
+const ETATS_COM = [[50.2, "À venir", "#C9CFDB", "rgba(255,255,255,.1)"], [50.7, "Due", "#F6D87A", "rgba(246,216,122,.16)"], [51.2, "Payée", "#14110A", "#2BD27A"]];
+son(50.7, "ding", .7); son(51.2, "chaching", 1);
+CARTES.forEach(k => { son(k.de, "pop", .5); });
+function rCartes(t) {
+  CARTES.forEach(k => {
+    const e = k.c;
+    if (t < k.de - .05 || t > k.a + .05) { e.style.visibility = "hidden"; return; }
+    const app = E.outBack(pr(t, k.de, k.de + .35)), dep = E.in3(pr(t, k.a - .3, k.a));
+    const x0 = k.cote > 0 ? 1080 - 26 - 340 : 26;
+    const x = x0 + k.cote * (1 - app) * 380 + k.cote * dep * 380;
+    if (k.compte) { const [a, b, v0, v1] = k.compte; e.querySelector(".val").textContent = String(Math.round(A(t, a, b, v0, v1, E.out3))); }
+    if (k.tape) { const [a, b, txt] = k.tape; const n = Math.round(txt.length * pr(t, a, b)); e.querySelector(".val").textContent = txt.slice(0, n); e.querySelector(".val").style.fontSize = "48px"; e.querySelector(".val").style.minHeight = "52px"; }
+    if (k.pilule) { let s = ETATS_COM[0]; for (const x of ETATS_COM) if (t >= x[0]) s = x; pilule.textContent = s[1]; pilule.style.color = s[2]; pilule.style.background = s[3];
+      const v = e.querySelector(".val"); v.textContent = (A(t, 51.2, 52.3, 0, 190, E.out3)).toFixed(2).replace(".", ",") + " €"; }
+    pose(e, x, k.y, 1, k.cote * -2 * (1 - app), Math.min(pr(t, k.de, k.de + .15), 1 - dep));
+  });
+}
+son(10.75, "compteur", .5); son(13.5, "compteur", .4); son(22.75, "frappe", .5); son(40.3, "frappe", .55); son(41.3, "ding", .8);
+
+/* --- Puces d'expérience, pièces, confettis, tampon ---------------------------------------- */
+const PUCES = [[19.4, "+5 XP", "recherche-resultats", "ajouter3", .12], [32.2, "+10 XP", "guide-issue", "pasrep", .14], [43.1, "+20 XP", "transmis", "xp", .2]];
+PUCES.forEach(([t0, , , , p]) => { son(t0, "xp", .9); GAINS.push([t0 + 1.05, p]); });
+GAINS.push([49.3, .1]);
+const puces = PUCES.map(([, txt]) => el("div", "puce-xp abs", scene, `${IC.eclair}<span>${txt}</span>`));
+function rPuces(t, st) {
+  PUCES.forEach(([t0, , nom, cle], i) => {
+    const e = puces[i];
+    if (t < t0 || t > t0 + 1.15) { e.style.visibility = "hidden"; return; }
+    const b = surEcran(nom, cle, t0); const dep = versCadre(etatTel(t0), b.x + b.w / 2, b.y);
+    const montee = E.outBack(pr(t, t0, t0 + .4)), vol = E.in3(pr(t, t0 + .7, t0 + 1.08));
+    const x1 = dep.x, y1 = dep.y - 150 * montee, x2 = 1080 - 64 - 46, y2 = 112;
+    const x = x1 + (x2 - x1) * vol, y = y1 + (y2 - y1) * vol - Math.sin(vol * Math.PI) * 120;
+    poseC(e, x, y, (.4 + .6 * montee) * (1 - .7 * vol), 0, Math.min(1, pr(t, t0, t0 + .1)) * (1 - pr(t, t0 + 1.0, t0 + 1.12)));
+  });
+}
+const RAFALES = [];
+function rafale(t0, x, y, n, graine, force = 1, duree = 1.8) {
+  const R = alea(graine), ps = [];
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (R() - .5) * Math.PI * 1.25, v = (700 + R() * 900) * force; ps.push({ e: el("div", "piece abs", scene, PIECE), vx: Math.cos(a) * v, vy: Math.sin(a) * v, spin: 6 + R() * 10, s: .55 + R() * .6, ph: R() * 6 }); }
+  RAFALES.push({ t0, x, y, ps, duree, pluie: false });
+}
+function pluie(t0, t1, n, graine) {
+  const R = alea(graine), ps = [];
+  for (let i = 0; i < n; i++) ps.push({ e: el("div", "piece abs", scene, PIECE), x: 60 + R() * 960, d: t0 + R() * (t1 - t0 - .8), v: 900 + R() * 700, spin: 5 + R() * 8, s: .5 + R() * .6, ph: R() * 6 });
+  RAFALES.push({ pluie: true, ps });
+}
+rafale(3.0, 540, 980, 22, 5, .9); rafale(42.95, 540, 820, 18, 8, .8); rafale(51.2, 860, 1150, 16, 9, .8); rafale(58.05, 540, 700, 26, 12, 1.05); rafale(74.0, 540, 1640, 34, 21, 1.2, 2.2);
+pluie(51.2, 53.6, 30, 33);
+[[58.0, "levelup"], [42.9, "stamp"], [42.95, "coins"], [58.05, "coins"], [74.0, "final"], [74.0, "coins"]].forEach(([t0, ty]) => son(t0, ty, 1));
+function rRafales(t) {
+  const g = 2600;
+  for (const r of RAFALES) {
+    for (const p of r.ps) {
+      if (r.pluie) {
+        const d = t - p.d; if (d < 0 || d > 2) { p.e.style.visibility = "hidden"; continue; }
+        const y = -80 + p.v * d + .5 * 600 * d * d; pose(p.e, p.x, y, p.s, 0, 1); p.e.style.transform += ` scaleX(${Math.cos(p.ph + d * p.spin).toFixed(3)})`; continue;
+      }
+      const d = t - r.t0; if (d < 0 || d > r.duree) { p.e.style.visibility = "hidden"; continue; }
+      const x = r.x + p.vx * d, y = r.y + p.vy * d + .5 * g * d * d;
+      pose(p.e, x, y, p.s * (1 - .3 * pr(d, r.duree * .6, r.duree)), 0, 1 - pr(d, r.duree * .75, r.duree));
+      p.e.style.transform += ` scaleX(${Math.cos(p.ph + d * p.spin).toFixed(3)})`;
+    }
+  }
+}
+const CONF = []; { const R = alea(44), cols = ["#F6D87A", "#FFFFFF", "#2BD27A", "#E3B341", "#7E92E9"]; for (const t0 of [42.95, 58.05]) for (let i = 0; i < 46; i++) { const e = el("div", "confetti abs", scene); e.style.background = cols[i % cols.length]; const a = -Math.PI / 2 + (R() - .5) * 2.6; CONF.push({ e, t0, vx: Math.cos(a) * (500 + R() * 900), vy: Math.sin(a) * (700 + R() * 900), rot: (R() - .5) * 1400, s: .6 + R() * .7 }); } }
+function rConfettis(t) {
+  for (const c of CONF) { const d = t - c.t0; if (d < 0 || d > 2.6) { c.e.style.visibility = "hidden"; continue; }
+    const drag = Math.exp(-d * 1.6), x = 540 + c.vx * (1 - drag) / 1.6, y = (c.t0 > 50 ? 700 : 820) + c.vy * (1 - drag) / 1.6 + 380 * d * d * .5;
+    pose(c.e, x, y, c.s, c.rot * d, 1 - pr(d, 1.9, 2.6)); }
+}
+const tampon = el("div", "tampon abs", scene, "Lead transmis<small>+20 XP · horodaté</small>");
+function rTampon(t) { if (t < 42.85 || t > 45.0) { tampon.style.visibility = "hidden"; return; } poseC(tampon, 540, 880, A(t, 42.85, 43.02, 2.6, 1, E.out3) * (1 - .1 * pr(t, 44.6, 45.0)), -9, Math.min(pr(t, 42.85, 42.92), 1 - pr(t, 44.6, 45.0))); }
+
+/* --- Sous-titres karaoké -------------------------------------------------------------------- */
+const sst = el("div", "", scene); sst.id = "sstitres";
+const PAGES = [];
+VOIX.forEach(([id, t0]) => {
+  if (!/^v[3-9]$/.test(id)) return;
+  const v = VOIXDATA[id], mots = v.mots, poids = v.poids.map((p, i) => p + (/[,;:]$/.test(mots[i]) ? 7 : /[.?!]$/.test(mots[i]) ? 11 : 0));
+  const total = poids.reduce((a, b) => a + b, 0); let cum = 0; const temps = mots.map((m, i) => { const d = t0 + v.duree * cum / total; cum += poids[i]; return d; });
+  let page = [], long = 0;
+  // Mots restants avant la fin de la phrase : on ne laisse jamais un ou deux mots seuls sur une page.
+  const resteDePhrase = i => { let n = 0; for (let j = i + 1; j < mots.length; j++) { n++; if (/[.?!]$/.test(mots[j])) break; } return n; };
+  mots.forEach((m, i) => {
+    page.push(i); long += m.length + 1;
+    const fin = /[.?!]$/.test(m), orphelin = !fin && resteDePhrase(i) <= 2;
+    if ((long > 52 && !orphelin) || long > 66 || (long > 30 && /[,;:]$/.test(m) && !orphelin) || (fin && page.length >= 3) || i === mots.length - 1) {
+      PAGES.push({ de: temps[page[0]], a: (i < mots.length - 1 ? temps[i + 1] : t0 + v.duree + .35), mots: page.map(j => ({ m: mots[j], t: temps[j] })) });
+      page = []; long = 0;
+    }
+  });
+});
+const pagesEl = PAGES.map(p => { const d = el("div", "page abs", sst); d.style.position = "absolute"; d.innerHTML = p.mots.map(x => `<span>${x.m}</span>`).join(" "); d._sp = Array.from(d.querySelectorAll("span")); return d; });
+function rSousTitres(t) {
+  PAGES.forEach((p, i) => {
+    const d = pagesEl[i];
+    // Une page s'efface au moment précis où la suivante arrive : jamais deux pages l'une sur l'autre.
+    const suite = PAGES[i + 1], finPage = suite && suite.de - p.a < .3 ? suite.de - .06 : p.a + .02;
+    if (t < p.de - .06 || t >= finPage) { d.style.visibility = "hidden"; return; }
+    const app = E.out3(pr(t, p.de - .05, p.de + .12));
+    d.style.visibility = "visible"; d.style.opacity = app.toFixed(3); d.style.transform = `translateY(${((1 - app) * 18).toFixed(1)}px)`;
+    d._sp.forEach((s, j) => {
+      const tm = p.mots[j].t, suiv = j + 1 < p.mots.length ? p.mots[j + 1].t : p.a;
+      const actif = t >= tm && t < suiv, passe = t >= suiv;
+      s.style.color = actif ? "#F6D87A" : passe ? "#FFFFFF" : "rgba(255,255,255,.45)";
+      s.style.transform = `scale(${actif ? 1.06 : 1})`; s.style.textShadow = actif ? "0 0 24px rgba(246,216,122,.75)" : "0 2px 10px rgba(0,0,0,.6)";
+    });
+  });
+}
+const mention = el("div", "mention abs", scene, "Démonstration · données fictives");
+function rMention(t) { poseC(mention, 540, 1676, 1, 0, fen(t, 8.3, 69.6, .4, .3) * .9); }
+
+/* --- Fin : slogan et appel ------------------------------------------------------------------ */
+const slogan = el("div", "slogan abs", scene, "Juste des adultes qui parlent d'affaires.".split(" ").map(m => `<span>${m}</span>`).join(" "));
+const motsSlogan = Array.from(slogan.querySelectorAll("span"));
+const appelBtn = el("div", "appel abs", scene, `${IC.eclair.replace("<svg", '<svg width="48" height="48"')}<span>À vous de jouer</span>`);
+function rFin(t) {
+  const v = fen(t, 71.2, 78, .2, .8);
+  poseC(slogan, 540, 1100, 1, 0, v);
+  motsSlogan.forEach((s, i) => { const a = 71.35 + i * .2; s.style.opacity = pr(t, a, a + .18).toFixed(2); s.style.transform = `translateY(${A(t, a, a + .3, 26, 0, E.outBack).toFixed(1)}px)`; s.style.color = i >= 4 ? "#F6D87A" : "#FFFFFF"; });
+  const k = E.outBack(pr(t, 73.25, 73.65)); poseC(appelBtn, 540, 1390, (.6 + .4 * k) * (1 + .035 * Math.sin(Math.max(0, t - 73.6) * 6)), 0, Math.min(k, 1 - pr(t, 77.2, 78)));
+}
+
+/* --- Rendu d'une image ---------------------------------------------------------------------- */
+function rendre(t) {
+  const [sx, sy] = secousse(t); scene.style.transform = `translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px)`;
+  rFond(t); rMots(t); rLogo(t); rHabillage(t);
+  const st = etatTel(t); rTel(t, st); rEcran(t); rGestes(t); rRecouvrements(t);
+  rTitres(t); rCartes(t); rPuces(t, st); rRafales(t); rConfettis(t); rTampon(t); rSousTitres(t); rMention(t); rFin(t); rEclair(t);
+  const noir = Math.max(1 - pr(t, 0, .12), pr(t, 77.3, 78)); document.getElementById("scene").style.filter = noir > 0 ? `brightness(${(1 - noir).toFixed(3)})` : "none";
+}
+window.rendre = rendre;
+window.MONTAGE = { duree: DUREE, voix: VOIX.map(([id, t]) => ({ id, t, fichier: VOIXDATA[id].fichier })), sons: SONS.sort((a, b) => a.t - b.t) };
+const fonds = Object.keys(ECRANS).map(n => { const i = new Image(); i.src = `ecrans/${n}-vue.jpg`; return i.decode().catch(() => null); });
+window.pret = Promise.all([document.fonts.load("900 100px IT"), document.fonts.load("800 50px IT"), document.fonts.load("600 40px IT"), ...fonds, ...Array.from(document.images).map(i => i.decode().catch(() => null))]).then(() => { rendre(0); return true; });
+})();
+</script>
+</body>
+</html>

@@ -32,6 +32,7 @@ def capture(page, nom):
 
 def choisir_role(page, libelle):
     page.goto(URL)
+    expect(page.get_by_role("button", name="Découvrir Hiranali en vidéo")).to_be_visible()
     page.get_by_role("button", name=libelle).click()
     expect(page.locator(".bandeau-demo")).to_be_visible()
 
@@ -40,6 +41,15 @@ def parcours_apporteur(page, suffixe):
     choisir_role(page, "Apporteur d'affaires")
     expect(page.get_by_role("heading", name="À rappeler aujourd'hui")).to_be_visible()
     capture(page, f"01-accueil-{suffixe}")
+    # La présentation vidéo : en tête de l'accueil, elle s'ouvre dans une fenêtre et se ferme.
+    carte_video = page.get_by_role("button", name=re.compile("Hiranali en vidéo"))
+    expect(carte_video).to_be_visible()
+    carte_video.click()
+    dlg = page.locator("dialog.video-dlg")
+    expect(dlg).to_be_visible()
+    expect(dlg.locator("video")).to_have_attribute("src", "media/hiranali-presentation.mp4")
+    dlg.get_by_role("button", name="Fermer la vidéo").click()
+    expect(page.locator("dialog.video-dlg")).to_have_count(0)
 
     page.locator(".onglets").get_by_text("Carnet").click()
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()

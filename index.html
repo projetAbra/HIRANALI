@@ -967,8 +967,31 @@ dialog.fenetre::backdrop { background: var(--voile); -webkit-backdrop-filter: bl
 .z-salut .sous { margin: 8px 0 0; color: var(--attenue); font-size: 16px; }
 .z-heros { grid-area: heros; } .z-racc { grid-area: racc; } .z-defis { grid-area: defis; } .z-rappels { grid-area: rappels; }
 .z-gains { grid-area: gains; } .z-succes { grid-area: succes; } .z-missions { grid-area: missions; } .z-guide { grid-area: guide; }
+.accueil.avec-video { grid-template-areas: "salut" "video" "heros" "racc" "defis" "rappels" "gains" "succes" "missions" "guide"; }
+.z-video { grid-area: video; }
+.carte-video { display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 16px 14px 14px; text-align: left; cursor: pointer; font: inherit; color: inherit;
+  border: 1px solid color-mix(in srgb, var(--or-2) 45%, var(--filet)); border-radius: var(--rayon);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--or-2) 16%, var(--surface)), var(--surface) 70%); }
+.carte-video:focus-visible { outline: 3px solid var(--or-2); outline-offset: 2px; }
+.carte-video .vignette-video { position: relative; flex: none; width: 66px; height: 104px; border-radius: 14px; background: #06070A center / cover no-repeat; overflow: hidden;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(246, 216, 122, .35); }
+.carte-video .lecture { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(180deg, var(--or-1), var(--or-2)); color: var(--sur-or); box-shadow: 0 0 18px rgba(246, 216, 122, .7); }
+.carte-video .lecture svg { width: 16px; height: 16px; margin-left: 2px; }
+.carte-video .ligne-titre { font-size: 17px; }
+.carte-video .ligne-sous { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; margin-top: 3px; }
+dialog.video-dlg { padding: 0; border: 0; margin: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: transparent; }
+dialog.video-dlg[open] { display: grid; place-items: center; }
+dialog.video-dlg::backdrop { background: rgba(3, 4, 7, .92); }
+.video-dlg video { display: block; width: min(100vw, calc((100dvh - 24px) * 9 / 16)); max-height: calc(100dvh - 24px); aspect-ratio: 9 / 16; border-radius: 18px; background: #000;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+.video-dlg .fermer-video { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 2; width: 48px; height: 48px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.video-dlg .fermer-video svg { width: 22px; height: 22px; }
+.acces-pied .btn svg { width: 16px; height: 16px; }
 @media (min-width: 1100px) {
   .accueil { gap: 18px; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); grid-template-areas: "salut salut" "heros defis" "racc racc" "rappels gains" "missions succes" "missions guide"; }
+  .accueil.avec-video { grid-template-areas: "salut salut" "video video" "heros defis" "racc racc" "rappels gains" "missions succes" "missions guide"; }
   .z-salut h1 { font-size: 36px; }
 }
 
@@ -1277,6 +1300,7 @@ form.fige .saisie { opacity: .92; }
   function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
   var ICONES = {
+    lecture: '<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',
     cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/>',
     crayon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     flamme: '<path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.700 2.2-5.100.4 1.400 1.100 2.300 2.100 2.900-.3-3.600.500-7.100 2.200-10.500z"/>',
@@ -2609,6 +2633,31 @@ form.fige .saisie { opacity: .92; }
      Écrans d'accès
      ================================================================= */
 
+  // Présentation vidéo : 1 min 18, voix, musique et sous-titres incrustés. Le clic qui l'ouvre autorise le son.
+  var VIDEO = { src: "media/hiranali-presentation.mp4", affiche: "media/hiranali-presentation.jpg", duree: "1 min 18" };
+  function videoVue() { return lire("hiranali-video-vue") === "1"; }
+  function ouvrirVideo() {
+    var v = h("video", { src: VIDEO.src, poster: VIDEO.affiche, controls: true, playsinline: true, preload: "auto", "aria-label": "Présentation d'Hiranali en vidéo" });
+    var d = h("dialog", { class: "video-dlg", "aria-label": "Présentation d'Hiranali" },
+      h("button", { class: "fermer-video", type: "button", "aria-label": "Fermer la vidéo", onclick: function () { d.close(); } }, icone("fermer")), v);
+    d.addEventListener("close", function () { try { v.pause(); } catch (e) { /* déjà arrêtée */ } d.remove(); });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+    v.addEventListener("timeupdate", function () { if (v.currentTime > 60 && !videoVue()) ecrire("hiranali-video-vue", "1"); });
+    document.body.appendChild(d);
+    d.showModal();
+    var p = v.play(); if (p && p.catch) p.catch(function () { /* la personne lancera la lecture */ });
+  }
+  function carteVideo(sous) {
+    return h("button", { class: "carte carte-video", type: "button", onclick: ouvrirVideo },
+      h("span", { class: "vignette-video", style: { backgroundImage: "url(" + VIDEO.affiche + ")" } }, h("span", { class: "lecture" }, icone("lecture"))),
+      h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Hiranali en vidéo"),
+        h("div", { class: "ligne-sous" }, sous || VIDEO.duree + " pour tout voir : trouver, appeler, transmettre, encaisser. Mettez le son.")),
+      icone("chevron", "chevron"));
+  }
+  function lienVideo() {
+    return h("p", { class: "acces-pied", style: { marginTop: "12px" } }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: ouvrirVideo }, icone("lecture"), "Découvrir Hiranali en vidéo"));
+  }
+
   function ecranAcces(enfants) {
     document.body.classList.remove("avec-onglets");
     coquille = null;
@@ -2652,7 +2701,8 @@ form.fige .saisie { opacity: .92; }
       h("h1", null, "Connexion"),
       h("p", { class: "sous" }, "Votre accès vous a été transmis par la société. À la première connexion, vous choisirez votre propre mot de passe."),
       h("div", { class: "carte carte-corps" }, form),
-      h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société.")
+      h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société."),
+      lienVideo()
     ]);
   }
 
@@ -2666,6 +2716,7 @@ form.fige .saisie { opacity: .92; }
         h("button", { type: "button", onclick: function () { lancer("admin"); } }, h("span", { class: "ico" }, icone("reglages")), h("span", null, h("strong", null, "La société"), h("span", null, "Leads reçus, missions, réseau d'apporteurs, finances"))),
         h("button", { type: "button", onclick: function () { lancer("client"); } }, h("span", { class: "ico" }, icone("batiment")), h("span", null, h("strong", null, "Un client"), h("span", null, "Les leads reçus pour ses missions, sans les montants ni l'apporteur")))
       ),
+      lienVideo(),
       CONFIG.supabaseUrl ? h("p", { class: "acces-pied" }, h("a", { href: location.pathname }, "Revenir à la connexion")) : null
     ]);
   }
@@ -3081,10 +3132,13 @@ form.fige .saisie { opacity: .92; }
           lus > 0 && lus < 5 ? h("div", { style: { marginTop: "8px", maxWidth: "220px" } }, jauge(lus / 5)) : null),
         icone("chevron", "chevron"));
 
+      var neuve = !videoVue();
+      if (!neuve) { blocGuide.classList.remove("z-guide"); blocGuide = h("div", { class: "z-guide", style: { display: "grid", gap: "12px", alignContent: "start" } }, blocGuide, carteVideo("Revoir la présentation, " + VIDEO.duree + ".")); }
       return {
         titre: "Accueil",
-        contenu: h("div", { class: "accueil" },
+        contenu: h("div", { class: "accueil" + (neuve ? " avec-video" : "") },
           h("div", { class: "z-salut" }, h("p", { class: "surtitre" }, jourLong), h("h1", null, salut), h("p", { class: "sous" }, phrase)),
+          neuve ? h("div", { class: "z-video" }, carteVideo()) : null,
           blocHeros(jeu, true), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
         apres: function () { feter(jeu); }
       };
@@ -3162,6 +3216,8 @@ form.fige .saisie { opacity: .92; }
       return { titre: "Prise en main", etroit: true, contenu: [
         retour("/", "Accueil"),
         entete("Prise en main", "Cinq modules courts. Comptez cinq minutes, et revenez-y quand vous voulez."),
+        carteVideo("Commencez par là : " + VIDEO.duree + " pour voir tout le parcours en images."),
+        h("div", { style: { height: "16px" } }),
         etatLus,
         h("div", { class: "carte" },
           module(1, "Votre rôle en une minute", "Vous repérez des entreprises qui ont un besoin, vous les appelez, et vous les mettez en relation avec un conseiller du client. C'est tout, et c'est déjà un métier.\n\n- Vous êtes indépendant : vos horaires, vos fichiers, votre rythme.\n- Vous ne vendez pas : ni prix, ni contrat, ni négociation.\n- Vous êtes payé au résultat, selon la mission.\n- Un lead ne part qu'avec l'accord de la personne.", ["/missions", "Voir les missions"]),
@@ -4232,6 +4288,7 @@ form.fige .saisie { opacity: .92; }
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Mot de passe"), api.mode === "demo" ? h("p", { class: "attenue" }, "Inactif en démonstration.") : formMdp),
         moi.role === "apporteur" ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "6px" } }, "La charte"), h("p", { class: "attenue petit", style: { marginBottom: "12px" } }, moi.charte_le ? "Acceptée le " + date(moi.charte_le) + "." : ""),
           h("button", { class: "btn", type: "button", onclick: function () { fenetre("La charte", texteRiche(moi.charte && moi.charte.texte), null); } }, "Relire la charte")) : null,
+        h("div", { style: { marginTop: "16px" } }, carteVideo("Revoir la présentation, " + VIDEO.duree + ".")),
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages", style: { marginTop: "16px" } }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
@@ -4266,7 +4323,8 @@ form.fige .saisie { opacity: .92; }
         })));
       }
       dessiner();
-      return { titre: "Leads reçus", contenu: [entete("Leads reçus", etat.moi.client || ""), puces, zone] };
+      return { titre: "Leads reçus", contenu: [entete("Leads reçus", etat.moi.client || ""),
+        videoVue() ? null : h("div", { style: { marginBottom: "14px" } }, carteVideo("La plateforme en " + VIDEO.duree + " : d'où viennent vos leads et comment les suivre.")), puces, zone] };
     });
   });
 
@@ -4353,6 +4411,7 @@ form.fige .saisie { opacity: .92; }
             if (!peut("argent")) cols = cols.filter(function (c) { return ["montant_client", "facturation", "commission", "commission_statut"].indexOf(c[0]) < 0; });
             telechargerCsv("leads.csv", [cols.map(function (c) { return c[1]; })].concat(base().map(function (d) { return cols.map(function (c) { var v = d[c[0]]; return c[0] === "depose_le" ? horodatage(v) : c[0] === "statut" ? (STATUTS[v] || [v])[0] : c[0] === "facturation" ? FACTURATION[v] : c[0] === "commission_statut" ? COMMISSIONS[v] : v; }); })));
           } }, icone("telecharger"), "Exporter")]),
+          videoVue() ? null : h("div", { style: { marginBottom: "14px" } }, carteVideo("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, puis le pilotage.")),
           h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
           puces, zone
         ]
