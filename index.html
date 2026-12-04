@@ -1535,25 +1535,32 @@ form.fige .saisie { opacity: .92; }
     return 12742 * Math.asin(Math.sqrt(x));
   }
   // Met à plat une entreprise de l'annuaire. siret : l'établissement voulu. centre : on prend l'établissement trouvé près du point.
+  // Recherche Google du nom et de la ville : la fiche Google de l'entreprise, avec numéro et site, sort en général en tête.
+  function lienGoogle(societe, ville) { return "https://www.google.com/search?q=" + encodeURIComponent([societe, ville].filter(Boolean).join(" ")); }
+  // L'annuaire remplace par [NON-DIFFUSIBLE] ce qu'une entreprise en diffusion partielle a fait masquer.
+  function masque(v) { v = String(v || ""); return v.indexOf("NON-DIFFUSIBLE") >= 0 ? "" : v; }
   function lireEntreprise(e, siret, centre) {
     var etabs = e.matching_etablissements || [];
     var et = null;
     if (siret) et = etabs.filter(function (x) { return x.siret === siret; })[0] || ((e.siege || {}).siret === siret ? e.siege : null);
     var etabTrouve = !siret || !!et;
-    if (!et && centre) et = etabs[0];
+    // Autour d'un point : le premier établissement ouvert parmi ceux trouvés dans le rayon.
+    if (!et && centre) et = etabs.filter(function (x) { return x.etat_administratif !== "F"; })[0] || etabs[0];
     et = et || e.siege || {};
-    var dir = (e.dirigeants || []).filter(function (d) { return d && d.nom && d.type_dirigeant !== "personne morale"; })[0];
+    var dir = (e.dirigeants || []).filter(function (d) { return d && masque(d.nom) && d.type_dirigeant !== "personne morale"; })[0];
     var naf = et.activite_principale || e.activite_principale || "";
     var lat = parseFloat(et.latitude), lon = parseFloat(et.longitude);
     return {
-      societe: e.nom_complet || e.nom_raison_sociale || "", siren: e.siren || "", siret: et.siret || "",
-      adresse: et.adresse || "", code_postal: et.code_postal || "", ville: nomPropre(et.libelle_commune),
+      societe: masque(e.nom_complet) || masque(e.nom_raison_sociale), siren: e.siren || "", siret: et.siret || "",
+      adresse: masque(et.adresse), code_postal: masque(et.code_postal), ville: nomPropre(masque(et.libelle_commune)),
       naf: naf, activite: NAF[naf] || "", section: e.section_activite_principale || "",
       ferme: e.etat_administratif === "C", etabFerme: et.etat_administratif === "F", etabTrouve: etabTrouve,
       creation: e.date_creation || "", effectif: e.tranche_effectif_salarie || "",
       dirigeant: dir ? (nomPropre(String(dir.prenoms || "").split(/[\s,]+/)[0]) + " " + nomPropre(dir.nom)).trim() : "",
       qualite: dir ? String(dir.qualite || "") : "",
-      oppose: e.opposition_diffusion_commerciale === true || e.statut_diffusion === "P",
+      // Diffusion partielle (statut P) : l'entreprise a exercé son droit d'opposition, ses données ne servent pas à prospecter.
+      oppose: e.statut_diffusion === "P",
+      nbEtab: typeof e.nombre_etablissements_ouverts === "number" ? e.nombre_etablissements_ouverts : null,
       distance: centre && isFinite(lat) && isFinite(lon) ? distanceKm(centre.lat, centre.lon, lat, lon) : null
     };
   }
@@ -1594,12 +1601,12 @@ form.fige .saisie { opacity: .92; }
       dire("gris", "horloge", "Vérification dans l'annuaire…");
       verifierNumero(n).then(function (e) {
         if (chiffres(c.siren.value) !== n) return;
-        if (!e) { dire("jaune", "info", "Numéro bien formé, mais introuvable dans l'annuaire. L'entreprise est peut-être non diffusible, ou trop récente."); return; }
+        if (!e) { dire("jaune", "info", "Numéro bien formé, mais introuvable dans l'annuaire. Vérifiez-le, ou réessayez dans quelques jours si l'entreprise vient d'être créée."); return; }
         var cree = e.creation ? ", créée le " + date(e.creation) : "";
-        if (e.ferme) { dire("rouge", "fermer", e.societe + " est fermée. Ne la transmettez pas."); return; }
+        if (e.ferme) { dire("rouge", "fermer", (e.societe || "Cette entreprise") + " est fermée. Ne la transmettez pas."); return; }
+        if (e.oppose) { dire("orange", "info", (e.societe || "Cette entreprise") + " s'est opposée à la prospection commerciale. Ne l'appelez pas."); return; }
         var r = poser(e, false);
-        var suite = r.ecarts ? h("button", { class: "btn btn-petit", type: "button", style: { marginTop: "8px" }, onclick: function () { poser(e, true); dire(e.oppose ? "orange" : "vert", e.oppose ? "info" : "coche", "Champs remplacés par ceux de l'annuaire."); } }, "Remplacer mes champs par ceux de l'annuaire") : null;
-        if (e.oppose) { dire("orange", "info", e.societe + " s'est opposée à la prospection commerciale. Ne l'appelez pas.", suite); return; }
+        var suite = r.ecarts ? h("button", { class: "btn btn-petit", type: "button", style: { marginTop: "8px" }, onclick: function () { poser(e, true); dire("vert", "coche", "Champs remplacés par ceux de l'annuaire."); } }, "Remplacer mes champs par ceux de l'annuaire") : null;
         if (!e.etabTrouve) { dire("jaune", "info", "Entreprise reconnue (" + e.societe + "), mais cet établissement n'apparaît pas. Vérifiez les 5 derniers chiffres.", suite); return; }
         if (e.etabFerme) { dire("jaune", "info", e.societe + " est active, mais cet établissement est fermé.", suite); return; }
         dire("vert", "coche", "Vérifié : " + e.societe + ", active" + cree + "." + (r.remplis ? " Champs complétés." : ""), suite);
@@ -2013,6 +2020,15 @@ form.fige .saisie { opacity: .92; }
         if (!String(p.societe || "").trim() && !String(p.contact || "").trim()) throw new ErreurApi("Indiquez au moins une entreprise ou un contact.", "22023", 400);
         var f = p.id ? db.carnet.find(function (x) { return x.id === p.id && x.apporteur === compte.user_id; }) : null;
         if (p.id && !f) throw new ErreurApi("Fiche introuvable.", "P0002", 404);
+        var sn = siren(p.siren);
+        var meme = sn ? db.carnet.find(function (x) { return x.apporteur === compte.user_id && x.siren === sn && x.id !== p.id; }) : null;
+        if (meme && p.id) throw new ErreurApi("Cette entreprise est déjà dans votre carnet, sur une autre fiche.", "23505", 409);
+        if (meme) {
+          // Une entreprise par carnet : on renvoie la fiche existante, complétée là où elle était vide.
+          if (!meme.mission_id && p.mission_id) meme.mission_id = p.mission_id;
+          ["contact", "fonction", "telephone", "email", "ville", "code_postal", "activite", "notes"].forEach(function (k) { if (!meme[k] && p[k]) meme[k] = String(p[k]).trim(); });
+          var dj = copie(meme); delete dj.apporteur; dj.deja = true; return dj;
+        }
         var neuve = !f, avantT = f ? f.tentatives : 0;
         if (!f) { f = { id: nid(), apporteur: compte.user_id, cree_le: new Date().toISOString(), tentatives: 0, reponses: {} }; db.carnet.push(f); }
         ["mission_id", "societe", "contact", "fonction", "telephone", "email", "ville", "code_postal", "activite", "notes"].forEach(function (k) { f[k] = k === "mission_id" ? (p[k] || null) : String(p[k] || "").trim(); });
@@ -2022,7 +2038,7 @@ form.fige .saisie { opacity: .92; }
         if (p.dernier_appel) f.dernier_appel = p.dernier_appel;
         if (p.reponses && typeof p.reponses === "object" && !Array.isArray(p.reponses)) f.reponses = copie(p.reponses);
         f.maj_le = new Date().toISOString();
-        var o = copie(f); delete o.apporteur; return o;
+        var o = copie(f); delete o.apporteur; o.deja = false; return o;
       },
       ap_carnet_supprimer: function (a) { exiger(["apporteur"]); db.carnet = db.carnet.filter(function (f) { return !(f.id === a.p_id && f.apporteur === compte.user_id); }); return null; },
       ap_carnet_vider: function () { exiger(["apporteur"]); var n = db.carnet.length; db.carnet = db.carnet.filter(function (f) { return f.apporteur !== compte.user_id; }); return n - db.carnet.length; },
@@ -2402,7 +2418,7 @@ form.fige .saisie { opacity: .92; }
     return p.then(function (r) {
       etat.progression = null;
       if (nom === "ap_deposer") majPuceJeu(r && r.statut === "recu");
-      else if (!(args && args.p && args.p.id)) gagner(BAREME.ajout, "ajouts");
+      else if (!(args && args.p && args.p.id) && !(r && r.deja)) gagner(BAREME.ajout, "ajouts");
       return r;
     });
   }
@@ -3249,9 +3265,13 @@ form.fige .saisie { opacity: .92; }
   function nouvelleRecherche(garder) {
     garder = garder || {};
     rech = { ville: garder.ville || null, rayon: garder.rayon || 10, groupes: garder.groupes || [], section: garder.section || "", age: garder.age === undefined ? 24 : garder.age, mission: garder.mission || "",
-      liste: [], vus: {}, page: 0, pages: null, total: null, analyses: 0, ecartes: 0, fictif: false, lance: false };
+      reseaux: !!garder.reseaux, liste: [], vus: {}, cache: {}, manquees: [], prochaine: 0, limite: 0, pages: null, total: null, analyses: 0, passes: 0,
+      fin: false, queReseaux: false, arret: false, stoppe: false, erreurLot: null, enLecture: false, fictif: false, lance: false,
+      debut: 0, luesPages: 0, affiche: 50, ajout: null };
   }
   nouvelleRecherche();
+  // La vue affichée : une lecture en cours la met à jour même si l'on a quitté puis rouvert la page.
+  var vueRecherche = {};
   function chercherCommunes(q) {
     return lireJson(URL_COMMUNES + "?nom=" + encodeURIComponent(q) + "&fields=nom,centre,codesPostaux,codeDepartement&boost=population&limit=6").then(function (l) {
       return (l || []).filter(function (x) { return x.centre && x.centre.coordinates; }).map(function (x) {
@@ -3269,7 +3289,7 @@ form.fige .saisie { opacity: .92; }
     return noms.map(function (x, i) {
       var d = new Date(); d.setMonth(d.getMonth() - x[3]); d.setDate(3 + i * 3);
       return { societe: x[0], siren: String(900000001 + i * 1111), siret: "", adresse: (4 + i * 6) + " rue de l'Exemple " + ville.cp + " " + ville.nom, code_postal: ville.cp, ville: ville.nom,
-        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, distance: 0.8 + i * 1.1 };
+        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, nbEtab: 1, distance: 0.8 + i * 1.1 };
     });
   }
 
@@ -3280,14 +3300,13 @@ form.fige .saisie { opacity: .92; }
       carnet.forEach(function (f) { if (f.siren) dansCarnet[f.siren] = f.id; });
       if (!rech.mission && missions[0]) rech.mission = missions[0].id;
 
-      var zone = h("div", { style: { marginTop: "14px" } });
+      var zone = h("div", { style: { marginTop: "14px", scrollMarginTop: "130px" } });
       var erreur = h("div", { class: "erreur-form", role: "alert" });
       var champVille = saisie({ placeholder: "Caen, Rouen, Lyon…", autocomplete: "off", value: rech.ville ? rech.ville.nom : "", "aria-label": "Ville" });
       var propositions = h("div");
       var choixVille = debounce(function () {
         var q = String(champVille.value || "").trim();
         if (rech.ville && q === rech.ville.nom) return;
-        rech.ville = null;
         if (q.length < 2) { vider(propositions); return; }
         chercherCommunes(q).then(function (l) {
           if (String(champVille.value || "").trim() !== q) return;
@@ -3298,7 +3317,10 @@ form.fige .saisie { opacity: .92; }
           })));
         }, function () { vider(propositions).appendChild(h("p", { class: "aide", style: { marginTop: "6px" } }, "La liste des communes ne répond pas. Réessayez dans un instant.")); });
       }, 250);
-      champVille.addEventListener("input", choixVille);
+      champVille.addEventListener("input", function () {
+        if (rech.ville && String(champVille.value || "").trim() !== rech.ville.nom) rech.ville = null;
+        choixVille();
+      });
 
       function puces(options, lire2, basculer, etiquette) {
         var g = h("div", { class: "choix-boutons", role: "group", "aria-label": etiquette });
@@ -3316,107 +3338,294 @@ form.fige .saisie { opacity: .92; }
       var selSecteur = liste([["", "Tous les secteurs"]].concat(SECTIONS), rech.section, { onchange: function (e) { rech.section = e.target.value; } });
       var selMission = liste([["", "Aucune pour l'instant"]].concat(missions.map(function (m) { return [m.id, m.titre + " · " + m.client]; })), rech.mission, { onchange: function (e) { rech.mission = e.target.value; } });
       var bLancer = h("button", { class: "btn btn-primaire btn-grand btn-plein", type: "submit" }, icone("loupe"), "Lancer la recherche");
+      var caseReseaux = h("input", { type: "checkbox", checked: !!rech.reseaux, onchange: function (e) { rech.reseaux = e.target.checked; } });
 
-      function garde(e) {
-        if (e.ferme || !e.siren) return false;
-        if (e.oppose) { rech.ecartes++; return false; }
-        if (rech.age) {
+      // L'annuaire range les entreprises d'un rayon par nombre d'établissements ouverts, du plus grand au plus petit,
+      // les fermées en dernier, et n'en ouvre que 10 000 par recherche (page × par page ≤ 10 000). Il ne filtre ni la date
+      // de création ni l'effectif. On saute donc par dichotomie les enseignes et réseaux, puis on lit page par page.
+      var PAR_PAGE = 25;
+      function garde(e, r) {
+        if (e.ferme || e.etabFerme || !e.siren || e.oppose) return false;
+        if (r.age) {
           if (!e.creation) return false;
-          var lim = new Date(); lim.setMonth(lim.getMonth() - rech.age);
+          var lim = new Date(); lim.setMonth(lim.getMonth() - r.age);
           if (new Date(e.creation) < lim) return false;
         }
-        if (rech.groupes.length) {
-          var ok = rech.groupes.some(function (g) { return GROUPES_EFFECTIF.filter(function (x) { return x[0] === g; })[0][2].indexOf(e.effectif) >= 0; });
+        if (r.groupes.length) {
+          var ok = r.groupes.some(function (g) { return GROUPES_EFFECTIF.filter(function (x) { return x[0] === g; })[0][2].indexOf(e.effectif) >= 0; });
           if (!ok) return false;
         }
         return true;
       }
-      // L'annuaire ne filtre ni sur la date de création ni sur l'effectif autour d'un point :
-      // on lit les entreprises du rayon page par page et on garde celles qui correspondent.
-      function lot() {
-        var faits = 0, avant = rech.liste.length;
-        function suivant() {
-          if (rech.fictif || (rech.pages !== null && rech.page >= rech.pages) || faits >= 6 || rech.liste.length - avant >= 20) return Promise.resolve();
-          var url = URL_ANNUAIRE + "/near_point?lat=" + rech.ville.lat + "&long=" + rech.ville.lon + "&radius=" + rech.rayon + "&per_page=25&limite_matching_etablissements=1&page=" + (rech.page + 1) + (rech.section ? "&section_activite_principale=" + rech.section : "");
-          return lireJson(url).then(function (j) {
-            rech.page++; faits++;
-            rech.pages = j.total_pages || 0; rech.total = j.total_results || 0;
-            (j.results || []).forEach(function (x) {
-              var e = lireEntreprise(x, null, rech.ville);
-              rech.analyses++;
-              if (rech.vus[e.siren]) return;
-              rech.vus[e.siren] = 1;
-              if (garde(e)) rech.liste.push(e);
-            });
-            dessiner(true);
-            return new Promise(function (ok) { setTimeout(ok, 180); }).then(suivant);
-          });
-        }
-        return suivant().catch(function (e) {
-          if (api.mode === "demo" && e.code === "reseau" && !rech.page) { rech.fictif = true; rech.liste = entreprisesFictives(rech.ville).filter(garde); rech.analyses = 8; rech.total = 8; rech.pages = 0; return; }
-          erreur.textContent = messageErreur(e);
+      function enTete(x) { return x.etat_administratif !== "C" && (x.nombre_etablissements_ouverts || 0) >= 2; }
+      var dernierDepart = 0;
+      function attendreTour() {
+        // L'annuaire accepte 7 appels par seconde : les départs sont espacés d'au moins 160 ms.
+        var maintenant = Date.now(), depart = Math.max(maintenant, dernierDepart + 160);
+        dernierDepart = depart;
+        return new Promise(function (ok) { setTimeout(ok, depart - maintenant); });
+      }
+      function lirePage(r, p, essai) {
+        if (r.cache[p]) return Promise.resolve(r.cache[p]);
+        return attendreTour().then(function () {
+          return lireJson(URL_ANNUAIRE + "/near_point?lat=" + r.ville.lat + "&long=" + r.ville.lon + "&radius=" + r.rayon + "&per_page=" + PAR_PAGE
+            + "&limite_matching_etablissements=3&page=" + p + (r.section ? "&section_activite_principale=" + r.section : ""));
+        }).then(function (j) {
+          r.total = j.total_results || 0;
+          r.pages = j.total_pages || 0;
+          return (r.cache[p] = j.results || []);
+        }, function (er) {
+          essai = essai || 0;
+          var passager = er && (er.code === "limite" || er.code === "reseau" || (er.code === "annuaire" && er.statut >= 500));
+          // Dans l'aperçu, l'annuaire est bloqué d'emblée : inutile d'insister sur la première page.
+          var apercu = api.mode === "demo" && r.total === null && er && er.code === "reseau";
+          if (passager && essai < 3 && !apercu) return new Promise(function (ok) { setTimeout(ok, 1500 * Math.pow(2, essai)); }).then(function () { return lirePage(r, p, essai + 1); });
+          throw er;
         });
+      }
+      // Première page où l'on trouve autre chose qu'une enseigne ou un réseau ; pages + 1 si les entreprises ouvertes à la lecture en sont toutes.
+      function chercherDebut(r) {
+        return lirePage(r, 1).then(function (l) {
+          if (!l.length || !enTete(l[l.length - 1])) return 1;
+          var bas = 1, haut = r.pages + 1;
+          function pas() {
+            if (haut - bas <= 1) return haut;
+            var milieu = (bas + haut) >> 1;
+            return lirePage(r, milieu).then(function (m) {
+              if (m.length && enTete(m[m.length - 1])) bas = milieu; else haut = milieu;
+              return pas();
+            });
+          }
+          return pas();
+        });
+      }
+      function traiter(r, l, p) {
+        l.forEach(function (x) {
+          // Les fermées viennent en dernier : au-delà de cette page, plus rien d'actif.
+          if (x.etat_administratif === "C") { if (p < r.limite) r.limite = p; return; }
+          if (!x.siren || r.vus[x.siren]) return;
+          r.vus[x.siren] = 1;
+          if (!r.reseaux && enTete(x)) { r.passes++; return; }
+          r.analyses++;
+          var e = lireEntreprise(x, null, r.ville);
+          if (garde(e, r)) r.liste.push(e);
+        });
+      }
+      function rafraichir() {
+        var v = vueRecherche;
+        if (!v.dessiner) return;
+        if (rech.enLecture) v.suivre(); else v.dessiner();
+      }
+      // La lecture va jusqu'au bout de ce que l'annuaire ouvre. « Arrêter la recherche » l'interrompt après les pages en cours.
+      function lot() {
+        var r = rech;
+        r.arret = false; r.stoppe = false; r.erreurLot = null;
+        var pret = r.prochaine ? Promise.resolve() : (r.reseaux ? lirePage(r, 1).then(function () { return 1; }) : chercherDebut(r)).then(function (p) {
+          r.debut = p; r.prochaine = p; r.limite = r.pages;
+          if (!r.reseaux) r.passes = (p - 1) * PAR_PAGE;
+          r.queReseaux = !r.reseaux && r.pages > 0 && p > r.pages;
+        });
+        function encore() { return rech === r && !r.arret && (r.manquees.length > 0 || r.prochaine <= r.limite); }
+        function ouvrier() {
+          if (!encore()) return Promise.resolve();
+          var p = r.manquees.length ? r.manquees.shift() : r.prochaine++;
+          return lirePage(r, p).then(function (l) {
+            if (rech !== r) return;
+            traiter(r, l, p);
+            r.luesPages++;
+            rafraichir();
+            return ouvrier();
+          }, function (er) { r.manquees.push(p); r.arret = true; if (!r.erreurLot) r.erreurLot = er; });
+        }
+        return pret.then(function () {
+          if (rech !== r) return;
+          return Promise.all([ouvrier(), ouvrier(), ouvrier()]);
+        }).then(function () {
+          if (r.erreurLot) throw r.erreurLot;
+          if (!r.manquees.length && r.prochaine > r.limite) r.fin = true;
+        }).catch(function (e) {
+          if (rech !== r) return;
+          if (api.mode === "demo" && e.code === "reseau" && r.total === null) {
+            r.fictif = true; r.fin = true; r.total = 8; r.analyses = 8; r.erreurLot = null;
+            r.liste = entreprisesFictives(r.ville).filter(function (x) { return garde(x, r); });
+            return;
+          }
+          r.erreurLot = e;
+        });
+      }
+      function choisirVilleSaisie() {
+        var q = String(champVille.value || "").trim();
+        if (q.length < 2) { erreur.textContent = "Indiquez une ville."; champVille.focus(); return; }
+        enCours(bLancer, true);
+        chercherCommunes(q).then(function (l) {
+          enCours(bLancer, false);
+          var memes = l.filter(function (x) { return normaliser(x.nom).replace(/[-']/g, " ") === normaliser(q).replace(/[-']/g, " ").replace(/\s+/g, " "); });
+          var v = memes.length === 1 ? memes[0] : (!memes.length && l.length === 1 ? l[0] : null);
+          if (!v) { erreur.textContent = l.length ? "Plusieurs communes correspondent : choisissez la vôtre dans la liste." : "Aucune commune à ce nom."; champVille.focus(); choixVille(); return; }
+          rech.ville = v; champVille.value = v.nom; vider(propositions);
+          chercher(true);
+        }, function () { enCours(bLancer, false); erreur.textContent = "La liste des communes ne répond pas. Réessayez dans un instant."; });
       }
       function chercher(nouveau) {
         erreur.textContent = "";
         if (nouveau) {
-          if (!rech.ville) { erreur.textContent = "Choisissez une ville dans la liste proposée."; champVille.focus(); return; }
+          if (!rech.ville) { choisirVilleSaisie(); return; }
           nouvelleRecherche(rech); rech.lance = true;
         }
-        enCours(bLancer, true); dessiner(true);
-        lot().then(function () { enCours(bLancer, false); dessiner(false); });
+        var r = rech;
+        r.enLecture = true;
+        if (vueRecherche.dessiner) vueRecherche.dessiner();
+        // Sur téléphone, les résultats sont sous le formulaire : on les amène à l'écran.
+        if (nouveau && zone.scrollIntoView) zone.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
+        lot().then(function () {
+          if (rech !== r) return;
+          r.enLecture = false;
+          rafraichir();
+        });
       }
-      function toutAjouter(lot2, bouton) {
-        enCours(bouton, true);
-        var faits = 0;
+      function ficheDepuis(e) {
+        var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
+        return { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 };
+      }
+      // Ajout en série : une entreprise déjà au carnet n'est jamais ajoutée deux fois (la base le refuse aussi).
+      function toutAjouter(lot2) {
+        var r = rech;
+        r.ajout = { faits: 0, deja: 0, total: lot2.length };
+        rafraichir();
         lot2.reduce(function (suite, e) {
           return suite.then(function () {
-            var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
-            return appel("ap_carnet_enregistrer", { p: { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 } }).then(function (f) { dansCarnet[e.siren] = f.id; faits++; });
+            if (dansCarnet[e.siren]) { r.ajout.deja++; return; }
+            return appel("ap_carnet_enregistrer", { p: ficheDepuis(e) }).then(function (f) {
+              dansCarnet[e.siren] = f.id;
+              if (f.deja) r.ajout.deja++; else r.ajout.faits++;
+              if (vueRecherche.bilan) vueRecherche.bilan();
+            });
           });
-        }, Promise.resolve()).then(function () { etat.carnet = null; toast(faits + " fiches ajoutées au carnet."); dessiner(false); }, function (er) { etat.carnet = null; surErreur(er); dessiner(false); });
+        }, Promise.resolve()).then(function () {
+          var a = r.ajout; r.ajout = null; etat.carnet = null;
+          toast(pluriel(a.faits, "fiche ajoutée", "fiches ajoutées") + " au carnet" + (a.deja ? ", " + pluriel(a.deja, "déjà présente", "déjà présentes") : "") + ".");
+          rafraichir();
+        }, function (er) { r.ajout = null; etat.carnet = null; surErreur(er); rafraichir(); });
       }
       function ajouter(e, bouton) {
         enCours(bouton, true);
-        var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
-        appel("ap_carnet_enregistrer", { p: { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 } }).then(function (f) {
-          etat.carnet = null; dansCarnet[e.siren] = f.id; toast("Ajoutée au carnet."); dessiner(false);
+        appel("ap_carnet_enregistrer", { p: ficheDepuis(e) }).then(function (f) {
+          etat.carnet = null; dansCarnet[e.siren] = f.id;
+          toast(f.deja ? "Déjà dans votre carnet." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
+          if (vueRecherche.remplacer) vueRecherche.remplacer(e);
         }, function (er) { enCours(bouton, false); surErreur(er); });
       }
-      function dessiner(enRoute) {
-        vider(zone);
-        if (!rech.lance) return;
-        var fini = rech.fictif || (rech.pages !== null && rech.page >= rech.pages);
-        var bilan = rech.fictif ? "Annuaire injoignable depuis cet aperçu : voici des entreprises fictives, pour voir le fonctionnement."
-          : fmtNombre.format(rech.analyses) + " entreprises lues sur " + fmtNombre.format(rech.total || 0) + " dans ce rayon, " + rech.liste.length + " retenue" + (rech.liste.length > 1 ? "s" : "") + "."
-            + (rech.ecartes ? " " + rech.ecartes + " écartée" + (rech.ecartes > 1 ? "s" : "") + " : opposition à la prospection." : "");
-        zone.appendChild(h("div", { class: "note" + (rech.fictif ? " ton-orange" : "") }, icone("info"), h("span", { id: "bilan-recherche" }, bilan)));
-        var tri = rech.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
-        if (tri.length) {
-          var aAjouter = tri.filter(function (e) { return !dansCarnet[e.siren]; });
-          zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
-            aAjouter.length > 1 && !enRoute ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
-            h("a", { class: "btn btn-plat", href: "#/carnet" + (rech.mission ? "?mission=" + rech.mission : "") }, "Voir ma liste à appeler", icone("chevron"))));
-          zone.appendChild(h("div", { class: "carte", style: { marginTop: "14px" } }, h("ul", { class: "liste" }, tri.map(function (e) {
-            var deja = dansCarnet[e.siren];
-            var b = deja ? h("a", { class: "btn btn-petit btn-plat", href: "#/fiche/" + deja }, icone("coche"), "Dans le carnet")
-              : h("button", { class: "btn btn-petit", type: "button", onclick: function (ev) { ajouter(e, ev.currentTarget); } }, icone("plus"), "Ajouter");
-            return h("li", null, h("div", { class: "ligne ligne-haute" },
-              h("div", { class: "ligne-corps" },
-                h("div", { class: "ligne-titre" }, e.societe),
-                h("div", { class: "ligne-sous" }, [e.creation && "Créée le " + date(e.creation), e.ville + (e.distance !== null ? " (" + (e.distance < 1 ? "moins d'1" : Math.round(e.distance)) + " km)" : "")].filter(Boolean).join(" · ")),
-                h("div", { class: "ligne-sous" }, [e.activite || e.naf, e.dirigeant, TRANCHES[e.effectif]].filter(Boolean).join(" · ")),
-                h("div", { class: "ligne-liens tres-petit" }, h("span", { class: "mono discret" }, "SIREN " + e.siren),
-                  h("a", { href: "https://www.google.com/search?q=" + encodeURIComponent(e.societe + " " + e.ville + " téléphone"), target: "_blank", rel: "noopener noreferrer" }, "Chercher le téléphone"))),
-              h("div", { class: "ligne-fin" }, b)));
-          }))));
-        } else if (!enRoute) {
-          zone.appendChild(h("div", { class: "carte", style: { marginTop: "14px" } }, vide("loupe", "Aucune entreprise retenue pour l'instant", fini ? "Élargissez le rayon ou la date de création." : "Les entreprises récentes sont peu nombreuses : poursuivez la lecture.")));
-        }
-        if (enRoute) zone.appendChild(h("div", { class: "chargement", style: { padding: "20px 0" } }, h("div", { class: "rond" })));
-        else if (!fini) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px", justifyContent: "center" } }, h("button", { class: "btn", type: "button", onclick: function () { chercher(false); } }, "Chercher plus loin")));
+
+      // Affichage. Pendant la lecture, les nouvelles entreprises s'ajoutent en bas de liste et rien ne bouge sous le doigt ;
+      // à la fin, la liste est triée par date de création, la plus récente en tête.
+      var vue = { lignes: {}, nb: 0, tri: [] };
+      function phrasesBilan(r) {
+        var enRoute = !!r.enLecture, fini = r.fictif || r.fin, phrases = [];
+        if (r.ajout) return "Ajout au carnet : " + (r.ajout.faits + r.ajout.deja) + " sur " + r.ajout.total + "…";
+        if (r.fictif) return "Annuaire injoignable depuis cet aperçu : voici des entreprises fictives, pour voir le fonctionnement.";
+        if (r.total === null) return enRoute ? "Lecture de l'annuaire…" : "La lecture de l'annuaire n'a pas abouti" + (r.erreurLot ? " : " + messageErreur(r.erreurLot) : ".");
+        if (!r.total) return "Aucune entreprise dans ce rayon" + (r.section ? " pour ce secteur." : ".");
+        var plein = r.total >= 10000, deja = r.liste.filter(function (e) { return dansCarnet[e.siren]; }).length;
+        phrases.push("L'annuaire compte " + (plein ? "plus de 10 000" : fmtNombre.format(r.total)) + " entreprises dans ce rayon, fermées comprises.");
+        phrases.push([r.passes ? pluriel(r.passes, "enseigne ou réseau passé", "enseignes et réseaux passés") : "",
+          pluriel(r.analyses, "entreprise examinée", "entreprises examinées"),
+          pluriel(r.liste.length, "retenue") + (deja ? " dont " + fmtNombre.format(deja) + " déjà dans votre carnet" : "")].filter(Boolean).join(", ") + ".");
+        if (r.queReseaux) phrases.push("Les 10 000 entreprises que l'annuaire ouvre ici sont toutes des enseignes ou des réseaux : réduisez le rayon ou choisissez un secteur.");
+        else if (fini && plein) phrases.push("L'annuaire n'en ouvre que 10 000 par recherche : réduisez le rayon ou choisissez un secteur pour voir les autres.");
+        else if (fini) phrases.push("Tout le rayon a été lu.");
+        else if (!enRoute && r.erreurLot) phrases.push("La lecture s'est interrompue : " + messageErreur(r.erreurLot));
+        else if (!enRoute && r.stoppe) phrases.push("Recherche arrêtée à votre demande.");
+        return phrases.join(" ");
       }
-      dessiner(false);
+      function ligneEntreprise(e) {
+        var deja = dansCarnet[e.siren];
+        var google = h("a", { class: "btn btn-petit", href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer", "aria-label": "Chercher " + e.societe + " sur Google, dans un nouvel onglet" }, icone("loupe"), "Google");
+        var droite = deja
+          ? h("div", { class: "ligne-fin", style: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: "8px" } },
+              h("a", { class: "btn btn-petit btn-plat", href: "#/fiche/" + deja }, icone("coche"), "Dans le carnet"), google)
+          : h("div", { class: "ligne-fin" }, h("button", { class: "btn btn-petit", type: "button", onclick: function (ev) { ajouter(e, ev.currentTarget); } }, icone("plus"), "Ajouter"));
+        return h("li", { "data-siren": e.siren }, h("div", { class: "ligne ligne-haute" },
+          h("div", { class: "ligne-corps" },
+            h("div", { class: "ligne-titre" }, e.societe),
+            h("div", { class: "ligne-sous" }, [e.creation && "Créée le " + date(e.creation), e.ville + (e.distance !== null ? " (" + (e.distance < 1 ? "moins d'1" : Math.round(e.distance)) + " km)" : "")].filter(Boolean).join(" · ")),
+            h("div", { class: "ligne-sous" }, [e.activite || e.naf, e.dirigeant, TRANCHES[e.effectif], e.nbEtab > 1 ? e.nbEtab + " établissements" : ""].filter(Boolean).join(" · ")),
+            h("div", { class: "ligne-liens tres-petit" }, h("span", { class: "mono discret" }, "SIREN " + e.siren),
+              deja ? null : h("a", { href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer" }, "Voir sur Google"))),
+          droite));
+      }
+      function majBilan() {
+        var r = rech;
+        if (!vue.bilan || !r.lance) return;
+        vue.bilan.textContent = phrasesBilan(r);
+        if (vue.barre && r.enLecture) {
+          var aLire = Math.max(1, (r.limite || 0) - (r.debut || 1) + 1);
+          var pct = r.debut ? Math.min(100, Math.round(r.luesPages / aLire * 100)) : 0;
+          vue.barre.style.width = pct + "%";
+          vue.barre.parentNode.setAttribute("aria-valuenow", String(pct));
+          vue.etape.textContent = r.debut ? pct + " % du rayon lu" : "Préparation de la lecture…";
+        }
+      }
+      function ajouterLignes() {
+        var r = rech, l = vue.tri;
+        while (vue.nb < l.length && vue.nb < r.affiche) {
+          var e = l[vue.nb++], li = ligneEntreprise(e);
+          vue.lignes[e.siren] = li;
+          vue.liste.appendChild(li);
+        }
+        vue.carte.style.display = vue.nb ? "" : "none";
+        var autres = l.length - vue.nb;
+        vider(vue.reste);
+        vue.reste.style.display = autres > 0 ? "" : "none";
+        if (autres <= 0) return;
+        if (r.enLecture) vue.reste.textContent = "Et " + pluriel(autres, "autre retenue", "autres retenues") + ", affichées à la fin de la lecture.";
+        else vue.reste.appendChild(h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { r.affiche += 50; ajouterLignes(); } }, "Afficher " + Math.min(50, autres) + " de plus"));
+      }
+      function suivre() {
+        vue.tri = rech.liste;
+        ajouterLignes();
+        majBilan();
+      }
+      function remplacer(e) {
+        var ancien = vue.lignes[e.siren];
+        if (ancien && ancien.parentNode) { var nv = ligneEntreprise(e); ancien.parentNode.replaceChild(nv, ancien); vue.lignes[e.siren] = nv; }
+        majBilan();
+      }
+      function dessiner() {
+        vider(zone);
+        vue = { lignes: {}, nb: 0, tri: [] };
+        if (!rech.lance) return;
+        var r = rech, enRoute = !!r.enLecture, fini = r.fictif || r.fin;
+        vue.bilan = h("span", { id: "bilan-recherche" });
+        zone.appendChild(h("div", { class: "note" + (r.fictif ? " ton-orange" : ""), style: enRoute ? { minHeight: "5em" } : null }, icone("info"), vue.bilan));
+        if (enRoute) {
+          vue.barre = h("span", { style: { width: "0%" } });
+          vue.etape = h("span", { class: "tres-petit discret", "aria-live": "polite" });
+          zone.appendChild(h("div", { style: { display: "flex", alignItems: "center", gap: "12px", marginTop: "12px", flexWrap: "wrap" } },
+            h("div", { class: "jauge", role: "progressbar", "aria-label": "Lecture de l'annuaire", "aria-valuemin": "0", "aria-valuemax": "100", style: { flex: "1 1 160px" } }, vue.barre),
+            vue.etape,
+            h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function (ev) {
+              r.arret = true; r.stoppe = true; ev.currentTarget.disabled = true; ev.currentTarget.lastChild.textContent = "Arrêt en cours…";
+            } }, icone("fermer"), h("span", null, "Arrêter la recherche"))));
+        }
+        vue.tri = enRoute ? r.liste : r.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
+        var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren]; });
+        if (vue.tri.length && !enRoute) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
+          aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function () { toutAjouter(aAjouter); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
+          h("a", { class: "btn btn-plat", href: "#/carnet" + (r.mission ? "?mission=" + r.mission : "") }, "Voir ma liste à appeler", icone("chevron"))));
+        vue.liste = h("ul", { class: "liste" });
+        vue.reste = h("div", { class: "aide", style: { padding: "12px 16px" } });
+        vue.carte = h("div", { class: "carte", style: { marginTop: "14px" } }, vue.liste, vue.reste);
+        zone.appendChild(vue.carte);
+        ajouterLignes();
+        if (!vue.tri.length && !enRoute && r.total !== null) zone.appendChild(h("div", { class: "carte", style: { marginTop: "14px" } }, fini
+          ? vide("loupe", "Aucune entreprise ne correspond", "Élargissez le rayon, la date de création ou l'effectif.")
+          : vide("loupe", "Rien de retenu pour l'instant", "Reprenez la recherche pour lire la suite de l'annuaire.")));
+        if (!enRoute && !fini) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px", justifyContent: "center" } },
+          h("button", { class: "btn", type: "button", onclick: function () { chercher(false); } }, r.total === null ? "Réessayer" : "Reprendre la recherche")));
+        majBilan();
+      }
+      vueRecherche = { dessiner: dessiner, suivre: suivre, remplacer: remplacer, bilan: majBilan, erreur: erreur, bouton: bLancer };
+      dessiner();
 
       var form = h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); chercher(true); } },
         h("div", { class: "carte carte-corps" },
@@ -3424,6 +3633,8 @@ form.fige .saisie { opacity: .92; }
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Rayon"), rayons),
           h("div", { class: "rangee rangee-2" }, champ("Entreprise créée depuis", selAge), champ("Secteur d'activité", selSecteur)),
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Effectif"), effectifs, h("div", { class: "aide" }, "Sans choix, tous les effectifs. Pour une entreprise récente, l'effectif est souvent « non renseigné »." )),
+          h("label", { class: "case", style: { marginBottom: "16px" } }, caseReseaux, h("span", null, "Inclure les enseignes et les entreprises à plusieurs établissements",
+            h("small", null, "Sinon, la recherche passe directement aux entreprises d'un seul établissement."))),
           champ("Mission visée pour les fiches ajoutées", selMission),
           erreur,
           h("div", { style: { marginTop: "16px" } }, bLancer)));
@@ -3432,7 +3643,7 @@ form.fige .saisie { opacity: .92; }
         contenu: [
           entete("Trouver des entreprises", "L'annuaire public, filtré par ville, rayon, date de création, secteur et effectif."),
           form, zone,
-          h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Source : annuaire des entreprises de l'État. Il ne donne pas les numéros de téléphone. Les entreprises opposées à la prospection sont écartées d'office.")
+          h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Source : annuaire des entreprises de l'État. Il ne donne pas les numéros de téléphone. Les entreprises opposées à la prospection n'apparaissent jamais dans cette recherche.")
         ]
       };
     });
@@ -3483,7 +3694,7 @@ form.fige .saisie { opacity: .92; }
         return appel("ap_carnet_enregistrer", { p: d }).then(function (fiche) {
           enCours(bEnr, false);
           etat.carnet = null;
-          toast(nouvelle ? "Fiche ajoutée au carnet." : "Fiche enregistrée.");
+          toast(fiche && fiche.deja ? "Cette entreprise était déjà dans votre carnet : voici sa fiche, complétée." : nouvelle ? "Fiche ajoutée au carnet." : "Fiche enregistrée.");
           if (ensuite) ensuite(fiche); else aller("/fiche/" + fiche.id);
           return fiche;
         }, function (e) { enCours(bEnr, false); erreur.textContent = messageErreur(e); throw e; });
@@ -3491,7 +3702,8 @@ form.fige .saisie { opacity: .92; }
 
       var actionsHaut = nouvelle ? null : [
         f.telephone ? h("a", { class: "btn btn-accent", href: telLien(f.telephone) }, icone("telephone"), "Appeler") : null,
-        h("a", { class: "btn", href: "#/appel/" + f.id }, icone("cible"), "Guide d'appel")
+        h("a", { class: "btn", href: "#/appel/" + f.id }, icone("cible"), "Guide d'appel"),
+        f.societe ? h("a", { class: "btn", href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer", title: "Ouvre Google dans un nouvel onglet : numéro, fiche Google, site web" }, icone("loupe"), f.telephone ? "Google" : "Trouver le numéro sur Google") : null
       ];
       var form = h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); enregistrer(); } },
         h("div", { class: "carte carte-corps" },

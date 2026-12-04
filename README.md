@@ -26,12 +26,13 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0003_progression.sql` | Journal d'activité de l'apporteur (appels, ajouts, leads par jour) et fonction `ap_progression`. Se rejoue sans risque. |
 | `supabase/migrations/0004_droits.sql` | Droits : niveaux de la société, missions ouvertes par apporteur, client en validation ou en lecture, page des accès. Se rejoue sans risque. |
 | `supabase/migrations/0005_suppressions.sql` | Suppression d'une mission sans lead et d'un client sans mission ni accès, par l'administrateur. |
+| `supabase/migrations/0006_doublons_carnet.sql` | Une entreprise (même SIREN) n'entre qu'une fois dans le carnet d'un apporteur : un second ajout renvoie la fiche existante, complétée là où elle était vide. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0005` (SQL Editor, ou `supabase db push`).
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0006` (SQL Editor, ou `supabase db push`).
 2. **Fonction.** Déployer `comptes` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`. La fonction fait le contrôle elle-même.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
@@ -59,7 +60,7 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 
 ## Ajouts de décembre 2026
 
-- Recherche d'entreprises par ville, rayon, date de création, secteur et effectif, à partir de l'annuaire public (recherche-entreprises.api.gouv.fr) et du référentiel des communes (geo.api.gouv.fr). L'annuaire ne filtre pas sur la date de création : la page lit les entreprises du rayon et garde celles qui correspondent. Les entreprises opposées à la prospection sont écartées.
+- Recherche d'entreprises par ville, rayon, date de création, secteur et effectif, à partir de l'annuaire public (recherche-entreprises.api.gouv.fr) et du référentiel des communes (geo.api.gouv.fr). L'annuaire range les entreprises d'un rayon par nombre d'établissements ouverts (du plus grand au plus petit, les fermées en dernier), n'en ouvre que 10 000 par recherche et ne filtre ni la date de création ni l'effectif. La page saute donc d'abord, par dichotomie, les enseignes et réseaux (sauf case cochée), puis lit tout le reste en parallèle, sous la limite de 7 appels par seconde, jusqu'au bout ou jusqu'à « Arrêter la recherche ». Une erreur passagère est relancée trois fois. Les entreprises opposées à la prospection ne sortent jamais de cette recherche (filtre de l'annuaire). Une fois ajoutée, chaque entreprise a un bouton Google (nouvel onglet) pour trouver son numéro, sa fiche Google ou son site ; la fiche du carnet l'a aussi.
 - Contrôle du SIREN ou du SIRET saisi (clé de contrôle, puis annuaire) et remplissage des champs.
 - Trame d'appel avec relances « selon sa réponse », et modèle de mission pour les entreprises de moins de deux ans.
 - Police Inter Tight embarquée (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.

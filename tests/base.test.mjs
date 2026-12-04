@@ -61,6 +61,10 @@ await db.exec(droitsSql);
 const suppressionsSql = readFileSync(new URL('../supabase/migrations/0005_suppressions.sql', import.meta.url), 'utf8');
 await db.exec(suppressionsSql);
 await db.exec(suppressionsSql);
+// Une entreprise par carnet : posé deux fois aussi.
+const doublonsSql = readFileSync(new URL('../supabase/migrations/0006_doublons_carnet.sql', import.meta.url), 'utf8');
+await db.exec(doublonsSql);
+await db.exec(doublonsSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -148,6 +152,29 @@ await attendErreur(en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'X'
 await attendErreur(en(a2, 'ap_carnet_enregistrer', JSON.stringify({ ...f1, societe: 'Piratage' })), /introuvable/, "un apporteur ne peut pas modifier la fiche d'un autre");
 ok((await en(a2, 'ap_carnet')).length === 0, "un apporteur ne voit pas le carnet d'un autre");
 await attendErreur(en(admin, 'ap_carnet'), /Accès refusé/, "l'admin n'a pas accès aux carnets");
+
+// --- 5 bis. Pas de doublon dans un carnet (0006) ------------------------------------
+const ajoutsDe = async (uid) => (await db.query('select coalesce(sum(ajouts), 0)::int as n from app.activite where apporteur = $1', [uid])).rows[0].n;
+const dblD1 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Doublon SAS', siren: '732 829 320', ville: 'Caen' }));
+ok(dblD1.deja === false && dblD1.siren === '732829320', 'une nouvelle entreprise entre dans le carnet');
+const ajoutsAvant = await ajoutsDe(a1);
+const dblD2 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Doublon SAS bis', siren: '73282932000017', telephone: '02 31 00 00 00', ville: 'Ailleurs' }));
+ok(dblD2.deja === true && dblD2.id === dblD1.id, 'la même entreprise, même saisie par son SIRET, renvoie la fiche existante');
+ok(dblD2.telephone === '02 31 00 00 00' && dblD2.ville === 'Caen' && dblD2.societe === 'Doublon SAS', 'seuls les champs vides de la fiche existante sont complétés');
+ok((await ajoutsDe(a1)) === ajoutsAvant, "un doublon ne rapporte aucun point d'ajout");
+ok((await en(a1, 'ap_carnet')).filter((f) => f.siren === '732829320').length === 1, "le carnet ne garde qu'une fiche par entreprise");
+const dblD3 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Autre SARL', siren: '410 910 830' }));
+await attendErreur(en(a1, 'ap_carnet_enregistrer', JSON.stringify({ ...dblD3, siren: '732829320' })), /déjà dans votre carnet/, "une fiche ne peut pas prendre le SIREN d'une autre fiche du carnet");
+const dblD5 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ ...dblD2, notes: 'Rappeler lundi' }));
+ok(dblD5.id === dblD1.id && dblD5.notes === 'Rappeler lundi' && dblD5.deja === false, 'une fiche se met à jour en gardant son propre SIREN');
+const dblD4 = await en(a2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Doublon SAS', siren: '732829320' }));
+ok(dblD4.deja === false && dblD4.id !== dblD1.id, "deux apporteurs peuvent chacun l'avoir dans leur carnet");
+const dblS1 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Sans numéro' }));
+const dblS2 = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Sans numéro' }));
+ok(dblS1.id !== dblS2.id && !dblS1.deja && !dblS2.deja, "sans SIREN, rien n'est fusionné");
+await attendErreur(db.query(`insert into app.carnet (apporteur, societe, siren) values ($1, 'Forcée', '732829320')`, [a1]), /duplicate key|unique/, "la base refuse elle-même un second exemplaire");
+for (const [uid, id] of [[a1, dblD1.id], [a1, dblD3.id], [a1, dblS1.id], [a1, dblS2.id], [a2, dblD4.id]]) await en(uid, 'ap_carnet_supprimer', id);
+ok((await en(a2, 'ap_carnet')).length === 0 && (await en(a1, 'ap_carnet')).length === 1, 'les fiches de ce test sont retirées');
 
 // --- 6. Transmission et antériorité ---------------------------------------------------
 const lead = (extra) => JSON.stringify({

@@ -9,6 +9,7 @@ Lancer : python3 tests/interface_demo.py [chemin/vers/index.html] [dossier_captu
 import sys
 import pathlib
 from datetime import datetime, timedelta
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "index.html").resolve()
@@ -184,22 +185,61 @@ def cle_luhn(base):
         if t % 10 == 0: return n
 SIREN_JEUNE = cle_luhn("91234567")
 SIRET_JEUNE = cle_luhn(SIREN_JEUNE + "0001")
-def entreprise(siren, nom, creation, oppose=False, siret=None):
+SIREN_OPPOSE = cle_luhn("88765432")
+PAGES_ANNUAIRE = []  # pages near_point demandées, dans l'ordre
+def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, diffusion="O"):
     etab = {"siret": siret or siren + "00010", "adresse": "12 RUE DES ESSAIS 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN",
-            "activite_principale": "43.32A", "latitude": "49.19", "longitude": "-0.36", "etat_administratif": "A"}
-    return {"siren": siren, "nom_complet": nom, "date_creation": creation, "etat_administratif": "A", "tranche_effectif_salarie": None,
-            "section_activite_principale": "F", "statut_diffusion": "O", "opposition_diffusion_commerciale": oppose, "siege": etab,
-            "matching_etablissements": [etab], "dirigeants": [{"nom": "MARTIN", "prenoms": "CHLOE ANNE", "qualite": "Gérant", "type_dirigeant": "personne physique"}]}
+            "activite_principale": "43.32A", "latitude": "49.19", "longitude": "-0.36", "etat_administratif": "A" if etat == "A" else "F"}
+    return {"siren": siren, "nom_complet": nom, "date_creation": creation, "etat_administratif": etat, "tranche_effectif_salarie": None,
+            "nombre_etablissements_ouverts": nb if etat == "A" else 0, "section_activite_principale": "F", "statut_diffusion": diffusion, "siege": etab,
+            "matching_etablissements": etabs or [etab], "dirigeants": [{"nom": "MARTIN", "prenoms": "CHLOE ANNE", "qualite": "Gérant", "type_dirigeant": "personne physique"}]}
+def rayon_simule():
+    """Même ordre que l'API (code source search-api, es_search_runner.py) : actives d'abord, nombre d'établissements
+    ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d'un seul site, 30 fermées."""
+    jours = lambda n: (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
+    tete = []
+    for i in range(300):
+        nom = "RESEAU RECENT TEST" if i == 289 else f"ENSEIGNE {i:03d} TEST"
+        tete.append(entreprise(cle_luhn(f"7{i:07d}"), nom, jours(150) if i == 289 else "2009-05-04", nb=2 + (299 - i) // 10))
+    queue = []
+    for i in range(70):
+        siren = cle_luhn(f"6{i:07d}")
+        if i == 0: queue.append(entreprise(cle_luhn("11111111"), "VIEILLE MAISON TEST", "2012-03-01"))
+        elif i == 5: queue.append(entreprise(SIREN_JEUNE, "JEUNE POUSSE TEST", jours(240), siret=SIRET_JEUNE))
+        elif i == 20:
+            ferme = {"siret": siren + "00010", "adresse": "3 RUE QUITTEE 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "activite_principale": "43.32A", "latitude": "49.18", "longitude": "-0.37", "etat_administratif": "F"}
+            queue.append(entreprise(siren, "DEMENAGEE TEST", jours(200), etabs=[ferme]))
+        elif i == 40: queue.append(entreprise(siren, "SECONDE POUSSE TEST", jours(100)))
+        elif i == 60:
+            ferme = {"siret": siren + "00010", "adresse": "8 RUE ANCIENNE 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "activite_principale": "43.32A", "latitude": "49.18", "longitude": "-0.37", "etat_administratif": "F"}
+            ouvert = {"siret": siren + "00028", "adresse": "5 AVENUE NEUVE 14200 HEROUVILLE-SAINT-CLAIR", "code_postal": "14200", "libelle_commune": "HEROUVILLE-SAINT-CLAIR", "activite_principale": "43.32A", "latitude": "49.204", "longitude": "-0.33", "etat_administratif": "A"}
+            queue.append(entreprise(siren, "DEUX ADRESSES TEST", jours(300), etabs=[ferme, ouvert]))
+        else: queue.append(entreprise(siren, f"ARTISAN {i:02d} TEST", f"{2010 + i % 10}-06-15"))
+    fermees = [entreprise(cle_luhn(f"5{i:07d}"), f"FERMEE {i:02d} TEST", "2001-01-01", etat="C") for i in range(30)]
+    return tete + queue + fermees
 def brancher_annuaire(contexte):
-    recent = (datetime.now() - timedelta(days=240)).strftime("%Y-%m-%d")
-    jeune = entreprise(SIREN_JEUNE, "JEUNE POUSSE TEST", recent, siret=SIRET_JEUNE)
+    rayon = rayon_simule()
+    jeune = [x for x in rayon if x["siren"] == SIREN_JEUNE][0]
+    discrete = entreprise(SIREN_OPPOSE, "SOCIETE DISCRETE TEST", "2024-02-01", diffusion="P")
+    for etab in [discrete["siege"]] + discrete["matching_etablissements"]:
+        for champ in ("adresse", "code_postal", "libelle_commune", "latitude", "longitude"):
+            etab[champ] = "[NON-DIFFUSIBLE]"
     def annuaire(route):
         url = route.request.url
+        q = parse_qs(urlparse(url).query)
         if "/near_point" in url:
             assert "lat=49.18" in url and "radius=10" in url, url
-            corps = {"results": [jeune, entreprise("111111118", "VIEILLE MAISON TEST", "2012-03-01"), entreprise("222222226", "OPPOSEE TEST", recent, oppose=True)], "total_results": 3, "page": 1, "per_page": 25, "total_pages": 1}
+            page_, par_page = int(q["page"][0]), int(q["per_page"][0])
+            assert page_ * par_page <= 10000, url
+            limite = int(q.get("limite_matching_etablissements", ["10"])[0])
+            PAGES_ANNUAIRE.append(page_)
+            tranche = [dict(x, matching_etablissements=x["matching_etablissements"][:limite]) for x in rayon[(page_ - 1) * par_page: page_ * par_page]]
+            total = min(len(rayon), 10000)
+            corps = {"results": tranche, "total_results": total, "page": page_, "per_page": par_page, "total_pages": -(-total // par_page)}
         elif SIREN_JEUNE in url:
             corps = {"results": [jeune], "total_results": 1, "page": 1, "per_page": 1, "total_pages": 1}
+        elif SIREN_OPPOSE in url:
+            corps = {"results": [discrete], "total_results": 1, "page": 1, "per_page": 1, "total_pages": 1}
         else:
             corps = {"results": [], "total_results": 0, "page": 1, "per_page": 1, "total_pages": 0}
         route.fulfill(status=200, content_type="application/json", body=json.dumps(corps))
@@ -212,18 +252,46 @@ def parcours_recherche(page, suffixe):
     choisir_role(page, "Apporteur d'affaires")
     page.locator(".onglets").get_by_text("Recherche").click()
     expect(page.get_by_role("heading", name="Trouver des entreprises", level=1)).to_be_visible()
-    page.get_by_role("textbox", name="Ville").fill("Cae")
-    page.get_by_role("button", name=re.compile("^Caen")).click()
+    # La ville tapée en entier suffit, sans cliquer sur la proposition.
+    PAGES_ANNUAIRE.clear()
+    page.get_by_role("textbox", name="Ville").fill("caen")
     page.get_by_role("button", name="Lancer la recherche").click()
-    expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()
-    expect(page.locator("#bilan-recherche")).to_contain_text("3 entreprises lues sur 3 dans ce rayon, 1 retenue. 1 écartée")
-    expect(page.get_by_text("VIEILLE MAISON TEST")).to_have_count(0)
-    expect(page.get_by_text("OPPOSEE TEST")).to_have_count(0)
-    expect(page.get_by_text("Chloe Martin")).to_be_visible()
+    bilan = page.locator("#bilan-recherche")
+    expect(bilan).to_have_text("L'annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 3 retenues. Tout le rayon a été lu.")
+    for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST"):
+        expect(page.get_by_text(nom, exact=True)).to_be_visible()
+    for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST"):
+        expect(page.get_by_text(nom, exact=True)).to_have_count(0)
+    expect(page.locator("li", has_text="DEUX ADRESSES TEST")).to_contain_text("Herouville-Saint-Clair")
+    expect(page.get_by_text("Chloe Martin").first).to_be_visible()
+    # Les enseignes sont sautées par dichotomie : les pages 2 à 8 et 10 ne sont jamais demandées.
+    assert PAGES_ANNUAIRE[0] == 1 and set(PAGES_ANNUAIRE) <= {1, 9, 11, 12, 13, 14, 15, 16}, PAGES_ANNUAIRE
+    assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
     capture(page, f"40-recherche-{suffixe}")
-    page.get_by_role("button", name="Ajouter").click()
-    expect(page.get_by_text("Ajoutée au carnet.")).to_be_visible()
-    expect(page.get_by_role("link", name="Dans le carnet")).to_be_visible()
+    ligne = page.locator("li", has_text="JEUNE POUSSE TEST")
+    ligne.get_by_role("button", name="Ajouter", exact=True).click()
+    expect(page.get_by_text("Ajoutée au carnet. Cherchez son numéro avec le bouton Google.")).to_be_visible()
+    expect(ligne.get_by_role("link", name="Dans le carnet")).to_be_visible()
+    google = ligne.get_by_role("link", name=re.compile("Google"))
+    expect(google).to_have_attribute("target", "_blank")
+    expect(google).to_have_attribute("href", re.compile(r"google\.com/search\?q=JEUNE%20POUSSE%20TEST%20Caen$"))
+    expect(bilan).to_contain_text("3 retenues dont 1 déjà dans votre carnet.")
+    # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
+    PAGES_ANNUAIRE.clear()
+    page.get_by_text("Inclure les enseignes et les entreprises à plusieurs établissements").click()
+    page.get_by_role("button", name="Lancer la recherche").click()
+    page.get_by_role("button", name="Arrêter la recherche").click()
+    expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
+    assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
+    page.get_by_role("button", name="Reprendre la recherche").click()
+    expect(bilan).to_have_text("L'annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 4 retenues dont 1 déjà dans votre carnet. Tout le rayon a été lu.")
+    expect(page.locator("li", has_text="RESEAU RECENT TEST")).to_contain_text("3 établissements")
+    assert sorted(set(PAGES_ANNUAIRE))[:15] == list(range(1, 16)), PAGES_ANNUAIRE
+    assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
+    # Pas de doublon : l'ajout en série saute celle qui est déjà au carnet.
+    page.get_by_role("button", name="Ajouter les 3 au carnet").click()
+    expect(page.get_by_text("3 fiches ajoutées au carnet.")).to_be_visible()
+    expect(page.get_by_role("link", name="Dans le carnet")).to_have_count(4)
     page.get_by_role("link", name="Voir ma liste à appeler").click()
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
     expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()
@@ -238,14 +306,28 @@ def parcours_recherche(page, suffixe):
     page.goto(URL + "#/fiche/nouvelle")
     page.get_by_label("SIREN ou SIRET").fill("123456789")
     expect(page.get_by_text("Ce numéro ne passe pas le contrôle")).to_be_visible()
+    # Diffusion partielle : on prévient, et rien de masqué n'entre dans la fiche.
+    page.get_by_label("SIREN ou SIRET").fill(SIREN_OPPOSE)
+    expect(page.get_by_text("SOCIETE DISCRETE TEST s'est opposée à la prospection commerciale. Ne l'appelez pas.")).to_be_visible()
+    expect(page.get_by_label("Ville")).to_have_value("")
+    expect(page.get_by_label("Entreprise", exact=True)).to_have_value("")
     page.get_by_label("SIREN ou SIRET").fill(SIRET_JEUNE)
     expect(page.get_by_text("Vérifié : JEUNE POUSSE TEST, active")).to_be_visible()
     expect(page.get_by_label("Entreprise", exact=True)).to_have_value("JEUNE POUSSE TEST")
     expect(page.get_by_label("Ville")).to_have_value("Caen")
     expect(page.get_by_label("Activité")).to_have_value("Travaux de menuiserie bois et PVC")
     capture(page, f"41-siret-{suffixe}")
+    # Déjà au carnet par la recherche : la saisie ouvre la fiche existante au lieu d'en créer une seconde.
+    page.get_by_label("Téléphone", exact=True).fill("02 31 45 67 89")
+    page.get_by_role("button", name="Enregistrer").click()
+    expect(page.get_by_text("Cette entreprise était déjà dans votre carnet : voici sa fiche, complétée.")).to_be_visible()
+    expect(page.get_by_role("heading", name="JEUNE POUSSE TEST", level=1)).to_be_visible()
+    expect(page.get_by_role("link", name="Appeler")).to_have_attribute("href", re.compile("0231456789"))
+    expect(page.get_by_role("link", name="Google", exact=True)).to_have_attribute("target", "_blank")
+    page.locator(".onglets").get_by_text("Carnet").click()
+    expect(page.get_by_text("JEUNE POUSSE TEST", exact=True)).to_have_count(1)
     page.keyboard.press("Control+k")
-    page.get_by_label("Chercher").fill("jeune")
+    page.get_by_label("Chercher", exact=True).fill("jeune")
     expect(page.locator(".palette-item").first).to_contain_text("JEUNE POUSSE TEST")
     capture(page, f"42-palette-{suffixe}")
     page.keyboard.press("Enter")
