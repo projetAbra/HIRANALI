@@ -44,10 +44,8 @@ function enFile(fn) { const p = file.then(fn, fn); file = p.then(() => {}, () =>
 // --- Comptes (ce que fait GoTrue) ----------------------------------------------------
 const mdp = new Map();          // id -> mot de passe
 const rafraichir = new Map();   // jeton de rafraîchissement -> id
-const tel = new Map();          // id -> mobile de connexion
-const codes = new Map();        // mobile -> code SMS en attente
-const stats = { connexions: 0, rafraichissements: 0, sms: 0 };
-function parMobile(m) { for (const [id, t] of tel) if (t === m) return id; return null; }
+const codes = new Map();        // adresse -> code de connexion en attente
+const stats = { connexions: 0, rafraichissements: 0, mails: 0 };
 const DUREE = 3600;
 
 function b64(o) { return Buffer.from(JSON.stringify(o)).toString('base64url'); }
@@ -156,17 +154,18 @@ http.createServer(async (req, res) => {
     stats.rafraichissements++;
     envoyer(res, 200, await session(await utilisateur(id))); return;
   }
-  // Code SMS : comme GoTrue, rien n'est envoyé à un numéro sans compte, et le code ne sert qu'une fois.
+  // Code par mail : comme GoTrue, rien ne part vers une adresse sans compte, et le code ne sert qu'une fois.
   if (chemin === '/auth/v1/otp') {
-    if (!parMobile(corps.phone)) { envoyer(res, 422, { code: 422, error_code: 'otp_disabled', msg: 'Signups not allowed for otp' }); return; }
-    codes.set(corps.phone, '123456'); stats.sms++;
+    const u = await parEmail(corps.email || '');
+    if (!u) { envoyer(res, 422, { code: 422, error_code: 'otp_disabled', msg: 'Signups not allowed for otp' }); return; }
+    codes.set(u.id, '123456'); stats.mails++;
     envoyer(res, 200, {}); return;
   }
   if (chemin === '/auth/v1/verify') {
-    const id = corps.type === 'sms' ? parMobile(corps.phone) : null;
-    if (!id || codes.get(corps.phone) !== corps.token) { envoyer(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }); return; }
-    codes.delete(corps.phone); stats.connexions++;
-    envoyer(res, 200, await session(await utilisateur(id))); return;
+    const u = corps.type === 'email' ? await parEmail(corps.email || '') : null;
+    if (!u || codes.get(u.id) !== corps.token) { envoyer(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }); return; }
+    codes.delete(u.id); stats.connexions++;
+    envoyer(res, 200, await session(u)); return;
   }
   if (chemin === '/auth/v1/logout') { res.writeHead(204, CORS); res.end(); return; }
   if (chemin === '/auth/v1/user') {
@@ -184,20 +183,10 @@ http.createServer(async (req, res) => {
     const id = chemin.split('/')[5];
     if (req.method === 'POST' && !id) {
       if (await parEmail(corps.email)) { envoyer(res, 422, { code: 'email_exists', msg: 'A user with this email address has already been registered' }); return; }
-      if (corps.phone && parMobile(corps.phone)) { envoyer(res, 422, { code: 422, error_code: 'phone_exists', msg: 'Phone number already registered by another user' }); return; }
       const [s, r] = await creerCompte(corps.email, corps.password);
-      if (s === 200 && corps.phone) tel.set(r.id, corps.phone);
       envoyer(res, s, r); return;
     }
-    if (req.method === 'PUT' && id) {
-      if (corps.password) mdp.set(id, corps.password);
-      if ('phone' in corps) {
-        const autre = corps.phone ? parMobile(corps.phone) : null;
-        if (autre && autre !== id) { envoyer(res, 422, { code: 422, error_code: 'phone_exists', msg: 'Phone number already registered by another user' }); return; }
-        if (corps.phone) tel.set(id, corps.phone); else tel.delete(id);
-      }
-      envoyer(res, 200, await utilisateur(id)); return;
-    }
+    if (req.method === 'PUT' && id) { mdp.set(id, corps.password); envoyer(res, 200, await utilisateur(id)); return; }
     if (req.method === 'DELETE' && id) { await enFile(() => db.query('delete from auth.users where id = $1', [id])); envoyer(res, 200, {}); return; }
   }
   if (chemin.startsWith('/rest/v1/rpc/')) {

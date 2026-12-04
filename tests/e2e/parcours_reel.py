@@ -186,7 +186,7 @@ with sync_playwright() as p:
         expect(page.get_by_text("150,00 € · Due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
 
-        # --- Connexion par code SMS ---
+        # --- Connexion par code reçu par mail ---
         deconnexion(page)
         connexion(page, "admin@societe.fr", "Admin-Essai-2026")
         page.locator(".onglets").get_by_text("Réseau").click()
@@ -194,29 +194,29 @@ with sync_playwright() as p:
         dlg = page.locator("dialog")
         dlg.get_by_label("Adresse mail").fill("bruno@test.fr")
         dlg.get_by_label("Nom", exact=True).fill("Bruno Petit")
-        dlg.get_by_label("Téléphone", exact=True).fill("06 12 34 56 78")
         dlg.get_by_role("button", name="Créer l'accès").click()
         provisoire = secret_affiche(page)
         deconnexion(page)
         expect(page.get_by_role("heading", name="Connexion")).to_be_visible()
-        # Un numéro sans compte arrive sur le même écran, sans SMS envoyé : la page ne dit pas qui a un accès.
-        page.get_by_label("Numéro de mobile").fill("07 00 00 00 00")
-        page.get_by_role("button", name="Recevoir mon code par SMS").click()
+        # Une adresse sans compte arrive sur le même écran, sans mail envoyé : la page ne dit pas qui a un accès.
+        page.get_by_label("Adresse mail").fill("inconnu@test.fr")
+        page.get_by_role("button", name="Recevoir mon code par mail").click()
         expect(page.get_by_role("heading", name="Votre code")).to_be_visible()
         page.get_by_label("Code à 6 chiffres").fill("123456")
         expect(page.get_by_text("Code incorrect ou expiré")).to_be_visible()
-        assert stats()["sms"] == 0, stats()
-        page.get_by_role("button", name="Changer de numéro").click()
-        page.get_by_label("Numéro de mobile").fill("06 12 34 56 78")
-        page.get_by_role("button", name="Recevoir mon code par SMS").click()
-        expect(page.get_by_text("06 •• •• •• 78")).to_be_visible()
-        page.screenshot(path=str(CAPTURES / "reel-05-code-sms.png"))
+        assert stats()["mails"] == 0, stats()
+        page.get_by_role("button", name="Changer d'adresse").click()
+        page.get_by_label("Adresse mail").fill("Bruno@Test.fr")
+        page.get_by_role("button", name="Recevoir mon code par mail").click()
+        expect(page.get_by_text("Envoyé à bruno@test.fr")).to_be_visible()
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(CAPTURES / "reel-05-code-mail.png"))
         page.get_by_label("Code à 6 chiffres").fill("000000")
         expect(page.get_by_text("Code incorrect ou expiré")).to_be_visible()
         page.get_by_label("Code à 6 chiffres").fill("123456")
-        # Entrée par SMS : pas d'écran de mot de passe, on arrive directement à la charte.
+        # Entrée par code : pas d'écran de mot de passe, on arrive directement à la charte.
         expect(page.get_by_role("heading", name="Avant de commencer")).to_be_visible()
-        assert stats()["sms"] == 1, stats()
+        assert stats()["mails"] == 1, stats()
         # Le mot de passe provisoire ne vaut plus rien après cette première connexion.
         page.get_by_role("button", name="Se déconnecter").click()
         connexion(page, "bruno@test.fr", provisoire)
@@ -229,4 +229,4 @@ with sync_playwright() as p:
 if erreurs:
     print("\n".join(erreurs))
     sys.exit(1)
-print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, client, admin, commission, refus serveur, rafraîchissement, code SMS).")
+print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, client, admin, commission, refus serveur, rafraîchissement, code par mail).")

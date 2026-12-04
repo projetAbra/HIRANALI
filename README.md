@@ -62,21 +62,21 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 
 ## Marque Hiranali
 
-- Slogan : « Juste des adultes qui parlent affaires. » Logo avec signature : `marque/hiranali-logo-slogan-clair.svg` et `-sombre.svg`.
+- Slogan : « Juste des adultes qui parlent d'affaires. » Logo avec signature : `marque/hiranali-logo-slogan-clair.svg` et `-sombre.svg`.
 - `marque/` : signe, logo clair et sombre (SVG), icônes d'application, aperçu de lien.
 - Couleurs : encre #0E0F12, ivoire #F5F2EA, or #E3B341 (seul accent), or profond #B8860B pour les textes et les graphiques.
 - `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
 - `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
 
-## Connexion par code SMS
+## Connexion par code reçu par mail
 
-L'écran de connexion demande le numéro de mobile, puis le code reçu par SMS. Le mot de passe reste possible en secours.
-C'est le service d'authentification de Supabase qui envoie et vérifie les codes. Pour l'activer :
+L'écran de connexion demande l'adresse mail, puis le code à six chiffres reçu par mail. Le mot de passe reste possible en secours.
+C'est le service d'authentification de Supabase qui envoie et vérifie les codes. Trois réglages, tous dans Supabase, Authentication :
 
-1. Ouvrir un compte chez l'un des fournisseurs pris en charge par Supabase : Twilio, MessageBird, Vonage ou Textlocal.
-2. Dans Supabase : Authentication, Sign In / Providers, Phone. Activer, choisir le fournisseur, coller ses identifiants.
-3. Au même endroit, ramener la durée de validité du code à 600 secondes (elle est d'une heure par défaut).
-4. Renseigner le mobile de chaque personne dans Réseau : il est reporté sur son compte par la fonction `comptes`.
+1. Emails, SMTP Settings : activer le SMTP personnalisé. Avec une adresse Gmail : hôte `smtp.gmail.com`, port 465,
+   utilisateur et expéditeur = l'adresse Gmail, mot de passe = un mot de passe d'application Google (validation en deux étapes requise).
+2. Emails, Templates, « Magic link or OTP » : remplacer le contenu par `supabase/modeles/code-connexion.html`. Le mail ne contient alors qu'un code, sans lien.
+3. Sign In / Providers, Email : ramener la durée de validité du code à 600 secondes (une heure par défaut).
 
-Tant que l'étape 2 n'est pas faite, l'écran indique que la connexion par SMS n'est pas activée et renvoie vers le mot de passe.
-Aucun SMS ne part vers un numéro qui n'a pas de compte.
+Sans l'étape 1, Supabase n'envoie qu'aux membres de l'organisation : l'écran indique alors que l'envoi n'est pas activé et renvoie vers le mot de passe.
+Aucun mail ne part vers une adresse qui n'a pas de compte.

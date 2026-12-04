@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="Hiranali. Juste des adultes qui parlent affaires. L'espace des apporteurs d'affaires indépendants : trouver des entreprises, guider l'appel, transmettre des leads horodatés.">
+<meta name="description" content="Hiranali. Juste des adultes qui parlent d'affaires. L'espace des apporteurs d'affaires indépendants : trouver des entreprises, guider l'appel, transmettre des leads horodatés.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hiranali">
 <meta property="og:title" content="Hiranali">
-<meta property="og:description" content="Juste des adultes qui parlent affaires. L'espace des apporteurs d'affaires indépendants.">
+<meta property="og:description" content="Juste des adultes qui parlent d'affaires. L'espace des apporteurs d'affaires indépendants.">
 <meta property="og:image" content="https://projetabra.github.io/HIRANALI/marque/apercu.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -816,7 +816,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 
   var CONFIG = window.PLATEFORME || {};
   var TZ = "Europe/Paris";
-  var SLOGAN = "Juste des adultes qui parlent affaires.";
+  var SLOGAN = "Juste des adultes qui parlent d'affaires.";
   var racine = document.getElementById("racine");
 
   function h(tag, attrs) {
@@ -1289,7 +1289,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
           });
         }, function () { throw new ErreurApi("Connexion impossible. Vérifiez votre réseau.", "reseau", 0); });
     }
-    var parSms = false;
+    var parCode = false;
     var rafraichissement = null;
     function jetonFrais() {
       if (!session) return Promise.reject(new ErreurApi("Session terminée.", "session", 401));
@@ -1313,29 +1313,29 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
             throw e;
           });
       },
-      // Connexion par code SMS : le service d'authentification envoie le code, puis l'échange contre une session.
-      demanderCode: function (mobile) {
-        return requete("/auth/v1/otp", { method: "POST", body: JSON.stringify({ phone: mobile, create_user: false }) }, false).then(function () { return true; }, function (e) {
+      // Connexion par code reçu par mail : le service d'authentification envoie le code, puis l'échange contre une session.
+      demanderCode: function (email) {
+        return requete("/auth/v1/otp", { method: "POST", body: JSON.stringify({ email: email, create_user: false }) }, false).then(function () { return true; }, function (e) {
           var m = String(e.code || "") + " " + String(e.message || "");
           if (e.code === "reseau") throw e;
-          if (e.statut === 429 || /rate.?limit|security purposes/i.test(m)) throw new ErreurApi("Un code vient déjà de partir. Patientez une minute avant d'en redemander un.", "limite", 429);
-          if (/provider|phone.{0,20}disabled|disabled.{0,20}phone|unsupported|sms_send_failed|sending sms/i.test(m)) throw new ErreurApi("La connexion par SMS n'est pas encore activée. Utilisez votre mot de passe.", "sms_indisponible", e.statut);
-          return true; // Numéro inconnu : même réponse que pour un numéro connu. La page ne dit pas qui a un accès.
+          if (e.statut === 429 || /rate.?limit|security purposes/i.test(m)) throw new ErreurApi("Un mail vient déjà de partir. Patientez une minute avant d'en redemander un.", "limite", 429);
+          if (/not.?authorized|provider.{0,12}disabled|smtp|error sending/i.test(m) || e.statut >= 500) throw new ErreurApi("L'envoi du code par mail n'est pas encore activé. Utilisez votre mot de passe.", "mail_indisponible", e.statut);
+          return true; // Adresse sans compte : même réponse que pour une adresse connue. La page ne dit pas qui a un accès.
         });
       },
-      verifierCode: function (mobile, code) {
-        return requete("/auth/v1/verify", { method: "POST", body: JSON.stringify({ type: "sms", phone: mobile, token: code }) }, false).then(function (s) {
+      verifierCode: function (email, code) {
+        return requete("/auth/v1/verify", { method: "POST", body: JSON.stringify({ type: "email", email: email, token: code }) }, false).then(function (s) {
           if (!s || !s.access_token) throw new ErreurApi("Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.", "code", 400);
-          garder(s); parSms = true;
+          garder(s); parCode = true;
         }, function (e) {
           if (e.code === "reseau") throw e;
           if (e.statut === 429) throw new ErreurApi("Trop d'essais. Patientez une minute.", "limite", 429);
           throw new ErreurApi("Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.", "code", e.statut);
         });
       },
-      parSms: function () { return parSms; },
+      parCode: function () { return parCode; },
       deconnexion: function () {
-        parSms = false;
+        parCode = false;
         var s = session;
         garder(null);
         if (!s) return Promise.resolve();
@@ -1934,7 +1934,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   window.addEventListener("resize", debounce(placerIndic, 80));
   function vitrine() {
     function p(ico, fort, texte) { return h("li", null, icone(ico), h("span", null, h("strong", null, fort), " " + texte)); }
-    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", null, h("div", { class: "vitrine-signe" }, signe(true)), h("p", { class: "vitrine-titre" }, "Juste des adultes", h("br"), "qui parlent affaires.")),
+    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", null, h("div", { class: "vitrine-signe" }, signe(true)), h("p", { class: "vitrine-titre" }, "Juste des adultes", h("br"), "qui parlent d'affaires.")),
       h("ul", { class: "vitrine-points" }, p("loupe", "Des entreprises ciblées.", "Par ville, rayon, date de création et secteur."), p("cible", "Un guide pendant l'appel.", "La trame, les questions, les réponses aux objections."), p("bouclier", "Chaque lead horodaté.", "L'antériorité est établie à la seconde.")));
   }
 
@@ -2000,25 +2000,16 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     }, 30);
   }
 
-  // Numéro saisi (06 12 34 56 78, +33 6…) vers le format international attendu par le service d'authentification.
-  function mobileSaisi(v) {
-    var t = String(v || "").replace(/[^\d+]/g, "");
-    if (t.indexOf("00") === 0) t = "+" + t.slice(2);
-    if (/^0[1-9]\d{8}$/.test(t)) t = "+33" + t.slice(1);
-    if (/^33[1-9]\d{8}$/.test(t)) t = "+" + t;
-    return /^\+[1-9]\d{7,14}$/.test(t) ? t : "";
-  }
-  function mobileMasque(m) { return m.replace(/^\+33(\d)\d{6}(\d{2})$/, "0$1 •• •• •• $2"); }
   function secretJetable() {
     var o = new Uint8Array(24); window.crypto.getRandomValues(o);
     return Array.prototype.map.call(o, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("") + "Aa!";
   }
 
-  // Écran par défaut : le numéro de mobile, puis le code reçu par SMS. Le mot de passe reste possible.
+  // Écran par défaut : l'adresse mail, puis le code reçu par mail. Le mot de passe reste possible.
   function allerConnexion(message, parMdp) {
     viderEtat();
     if (api && api.mode === "demo") { ecranDemo(); return; }
-    if (!parMdp) { ecranMobile(message); return; }
+    if (!parMdp) { ecranMail(message); return; }
     var email = saisie({ type: "email", autocomplete: "username", inputmode: "email", required: true, value: lire("apporteurs-dernier-email") || "" });
     var mdp = saisie({ type: "password", autocomplete: "current-password", required: true });
     var erreur = h("div", { class: "erreur-form", role: "alert" }, message || "");
@@ -2043,31 +2034,31 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       h("p", { class: "sous" }, "Votre accès vous a été transmis par la société. À la première connexion, vous choisirez votre propre mot de passe."),
       h("div", { class: "carte carte-corps" }, form),
       h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société."),
-      h("p", { class: "acces-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Recevoir plutôt un code par SMS"))
+      h("p", { class: "acces-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Recevoir plutôt un code par mail"))
     ]);
   }
 
-  function ecranMobile(message) {
-    var tel = saisie({ type: "tel", autocomplete: "tel", inputmode: "tel", placeholder: "06 12 34 56 78", required: true, value: lire("apporteurs-dernier-mobile") || "" });
+  function ecranMail(message) {
+    var email = saisie({ type: "email", autocomplete: "email", inputmode: "email", placeholder: "vous@exemple.fr", required: true, value: lire("apporteurs-dernier-email") || "" });
     var erreur = h("div", { class: "erreur-form", role: "alert" }, message || "");
-    var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, "Recevoir mon code par SMS");
+    var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, "Recevoir mon code par mail");
     var form = h("form", { novalidate: true, onsubmit: function (e) {
       e.preventDefault();
       erreur.textContent = "";
-      var m = mobileSaisi(tel.value);
-      if (!m) { erreur.textContent = "Saisissez un numéro de mobile complet, par exemple 06 12 34 56 78."; tel.focus(); return; }
+      var adr = String(email.value || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adr)) { erreur.textContent = "Saisissez une adresse mail complète."; email.focus(); return; }
       enCours(bouton, true);
-      api.demanderCode(m).then(function () { ecrire("apporteurs-dernier-mobile", String(tel.value).trim()); ecranCode(m); }, function (er) { enCours(bouton, false); erreur.textContent = messageErreur(er); });
-    } }, champ("Numéro de mobile", tel), erreur, h("div", { style: { marginTop: "18px" } }, bouton));
+      api.demanderCode(adr).then(function () { ecrire("apporteurs-dernier-email", adr); ecranCode(adr); }, function (er) { enCours(bouton, false); erreur.textContent = messageErreur(er); });
+    } }, champ("Adresse mail", email), erreur, h("div", { style: { marginTop: "18px" } }, bouton));
     ecranAcces([
       h("h1", null, "Connexion"),
-      h("p", { class: "sous" }, "Saisissez votre numéro de mobile : vous recevez un code par SMS, sans mot de passe à retenir."),
+      h("p", { class: "sous" }, "Saisissez votre adresse mail : vous recevez un code de connexion, sans mot de passe à retenir."),
       h("div", { class: "carte carte-corps" }, form),
       h("p", { class: "acces-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion("", true); } }, "Se connecter avec un mot de passe"))
     ]);
   }
 
-  function ecranCode(mobile) {
+  function ecranCode(adr) {
     var code = h("input", { class: "saisie saisie-code", type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "000000" });
     var erreur = h("div", { class: "erreur-form", role: "alert" });
     var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, "Ouvrir mon espace");
@@ -2076,9 +2067,9 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       var c = chiffres(code.value);
       if (enVerif) return;
       erreur.textContent = "";
-      if (c.length !== 6) { erreur.textContent = "Recopiez les 6 chiffres du SMS."; code.focus(); return; }
+      if (c.length !== 6) { erreur.textContent = "Recopiez les 6 chiffres du mail."; code.focus(); return; }
       enVerif = true; enCours(bouton, true);
-      api.verifierCode(mobile, c).then(function () { return ouvrir(); }, function (er) { enVerif = false; enCours(bouton, false); erreur.textContent = messageErreur(er); code.value = ""; code.focus(); });
+      api.verifierCode(adr, c).then(function () { return ouvrir(); }, function (er) { enVerif = false; enCours(bouton, false); erreur.textContent = messageErreur(er); code.value = ""; code.focus(); });
     }
     code.addEventListener("input", function () {
       var c = chiffres(code.value).slice(0, 6);
@@ -2088,7 +2079,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     var reste = 60;
     var renvoyer = h("button", { class: "btn btn-plat btn-petit", type: "button", disabled: true, onclick: function () {
       renvoyer.disabled = true;
-      api.demanderCode(mobile).then(function () { toast("Nouveau code envoyé."); reste = 60; compte(); }, function (er) { erreur.textContent = messageErreur(er); reste = 30; compte(); });
+      api.demanderCode(adr).then(function () { toast("Nouveau code envoyé."); reste = 60; compte(); }, function (er) { erreur.textContent = messageErreur(er); reste = 30; compte(); });
     } }, "Renvoyer le code");
     function compte() {
       if (!renvoyer.isConnected && reste < 60) return;
@@ -2098,11 +2089,11 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     }
     ecranAcces([
       h("h1", null, "Votre code"),
-      h("p", { class: "sous" }, "Envoyé par SMS au " + mobileMasque(mobile) + ". Saisissez-le ci-dessous."),
+      h("p", { class: "sous" }, "Envoyé à " + adr + ". Saisissez-le ci-dessous."),
       h("div", { class: "carte carte-corps" }, h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); valider(); } },
         champ("Code à 6 chiffres", code), erreur, h("div", { style: { marginTop: "18px" } }, bouton))),
-      h("p", { class: "acces-pied" }, renvoyer, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Changer de numéro")),
-      h("p", { class: "acces-pied", style: { marginTop: "8px" } }, "Rien reçu au bout d'une minute ? Vérifiez le numéro, ou demandez à votre contact de l'enregistrer sur votre accès.")
+      h("p", { class: "acces-pied" }, renvoyer, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { allerConnexion(); } }, "Changer d'adresse")),
+      h("p", { class: "acces-pied", style: { marginTop: "8px" } }, "Rien reçu au bout d'une minute ? Regardez dans les indésirables, puis vérifiez l'adresse.")
     ]);
     compte();
   }
@@ -2192,8 +2183,8 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         return;
       }
       if (moi.doit_changer_mdp && api.mode !== "demo") {
-        if (!(api.parSms && api.parSms())) { ecranMotDePasse(); return; }
-        // Entrée par SMS : pas de mot de passe à choisir. Le provisoire est remplacé par une valeur que personne ne connaît.
+        if (!(api.parCode && api.parCode())) { ecranMotDePasse(); return; }
+        // Entrée par code : pas de mot de passe à choisir. Le provisoire est remplacé par une valeur que personne ne connaît.
         return api.changerMdp(secretJetable()).then(null, function () {}).then(function () { return appel("ap_mdp_modifie"); }).then(function () { return ouvrir(); });
       }
       var charteAjour = moi.charte_le && (!moi.charte || !moi.charte.maj_le || new Date(moi.charte_le) >= new Date(moi.charte.maj_le));
@@ -3420,7 +3411,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 
   function afficherAcces(res, nom, role) {
     var lien = location.origin + location.pathname;
-    var message = "Bonjour" + (prenom(nom) ? " " + prenom(nom) : "") + ",\n\nVoici votre accès à " + nomPlateforme() + " : " + lien + (res.sms ? "\nPour vous connecter : saisissez votre numéro de mobile, vous recevez un code par SMS.\n\nSi le SMS n'arrive pas, choisissez « Se connecter avec un mot de passe » :" : "") + "\nIdentifiant : " + res.email + "\nMot de passe provisoire : " + res.mot_de_passe + (res.sms ? " (valable jusqu'à votre première connexion)" : "\n\nVous choisirez votre propre mot de passe à la première connexion.") + (role === "apporteur" ? " Vous lirez aussi notre charte : elle tient en une page." : "") + "\n\n" + (prenom(etat.moi.nom) || "");
+    var message = "Bonjour" + (prenom(nom) ? " " + prenom(nom) : "") + ",\n\nVoici votre accès à " + nomPlateforme() + " : " + lien + "\nPour vous connecter : saisissez votre adresse mail (" + res.email + "), vous recevez un code par mail.\n\nSi le mail n'arrive pas, choisissez « Se connecter avec un mot de passe ».\nMot de passe provisoire : " + res.mot_de_passe + " (valable jusqu'à votre première connexion)" + (role === "apporteur" ? " Vous lirez aussi notre charte : elle tient en une page." : "") + "\n\n" + (prenom(etat.moi.nom) || "");
     var f;
     var bCopier = h("button", { class: "btn btn-primaire", type: "button", onclick: function () { copier(message).then(function (ok) { toast(ok ? "Message copié. Envoyez-le par le canal de votre choix." : "Copie impossible : sélectionnez le texte."); }); } }, icone("copier"), "Copier le message");
     f = fenetre("Accès prêt", h("div", null,
@@ -3476,10 +3467,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         var d = { nom: c.nom.value, telephone: c.telephone.value, ville: c.ville.value };
         if (p.role === "apporteur") { d.societe = c.societe.value; d.siret = c.siret.value; }
         if (p.role === "client") d.client_id = c.client_id.value;
-        appel("ap_admin_personne_maj", { p_user: p.user_id, p: d }).then(function () {
-          // Le numéro de mobile sert aussi à la connexion par SMS : il est reporté sur le compte.
-          return api.mode === "reel" && ("telephone" in d) && String(d.telephone || "") !== String(p.telephone || "") ? api.fonction("comptes", { action: "telephone", user_id: p.user_id, telephone: d.telephone }) : null;
-        }).then(function () { enCours(bouton, false); etat.admin.personnes = null; toast("Enregistré."); aller("/a/personne/" + p.user_id); }, function (er) { enCours(bouton, false); surErreur(er); });
+        appel("ap_admin_personne_maj", { p_user: p.user_id, p: d }).then(function () { enCours(bouton, false); etat.admin.personnes = null; toast("Enregistré."); aller("/a/personne/" + p.user_id); }, function (er) { enCours(bouton, false); surErreur(er); });
       } },
         h("div", { class: "rangee rangee-2" }, champ("Nom", c.nom), champ("Téléphone", c.telephone)),
         p.role === "apporteur" ? h("div", { class: "rangee rangee-2" }, champ("Son entreprise", c.societe), champ("SIRET", c.siret)) : null,
