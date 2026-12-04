@@ -86,7 +86,7 @@ def parcours_apporteur(page, suffixe):
     capture(page, f"11-lead-detail-{suffixe}")
 
     page.locator(".onglets").get_by_text("Missions").click()
-    page.get_by_role("link", name="Télécoms des petites entreprises").first.click()
+    page.get_by_role("link", name="Jeunes entreprises : télécoms Orange Business").first.click()
     expect(page.get_by_role("heading", name="La trame d'appel")).to_be_visible()
     capture(page, f"12-mission-{suffixe}")
 
@@ -142,7 +142,7 @@ def parcours_admin(page, suffixe):
     page.get_by_role("button", name="Fermer", exact=True).last.click()
 
     page.get_by_role("tab", name="Clients").click()
-    page.get_by_role("link", name="Télécom Exemple").click()
+    page.get_by_role("link", name="OOB").click()
     expect(page.get_by_role("heading", name="Accès client")).to_be_visible()
     capture(page, f"25-admin-client-{suffixe}")
 
