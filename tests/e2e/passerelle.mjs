@@ -1,0 +1,209 @@
+// Banc d'essai de bout en bout, sans réseau : une fausse passerelle Supabase en local.
+//  * l'authentification (mot de passe, jeton de rafraîchissement, changement de mot de passe, API admin) ;
+//  * les appels /rest/v1/rpc/ exécutés sur la vraie base (PGlite + migration), avec les rôles de Supabase ;
+//  * /functions/v1/comptes servi par le vrai code de la fonction ;
+//  * la page elle-même, configurée pour viser cette passerelle.
+// Lancer : node passerelle.mjs (ports 54321 et 8080)
+import http from 'node:http';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+
+const PORT_API = 54321;
+const PORT_SITE = 8080;
+const BASE = `http://localhost:${PORT_API}`;
+const PUBLIQUE = 'sb_publishable_test';
+const SECRETE = 'sb_secret_test';
+const ici = new URL('.', import.meta.url);
+
+// --- Base -----------------------------------------------------------------------
+const db = new PGlite();
+await db.exec(`
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text not null, raw_user_meta_data jsonb not null default '{}');
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'), '')::uuid
+  $$;
+  grant usage on schema public to anon, authenticated, service_role;
+  grant usage on schema auth to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+`);
+await db.exec(readFileSync(new URL('../../supabase/migrations/0001_base.sql', ici), 'utf8'));
+await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
+
+// PGlite n'a qu'une connexion : chaque appel passe à son tour.
+let file = Promise.resolve();
+function enFile(fn) { const p = file.then(fn, fn); file = p.then(() => {}, () => {}); return p; }
+
+// --- Comptes (ce que fait GoTrue) ----------------------------------------------------
+const mdp = new Map();          // id -> mot de passe
+const rafraichir = new Map();   // jeton de rafraîchissement -> id
+const stats = { connexions: 0, rafraichissements: 0 };
+const DUREE = 3600;
+
+function b64(o) { return Buffer.from(JSON.stringify(o)).toString('base64url'); }
+function jwt(id, email) { return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: id, email, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + DUREE }) + '.signature'; }
+function lireJwt(t) {
+  try {
+    const p = JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString());
+    return p.exp > Date.now() / 1000 ? p : null;
+  } catch { return null; }
+}
+async function utilisateur(id) { const r = await enFile(() => db.query('select id, email from auth.users where id = $1', [id])); return r.rows[0] || null; }
+async function parEmail(email) { const r = await enFile(() => db.query('select id, email from auth.users where lower(email) = lower($1)', [email])); return r.rows[0] || null; }
+async function session(u) {
+  const r = randomUUID();
+  rafraichir.set(r, u.id);
+  return { access_token: jwt(u.id, u.email), token_type: 'bearer', expires_in: DUREE, expires_at: Math.floor(Date.now() / 1000) + DUREE, refresh_token: r, user: { id: u.id, email: u.email } };
+}
+async function creerCompte(email, motDePasse) {
+  try {
+    const r = await enFile(() => db.query('insert into auth.users (email) values ($1) returning id, email', [email]));
+    mdp.set(r.rows[0].id, motDePasse);
+    return [200, r.rows[0]];
+  } catch (e) {
+    return [500, { code: 'unexpected_failure', message: 'Database error creating new user' }];
+  }
+}
+// L'admin amorcé, comme s'il avait été créé dans le tableau de bord Supabase.
+await creerCompte('admin@societe.fr', 'Admin-Essai-2026');
+
+// --- RPC (ce que fait PostgREST) ------------------------------------------------------
+async function rpc(nom, args, role, uid) {
+  return enFile(async () => {
+    const meta = await db.query(`select p.proargnames as noms, array(select format_type(t, null) from unnest(p.proargtypes::oid[]) t) as types
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1`, [nom]);
+    if (!meta.rows.length) return [404, { code: 'PGRST202', message: 'Could not find the function public.' + nom }];
+    const noms = meta.rows[0].noms || [], types = meta.rows[0].types || [];
+    const valeurs = [], morceaux = [];
+    noms.forEach((n, i) => {
+      if (!(n in args)) return;
+      const v = args[n];
+      valeurs.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
+      morceaux.push(`${n} => $${valeurs.length}::${types[i]}`);
+    });
+    await db.exec(`set role ${role}`);
+    await db.query(`select set_config('request.jwt.claims', $1, false)`, [uid ? JSON.stringify({ sub: uid, role }) : '']);
+    try {
+      const r = await db.query(`select public.${nom}(${morceaux.join(', ')}) as r`, valeurs);
+      return [200, r.rows[0].r === undefined ? null : r.rows[0].r];
+    } catch (e) {
+      const code = String(e.code || '');
+      const statut = code === '42501' ? (role === 'anon' ? 401 : 403) : code === '42883' ? 404 : (code.startsWith('P0') && code !== 'P0001') ? 500 : code === '23505' ? 409 : 400;
+      return [statut, { code, message: e.message, details: null, hint: null }];
+    } finally {
+      await db.exec('reset role');
+      await db.query(`select set_config('request.jwt.claims', '', false)`);
+    }
+  });
+}
+
+// --- Fonction comptes : le vrai code, avec un environnement Deno simulé ---------------
+globalThis.Deno = {
+  env: { get: (k) => ({ SUPABASE_URL: BASE, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRETE }), SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLIQUE }) })[k] },
+  serve: () => {},
+};
+const dossier = mkdtempSync(join(tmpdir(), 'fonction-'));
+writeFileSync(join(dossier, 'comptes.mjs'), readFileSync(new URL('../../supabase/functions/comptes/index.ts', ici), 'utf8'));
+const { traiter } = await import(join(dossier, 'comptes.mjs'));
+
+// --- Serveur API ----------------------------------------------------------------------
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'apikey, authorization, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+};
+function envoyer(res, statut, corps) {
+  res.writeHead(statut, { ...CORS, 'Content-Type': 'application/json' });
+  res.end(corps === undefined ? '' : JSON.stringify(corps));
+}
+function lireCorps(req) {
+  return new Promise((ok) => { let d = ''; req.on('data', (c) => { d += c; }); req.on('end', () => ok(d)); });
+}
+
+http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
+  const url = new URL(req.url, BASE);
+  const brut = await lireCorps(req);
+  let corps = {};
+  try { corps = brut ? JSON.parse(brut) : {}; } catch { envoyer(res, 400, { message: 'json invalide' }); return; }
+  const apikey = req.headers.apikey || '';
+  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (apikey !== PUBLIQUE && apikey !== SECRETE) { envoyer(res, 401, { message: 'Invalid API key' }); return; }
+  const chemin = url.pathname;
+
+  if (chemin === '/__stats') { envoyer(res, 200, stats); return; }
+
+  if (chemin === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+    const u = await parEmail(corps.email || '');
+    if (!u || mdp.get(u.id) !== corps.password) { envoyer(res, 400, { code: 'invalid_credentials', message: 'Invalid login credentials' }); return; }
+    stats.connexions++;
+    envoyer(res, 200, await session(u)); return;
+  }
+  if (chemin === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
+    const id = rafraichir.get(corps.refresh_token);
+    if (!id) { envoyer(res, 400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }); return; }
+    rafraichir.delete(corps.refresh_token);
+    stats.rafraichissements++;
+    envoyer(res, 200, await session(await utilisateur(id))); return;
+  }
+  if (chemin === '/auth/v1/logout') { res.writeHead(204, CORS); res.end(); return; }
+  if (chemin === '/auth/v1/user') {
+    const p = lireJwt(bearer);
+    if (!p) { envoyer(res, 401, { code: 'bad_jwt', message: 'invalid JWT' }); return; }
+    if (req.method === 'PUT') {
+      if (!corps.password || corps.password.length < 6) { envoyer(res, 422, { code: 'weak_password', message: 'Password should be at least 6 characters.' }); return; }
+      if (mdp.get(p.sub) === corps.password) { envoyer(res, 422, { code: 'same_password', message: 'New password should be different from the old password.' }); return; }
+      mdp.set(p.sub, corps.password);
+    }
+    envoyer(res, 200, await utilisateur(p.sub)); return;
+  }
+  if (chemin.startsWith('/auth/v1/admin/users')) {
+    if (apikey !== SECRETE) { envoyer(res, 403, { message: 'User not allowed' }); return; }
+    const id = chemin.split('/')[5];
+    if (req.method === 'POST' && !id) {
+      if (await parEmail(corps.email)) { envoyer(res, 422, { code: 'email_exists', msg: 'A user with this email address has already been registered' }); return; }
+      const [s, r] = await creerCompte(corps.email, corps.password);
+      envoyer(res, s, r); return;
+    }
+    if (req.method === 'PUT' && id) { mdp.set(id, corps.password); envoyer(res, 200, await utilisateur(id)); return; }
+    if (req.method === 'DELETE' && id) { await enFile(() => db.query('delete from auth.users where id = $1', [id])); envoyer(res, 200, {}); return; }
+  }
+  if (chemin.startsWith('/rest/v1/rpc/')) {
+    const nom = chemin.slice('/rest/v1/rpc/'.length);
+    let role = 'anon', uid = null;
+    if (apikey === SECRETE && !bearer) role = 'service_role';
+    else if (bearer) {
+      const p = lireJwt(bearer);
+      if (!p) { envoyer(res, 401, { code: 'PGRST301', message: 'JWT expired' }); return; }
+      role = 'authenticated'; uid = p.sub;
+    }
+    const [s, r] = await rpc(nom, corps, role, uid);
+    envoyer(res, s, r); return;
+  }
+  if (chemin === '/functions/v1/comptes') {
+    const entetes = new Headers();
+    Object.entries(req.headers).forEach(([k, v]) => entetes.set(k, Array.isArray(v) ? v.join(',') : v));
+    const r = await traiter(new Request(BASE + chemin, { method: req.method, headers: entetes, body: brut || undefined }));
+    const t = await r.text();
+    res.writeHead(r.status, { ...CORS, 'Content-Type': 'application/json' });
+    res.end(t); return;
+  }
+  envoyer(res, 404, { message: 'inconnu : ' + chemin });
+}).listen(PORT_API, () => console.log('passerelle prête sur ' + BASE));
+
+// --- La page, configurée pour la passerelle ------------------------------------------
+const page = readFileSync(new URL('../../index.html', ici), 'utf8')
+  .replace('supabaseUrl: ""', `supabaseUrl: "${BASE}"`)
+  .replace('clePublique: ""', `clePublique: "${PUBLIQUE}"`);
+if (!page.includes(BASE)) throw new Error('configuration de la page introuvable');
+http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(page);
+}).listen(PORT_SITE, () => console.log(`page prête sur http://localhost:${PORT_SITE}/`));

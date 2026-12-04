@@ -1,0 +1,195 @@
+"""Parcours de bout en bout en mode réel, contre la passerelle locale (passerelle.mjs).
+
+Admin amorcé -> client, mission, invitations -> apporteur (mot de passe, charte, fiche, appel, transmission)
+-> client (validation) -> admin (signature, commission) -> apporteur (commission visible).
+Vérifie aussi les refus côté serveur et le rafraîchissement de session.
+Lancer : node passerelle.mjs &  puis  python3 parcours_reel.py [dossier_captures]
+"""
+import json
+import re
+import sys
+import pathlib
+import urllib.request
+from datetime import datetime, timedelta
+from playwright.sync_api import sync_playwright, expect
+
+SITE = "http://localhost:8080/"
+API = "http://localhost:54321"
+CAPTURES = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/captures-reel")
+CAPTURES.mkdir(parents=True, exist_ok=True)
+erreurs = []
+
+
+def stats():
+    req = urllib.request.Request(API + "/__stats", headers={"apikey": "sb_publishable_test"})
+    with urllib.request.urlopen(req) as r:
+        return json.loads(r.read())
+
+
+def connexion(page, email, mdp):
+    page.goto(SITE)
+    page.get_by_label("Adresse mail").fill(email)
+    page.get_by_label("Mot de passe", exact=True).fill(mdp)
+    page.get_by_role("button", name="Se connecter").click()
+
+
+def deconnexion(page):
+    page.get_by_label("Mon compte").click()
+    page.get_by_role("button", name="Se déconnecter").click()
+    expect(page.get_by_role("heading", name="Connexion")).to_be_visible()
+
+
+def secret_affiche(page):
+    expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
+    mdp = page.locator(".secret").inner_text().strip()
+    page.locator("dialog").get_by_role("button", name="Fermer", exact=True).last.click()
+    return mdp
+
+
+def premiere_connexion(page, email, provisoire, definitif):
+    connexion(page, email, provisoire)
+    expect(page.get_by_role("heading", name="Choisissez votre mot de passe")).to_be_visible()
+    page.get_by_label("Nouveau mot de passe").fill(definitif)
+    page.get_by_label("Confirmation").fill(definitif)
+    page.get_by_role("button", name="Enregistrer mon mot de passe").click()
+
+
+with sync_playwright() as p:
+    nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    ctx = nav.new_context(locale="fr-FR", timezone_id="Europe/Paris", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    # L'annuaire public n'est pas joignable ici : il répond « rien trouvé ».
+    ctx.route(re.compile(r"https://(recherche-entreprises|geo)\.api\.gouv\.fr/.*"), lambda r: r.fulfill(status=200, content_type="application/json", body='{"results": [], "total_results": 0, "total_pages": 0}'))
+    ctx.set_default_timeout(10000)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: erreurs.append(f"pageerror: {e}"))
+    page.on("console", lambda m: erreurs.append(f"console.error: {m.text}") if m.type == "error" and "403" not in m.text and "400" not in m.text else None)
+    try:
+        # Mauvais mot de passe
+        connexion(page, "admin@societe.fr", "faux")
+        expect(page.get_by_text("Adresse ou mot de passe incorrect.")).to_be_visible()
+
+        # Admin amorcé : client, mission, invitations
+        connexion(page, "admin@societe.fr", "Admin-Essai-2026")
+        expect(page.get_by_role("heading", name="Leads", level=1)).to_be_visible()
+        page.locator(".onglets").get_by_text("Réseau").click()
+        page.get_by_role("tab", name="Clients").click()
+        page.get_by_role("link", name="Nouveau client").click()
+        page.get_by_label("Nom", exact=True).fill("Client Test")
+        page.get_by_label("Secteur").fill("Télécoms")
+        page.get_by_role("button", name="Enregistrer").click()
+        expect(page.get_by_text("Client enregistré.")).to_be_visible()
+        expect(page.get_by_role("heading", name="Accès client")).to_be_visible()
+
+        page.get_by_role("button", name="Créer").click()
+        dlg = page.locator("dialog")
+        dlg.get_by_label("Adresse mail").fill("client@test.fr")
+        dlg.get_by_label("Nom", exact=True).fill("Claire Client")
+        dlg.get_by_role("button", name="Créer l'accès").click()
+        mdp_client = secret_affiche(page)
+
+        page.locator(".onglets").get_by_text("Missions").click()
+        page.get_by_role("link", name="Nouvelle mission").first.click()
+        page.get_by_label("Titre").fill("Mission test")
+        page.get_by_role("button", name="Enregistrer la mission").click()
+        expect(page.get_by_text("Mission enregistrée.")).to_be_visible()
+
+        page.locator(".onglets").get_by_text("Réseau").click()
+        page.get_by_role("tab", name="Apporteurs").click()
+        page.get_by_role("button", name="Inviter un apporteur").click()
+        dlg = page.locator("dialog")
+        dlg.get_by_label("Adresse mail").fill("apporteur@test.fr")
+        dlg.get_by_label("Nom", exact=True).fill("Alice Martin")
+        dlg.get_by_role("button", name="Créer l'accès").click()
+        mdp_apporteur = secret_affiche(page)
+        assert re.fullmatch(r"[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}", mdp_apporteur), mdp_apporteur
+        expect(page.get_by_text("Pas encore connecté")).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-01-admin-reseau.png"), full_page=True)
+        deconnexion(page)
+
+        # Apporteur : première connexion, charte, fiche, appel, transmission
+        premiere_connexion(page, "apporteur@test.fr", mdp_apporteur, "Apporteur-Essai-2026")
+        expect(page.get_by_role("heading", name="Avant de commencer")).to_be_visible()
+        page.get_by_text("J'ai lu la charte et je m'engage à la respecter.").click()
+        page.get_by_role("button", name="Continuer").click()
+        expect(page.get_by_role("heading", name="Bonjour Alice")).to_be_visible()
+
+        # Le serveur refuse ce que l'interface ne propose pas
+        refus = page.evaluate("""async () => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          const a = await fetch('http://localhost:54321/functions/v1/comptes', { method: 'POST', headers: h, body: JSON.stringify({ action: 'creer', email: 'pirate@test.fr', role: 'admin' }) });
+          const b = await fetch('http://localhost:54321/rest/v1/rpc/ap_admin_depots', { method: 'POST', headers: h, body: '{}' });
+          return [a.status, b.status];
+        }""")
+        assert refus == [403, 403], f"refus attendus 403/403, obtenus {refus}"
+
+        page.locator(".onglets").get_by_text("Missions").click()
+        page.get_by_role("link", name=re.compile("Mission test")).click()
+        page.get_by_role("link", name="Prospecter pour cette mission").click()
+        page.get_by_label("Entreprise", exact=True).fill("Boulangerie Test")
+        page.get_by_label("SIREN").fill("552 100 554")
+        page.get_by_label("Contact", exact=True).fill("Jean Test")
+        page.get_by_label("Téléphone", exact=True).fill("06 12 34 56 78")
+        page.get_by_role("button", name="Enregistrer").click()
+        expect(page.get_by_role("heading", name="Boulangerie Test", level=1)).to_be_visible()
+        page.get_by_role("link", name="Guide d'appel").click()
+        expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
+        etape = page.get_by_role("heading", name="Se présenter").locator("xpath=..")
+        expect(etape.locator(".script mark", has_text="Alice")).to_be_visible()
+        page.get_by_role("button", name="Noter l'issue de l'appel").click()
+        page.get_by_role("button", name="Intéressé : je transmets").click()
+        expect(page.get_by_role("heading", name="Transmettre un lead", level=1)).to_be_visible()
+        expect(page.get_by_text("Aucune transmission antérieure pour cette mission.")).to_be_visible()
+        rdv = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=30, second=0, microsecond=0)
+        page.locator('input[type="datetime-local"]').fill(rdv.strftime("%Y-%m-%dT%H:%M"))
+        page.locator('label.case input[type="checkbox"]').check()
+        page.get_by_role("button", name="Transmettre le lead").click()
+        expect(page.get_by_role("heading", name="Lead transmis")).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-02-transmis.png"), full_page=True)
+        page.get_by_role("button", name="Voir mes leads").click()
+        expect(page.get_by_text("Reçu, en vérification")).to_be_visible()
+
+        # Session expirée : la page se rafraîchit seule
+        avant = stats()["rafraichissements"]
+        page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('apporteurs-session')); s.expires_at = 0; localStorage.setItem('apporteurs-session', JSON.stringify(s)); }""")
+        page.reload()
+        expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
+        assert stats()["rafraichissements"] > avant, "le jeton aurait dû être rafraîchi"
+        deconnexion(page)
+
+        # Client : première connexion, validation, sans voir l'apporteur
+        premiere_connexion(page, "client@test.fr", mdp_client, "Client-Essai-2026")
+        expect(page.get_by_role("heading", name="Leads reçus", level=1)).to_be_visible()
+        page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
+        texte = page.locator("main").inner_text()
+        assert "Alice" not in texte and "€" not in texte, "le client voit l'apporteur ou un montant"
+        page.get_by_role("button", name="Valider").click()
+        expect(page.get_by_text("Statut enregistré : Validé.")).to_be_visible()
+        deconnexion(page)
+
+        # Admin : signature et commission
+        connexion(page, "admin@societe.fr", "Admin-Essai-2026")
+        page.get_by_role("button", name=re.compile("En cours")).click()
+        page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
+        page.get_by_label("Statut", exact=True).select_option("signe")
+        page.get_by_label("Commission de l'apporteur").fill("150")
+        page.get_by_label("Statut de la commission").select_option("due")
+        page.get_by_role("button", name="Enregistrer").click()
+        expect(page.get_by_text("Lead mis à jour.")).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-03-admin-lead.png"), full_page=True)
+        deconnexion(page)
+
+        # Apporteur : la commission apparaît
+        connexion(page, "apporteur@test.fr", "Apporteur-Essai-2026")
+        page.locator(".onglets").get_by_text("Mes leads").click()
+        expect(page.get_by_text("150,00 € · Due")).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
+    except Exception as e:
+        page.screenshot(path=str(CAPTURES / "reel-ECHEC.png"), full_page=True)
+        erreurs.append(f"parcours réel : {e}")
+    nav.close()
+
+if erreurs:
+    print("\n".join(erreurs))
+    sys.exit(1)
+print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, client, admin, commission, refus serveur, rafraîchissement).")

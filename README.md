@@ -1,1 +1,61 @@
-# HIRANALI
+# Plateforme d'apport d'affaires
+
+Un espace web pour une société d'apport d'affaires et son réseau d'apporteurs indépendants.
+Trois points de vue, une seule adresse :
+
+- **l'apporteur** : son carnet de prospection privé, un guide d'appel pas à pas par mission, la transmission des leads horodatée, le suivi de ses commissions ;
+- **la société** : les leads reçus, les missions et leurs guides, le réseau (apporteurs, clients, équipe), les finances, la charte ;
+- **le client** : les leads de ses missions et leur suivi, sans le nom des apporteurs ni les montants.
+
+Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
+
+## Principes
+
+- **Indépendance des apporteurs.** Aucun objectif, aucun classement, aucun suivi d'activité. Le carnet et les appels restent à l'apporteur : la société ne voit que ce qu'il transmet. Les outils sont proposés, jamais imposés.
+- **Antériorité.** Chaque lead est horodaté à la seconde. Par mission, un même SIREN ou un même téléphone transmis dans la fenêtre d'antériorité devient un doublon, qui reste enregistré.
+- **Accord du prospect.** Pas de transmission sans la case cochée par l'apporteur.
+- **Cloisonnement par la base.** Les tables vivent dans un schéma privé que l'API ne publie pas. Tout passe par des fonctions `ap_*` qui vérifient le rôle de l'appelant. Les inscriptions sont fermées : un compte ne naît que pour une adresse invitée.
+
+## Contenu
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | L'interface, autonome, sans dépendance externe. Réglages en tête de fichier (`window.PLATEFORME`). |
+| `supabase/migrations/0001_base.sql` | Tables, règles d'accès, fonctions. |
+| `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
+| `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
+
+## Mise en service
+
+1. **Base.** Appliquer `supabase/migrations/0001_base.sql` (SQL Editor, ou `supabase db push`).
+2. **Fonction.** Déployer `comptes` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`. La fonction fait le contrôle elle-même.
+3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
+   ```sql
+   update app.reglages set valeur = '["prenom.nom@exemple.fr"]'::jsonb where cle = 'admins_amorce';
+   ```
+4. **Interface.** Renseigner `supabaseUrl` et `clePublique` (clé `sb_publishable_…`) en tête de `index.html`, puis publier (GitHub Pages, branche `main`, dossier racine).
+5. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
+
+Aucun mail n'est envoyé : la société transmet elle-même les identifiants et le mot de passe provisoire, que chacun remplace à la première connexion.
+
+## Tests
+
+```bash
+cd tests && npm install
+node base.test.mjs          # règles d'accès et fonctions, sur un Postgres local
+node comptes.test.mjs       # fonction comptes, réseau simulé
+python3 interface_demo.py ../index.html /tmp/captures      # parcours en démo, mobile et ordinateur
+cd e2e && ln -s ../node_modules node_modules && node passerelle.mjs &   # Supabase simulé en local
+python3 parcours_reel.py    # parcours complet en mode réel
+```
+
+## À faire valider
+
+La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni les conditions signées avec chaque client. Les deux sont à faire relire par un avocat avant le premier apporteur.
+
+## Ajouts de décembre 2026
+
+- Recherche d'entreprises par ville, rayon, date de création, secteur et effectif, à partir de l'annuaire public (recherche-entreprises.api.gouv.fr) et du référentiel des communes (geo.api.gouv.fr). L'annuaire ne filtre pas sur la date de création : la page lit les entreprises du rayon et garde celles qui correspondent. Les entreprises opposées à la prospection sont écartées.
+- Contrôle du SIREN ou du SIRET saisi (clé de contrôle, puis annuaire) et remplissage des champs.
+- Trame d'appel avec relances « selon sa réponse », et modèle de mission pour les entreprises de moins de deux ans.
+- Police Inter Tight embarquée (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.

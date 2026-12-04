@@ -1,0 +1,5 @@
+# Réglages lus par la CLI Supabase (supabase functions deploy).
+# La fonction « comptes » contrôle elle-même le jeton de l'appelant et son rôle :
+# les nouvelles clés publiques et secrètes ne sont pas des JWT, la vérification automatique doit rester coupée.
+[functions.comptes]
+verify_jwt = false
