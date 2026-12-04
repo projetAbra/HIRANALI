@@ -182,6 +182,13 @@ with sync_playwright() as p:
 
         # Apporteur : la commission apparaît
         connexion(page, "apporteur@test.fr", "Apporteur-Essai-2026")
+        # La signature a fait passer deux paliers : fiche 5, appel 10, lead 20, recevable 100, rendez-vous 100, signature 300.
+        sacre = page.locator("dialog.sacre")
+        expect(sacre.get_by_text("Niveau 3 atteint")).to_be_visible()
+        expect(sacre.get_by_role("heading", name="Dénicheur")).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-06-niveau.png"))
+        sacre.get_by_role("button", name="Continuer").click()
+        expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 535 XP"))).to_be_visible()
         page.locator(".onglets").get_by_text("Mes leads").click()
         expect(page.get_by_text("150,00 € · Due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)

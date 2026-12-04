@@ -49,6 +49,10 @@ const migration = readFileSync(new URL('../supabase/migrations/0001_base.sql', i
 await db.exec(migration);
 // Le rattrapage doit pouvoir être rejoué sans effet sur une base déjà complète.
 await db.exec(readFileSync(new URL('../supabase/migrations/0002_suppression_carnet.sql', import.meta.url), 'utf8'));
+// Le journal d'activité : posé deux fois, pour vérifier qu'il se rejoue sans erreur.
+const progression = readFileSync(new URL('../supabase/migrations/0003_progression.sql', import.meta.url), 'utf8');
+await db.exec(progression);
+await db.exec(progression);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -229,6 +233,34 @@ ok(apres.plateforme.nom === 'Ma Société' && apres.charte.maj_le !== avant, 'le
 
 const vide = await en(a1, 'ap_carnet_vider');
 ok(vide === 1 && (await en(a1, 'ap_carnet')).length === 0, "l'apporteur peut vider tout son carnet");
+
+// --- 11. Progression : le journal d'activité tenu par la base ------------------------------
+const somme = (p, k) => p.jours.reduce((t, j) => t + j[k], 0);
+const p0 = await en(a1, 'ap_progression');
+const totalA2 = async () => (await db.query('select coalesce(sum(appels + ajouts + leads), 0)::int as n from app.activite where apporteur = $1', [a2])).rows[0].n;
+const a2Avant = await totalA2();
+ok(/^\d{4}-\d{2}-\d{2}$/.test(p0.aujourdhui) && Array.isArray(p0.jours), 'la progression donne le jour de Paris et la liste des jours');
+ok(somme(p0, 'ajouts') >= 1 && somme(p0, 'leads') >= 1, "les actions passées sont déjà au journal, même une fois le carnet vidé");
+const fj = await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Journal SARL' }));
+const p1 = await en(a1, 'ap_progression');
+ok(somme(p1, 'ajouts') === somme(p0, 'ajouts') + 1 && somme(p1, 'appels') === somme(p0, 'appels'), 'une fiche créée compte pour un ajout, pas pour un appel');
+await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ id: fj.id, societe: 'Journal SARL', tentatives: 1, dernier_appel: new Date().toISOString() }));
+const p2 = await en(a1, 'ap_progression');
+ok(somme(p2, 'appels') === somme(p1, 'appels') + 1, 'un appel noté compte pour un appel');
+await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ id: fj.id, societe: 'Journal SARL renommée', tentatives: 1 }));
+ok(somme(await en(a1, 'ap_progression'), 'appels') === somme(p2, 'appels'), 'corriger une fiche sans nouvel appel ne compte rien');
+await en(a1, 'ap_carnet_enregistrer', JSON.stringify({ id: fj.id, societe: 'Journal SARL', tentatives: 400 }));
+const p3 = await en(a1, 'ap_progression');
+ok(somme(p3, 'appels') === somme(p2, 'appels') + 1, 'gonfler le nombre de tentatives ne rapporte qu\'un seul appel');
+ok(p3.jours.length >= 1 && p3.jours[p3.jours.length - 1].jour === p3.aujourdhui, "l'activité du jour est rangée au jour de Paris");
+const avantLead = somme(p3, 'leads');
+await en(a1, 'ap_deposer', lead({ mission_id: m3.id, societe: 'Lead Journal', siren: '552100554', telephone: '0611223344' }));
+ok(somme(await en(a1, 'ap_progression'), 'leads') === avantLead + 1, 'un lead transmis compte pour un lead');
+ok((await totalA2()) === a2Avant, "le journal d'un apporteur ne se mélange pas à celui d'un autre");
+await attendErreur(en(admin, 'ap_progression'), /Accès refusé/, "la progression est réservée à l'apporteur");
+await attendErreur(rpc('anon', null, 'ap_progression'), /permission denied/, 'anon ne lit pas la progression');
+await attendErreur(sous('authenticated', a1, () => db.query('select * from app.activite')), /permission denied/, "le journal ne se lit pas en direct");
+await attendErreur(sous('authenticated', a1, () => db.query(`select app.noter_activite('${a1}', 500, 0, 0)`)), /permission denied/, "personne ne s'ajoute des appels à la main");
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);
 process.exit(echecs.length ? 1 : 0);

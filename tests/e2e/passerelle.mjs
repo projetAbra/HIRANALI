@@ -35,6 +35,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated, service_role;
 `);
 await db.exec(readFileSync(new URL('../../supabase/migrations/0001_base.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0003_progression.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.

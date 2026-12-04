@@ -22,6 +22,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | --- | --- |
 | `index.html` | L'interface, autonome, sans dépendance externe. Réglages en tête de fichier (`window.PLATEFORME`). |
 | `supabase/migrations/0001_base.sql` | Tables, règles d'accès, fonctions. |
+| `supabase/migrations/0003_progression.sql` | Journal d'activité de l'apporteur (appels, ajouts, leads par jour) et fonction `ap_progression`. Se rejoue sans risque. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
@@ -64,7 +65,7 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 
 - Slogan : « Juste des adultes qui parlent d'affaires. » Logo avec signature : `marque/hiranali-logo-slogan-clair.svg` et `-sombre.svg`.
 - `marque/` : signe, logo clair et sombre (SVG), icônes d'application, aperçu de lien.
-- Couleurs : encre #0E0F12, ivoire #F5F2EA, or #E3B341 (seul accent), or profond #B8860B pour les textes et les graphiques.
+- Couleurs : nuit #06070B, surfaces #0E1016 et #151821, texte #F3F5F9, or #E3B341. Thème sombre par défaut ; le clair (fond #F2F4F8, cartes blanches) se choisit dans Mon compte. Or des graphiques : #BE8F24 en sombre, #B8860B en clair, vérifiés avec l'outil de contrôle des palettes. Tous les couples texte et fond passent 4,5:1.
 - `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
 - `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
 
@@ -80,3 +81,12 @@ C'est le service d'authentification de Supabase qui envoie et vérifie les codes
 
 Sans l'étape 1, Supabase n'envoie qu'aux membres de l'organisation : l'écran indique alors que l'envoi n'est pas activé et renvoie vers le mot de passe.
 Aucun mail ne part vers une adresse qui n'a pas de compte.
+
+## Progression de l'apporteur
+
+- La base tient un journal par apporteur et par jour (heure de Paris) : appels notés, entreprises ajoutées, leads transmis. Ce sont des déclencheurs sur `app.carnet` et `app.depots` qui l'écrivent, jamais le navigateur. La série et les points sont donc les mêmes sur téléphone et sur ordinateur, et gonfler un compteur à la main ne rapporte rien.
+- L'interface en tire les points, le niveau (8 paliers), la série en jours ouvrés, les défis du jour et 12 succès. Barème : appel 10, ajout 5, lead transmis 20, lead recevable 100, rendez-vous tenu 100, signature 300. Plafond de 60 appels et 20 ajouts comptés par jour.
+- C'est un repère personnel : seul l'apporteur le voit (aucune fonction admin ou client ne lit le journal), l'objectif d'appels est fixé par lui, et les points ne touchent pas aux commissions.
+- Après une issue d'appel, la fiche suivante de la même mission s'ouvre toute seule.
+- Tant que `0003_progression.sql` n'est pas posée, l'interface fonctionne et affiche le niveau 1.
+- Mouvement : uniquement `transform` et `opacity`, plus le tracé de l'anneau. Tout s'arrête si le système demande moins d'animations.

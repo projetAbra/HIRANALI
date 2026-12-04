@@ -1,3 +1,4 @@
+import os
 import re
 import json
 """Parcours complet de l'interface en mode démonstration, sur mobile et sur ordinateur.
@@ -24,7 +25,7 @@ def surveiller(page):
 
 
 def capture(page, nom):
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(1500 if "accueil" in nom or "progression" in nom or "leads" in nom else 350)
     page.screenshot(path=str(CAPTURES / f"{nom}.png"), full_page=True)
 
 
@@ -101,12 +102,12 @@ def parcours_apporteur(page, suffixe):
     page.get_by_role("link", name="Mon compte").click()
     expect(page.get_by_role("heading", name="Mon compte")).to_be_visible()
     capture(page, f"13-compte-{suffixe}")
-    page.get_by_role("tab", name="Sombre").click()
+    page.get_by_role("tab", name="Clair").click()
     page.locator(".onglets").get_by_text("Accueil").click()
     expect(page.get_by_role("heading", name="À rappeler aujourd'hui")).to_be_visible()
-    capture(page, f"14-accueil-sombre-{suffixe}")
+    capture(page, f"14-accueil-clair-{suffixe}")
     page.get_by_role("link", name="Mon compte").click()
-    page.get_by_role("tab", name="Automatique").click()
+    page.get_by_role("tab", name="Sombre").click()
 
 
 def parcours_admin(page, suffixe):
@@ -223,6 +224,16 @@ def parcours_recherche(page, suffixe):
     page.get_by_role("button", name="Ajouter").click()
     expect(page.get_by_text("Ajoutée au carnet.")).to_be_visible()
     expect(page.get_by_role("link", name="Dans le carnet")).to_be_visible()
+    page.get_by_role("link", name="Voir ma liste à appeler").click()
+    expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
+    expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()
+    expect(page.get_by_text("Fleurs de Saison")).to_have_count(0)
+    expect(page.get_by_text("Auto-École Horizon")).to_be_visible()
+    page.goto(URL + "#/demarrer")
+    expect(page.get_by_role("heading", name="Prise en main", level=1)).to_be_visible()
+    page.get_by_text("4. Les questions clés").click()
+    expect(page.get_by_text("A-t-il déjà un conseiller Orange attitré ?")).to_be_visible()
+    capture(page, f"43-prise-en-main-{suffixe}")
 
     page.goto(URL + "#/fiche/nouvelle")
     page.get_by_label("SIREN ou SIRET").fill("123456789")
@@ -241,6 +252,76 @@ def parcours_recherche(page, suffixe):
     expect(page.get_by_role("heading", name="JEUNE POUSSE TEST", level=1)).to_be_visible()
 
 
+def parcours_jeu(page, suffixe):
+    choisir_role(page, "Apporteur d'affaires")
+    heros = page.get_by_role("link", name=re.compile("Ma progression : niveau 5, Apporteur confirmé. 3 975 XP"))
+    expect(heros).to_be_visible()
+    expect(page.get_by_role("heading", name="Défis du jour")).to_be_visible()
+    expect(page.locator(".defi").first).to_contain_text("4/10")
+    expect(page.locator(".jeu-puce")).to_contain_text("Niv. 5")
+    heros.click()
+    expect(page.get_by_role("heading", name="Progression", level=1)).to_be_visible()
+    expect(page.get_by_role("heading", name="Ce qui rapporte des points")).to_be_visible()
+    expect(page.locator(".niveaux li.ici")).to_contain_text("Apporteur confirmé")
+    expect(page.locator(".medailles-grille .medaille")).to_have_count(12)
+    capture(page, f"50-progression-{suffixe}")
+    page.get_by_role("button", name="5 appels", exact=True).click()
+    expect(page.locator(".anneau")).to_contain_text("sur 5 appels")
+    page.get_by_role("button", name="10 appels", exact=True).click()
+    expect(page.locator(".anneau")).to_contain_text("sur 10 appels")
+
+    # Une fiche de plus dans la mission, puis trois appels sans réponse : la fiche suivante s'ouvre seule, et le palier tombe.
+    page.goto(URL + "#/missions")
+    page.get_by_role("link", name="Jeunes entreprises : télécoms Orange Business").first.click()
+    page.get_by_role("link", name="Prospecter pour cette mission").click()
+    page.get_by_label("Entreprise", exact=True).fill("Chaîne Test")
+    page.get_by_label("Contact", exact=True).fill("Inès Morel")
+    page.get_by_label("Téléphone", exact=True).fill("06 39 98 44 55")
+    page.get_by_role("button", name="Enregistrer").click()
+    expect(page.get_by_role("heading", name="Chaîne Test", level=1)).to_be_visible()
+    expect(page.locator(".xp-vol")).to_contain_text("+5 XP")
+    page.locator(".onglets").get_by_text("Carnet").click()
+    page.get_by_role("link", name="Cabinet Lefèvre").click()
+    page.get_by_role("link", name="Guide d'appel").click()
+    for ici, suivante in (("Cabinet Lefèvre", "Chaîne Test"), ("Chaîne Test", "Cabinet Lefèvre"), ("Cabinet Lefèvre", "Chaîne Test")):
+        expect(page.get_by_role("heading", name=ici, level=1)).to_be_visible()
+        expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
+        page.get_by_role("button", name="Noter l'issue de l'appel").click()
+        page.get_by_role("button", name=re.compile("Pas de réponse")).click()
+        expect(page.get_by_text("Essai noté. Fiche suivante : " + suivante + ".").last).to_be_visible()
+        expect(page.get_by_role("heading", name=suivante, level=1)).to_be_visible()
+    expect(page.locator(".jeu-puce")).to_contain_text("Niv. 6")
+    page.locator(".onglets").get_by_text("Accueil").click()
+    sacre = page.locator("dialog.sacre")
+    expect(sacre.get_by_text("Niveau 6 atteint")).to_be_visible()
+    expect(sacre.get_by_role("heading", name="Faiseur d'affaires")).to_be_visible()
+    page.wait_for_timeout(1300)
+    page.screenshot(path=str(CAPTURES / f"51-niveau-{suffixe}.png"))
+    sacre.get_by_role("button", name="Continuer").click()
+    expect(sacre).to_have_count(0)
+    expect(page.locator(".defi").first).to_contain_text("7/10")
+
+    # Un lead neuf : les points et les confettis, pas pour un doublon
+    page.goto(URL + "#/transmettre")
+    expect(page.get_by_role("heading", name="Transmettre un lead", level=1)).to_be_visible()
+    page.get_by_label("Entreprise", exact=True).fill("Atelier Neuf")
+    page.get_by_label("Contact", exact=True).fill("Léa Roy")
+    page.get_by_label("Téléphone", exact=True).fill("06 39 98 55 44")
+    rdv = (datetime.now() + timedelta(days=4)).replace(hour=11, minute=0, second=0, microsecond=0)
+    page.locator('input[type="datetime-local"]').fill(rdv.strftime("%Y-%m-%dT%H:%M"))
+    page.get_by_label("Le besoin").fill("Une ligne fixe et la fibre pour l'ouverture de l'atelier.")
+    page.locator('label.case input[type="checkbox"]').check()
+    page.get_by_role("button", name="Transmettre le lead").click()
+    expect(page.get_by_role("heading", name="Lead transmis")).to_be_visible()
+    expect(page.locator(".xp-gain")).to_have_text("+20 XP")
+    page.wait_for_timeout(650)
+    page.screenshot(path=str(CAPTURES / f"52-lead-transmis-{suffixe}.png"))
+    page.get_by_role("button", name="Voir mes leads").click()
+    expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
+    page.locator(".onglets").get_by_text("Accueil").click()
+    expect(page.locator(".defi").nth(2)).to_contain_text("Fait")
+
+
 with sync_playwright() as p:
     navigateur = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     formats = {
@@ -248,10 +329,14 @@ with sync_playwright() as p:
         "bureau": dict(viewport={"width": 1366, "height": 860}),
     }
     for suffixe, options in formats.items():
+        if os.environ.get("FORMAT") and os.environ["FORMAT"] != suffixe:
+            continue
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_apporteur, parcours_recherche, parcours_admin, parcours_client):
+        for parcours in (parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu):
+            if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
+                continue
             page = contexte.new_page()
             surveiller(page)
             try:

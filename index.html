@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="auto">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#06070B">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Hiranali. Juste des adultes qui parlent d'affaires. L'espace des apporteurs d'affaires indépendants : trouver des entreprises, guider l'appel, transmettre des leads horodatés.">
 <meta property="og:type" content="website">
@@ -21,7 +20,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hiranali">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Hiranali</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 role=%22img%22 aria-label=%22Hiranali%22%3E%3Cdefs%3E%3ClinearGradient id=%22or%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23F8E3A1%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23E3B341%22/%3E%3Cstop offset=%221%22 stop-color=%22%23B8860B%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cdefs%3E%3ClinearGradient id=%22fd%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%231B1C21%22/%3E%3Cstop offset=%221%22 stop-color=%22%230A0B0D%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22url%28%23fd%29%22/%3E%3Cg transform=%22translate%286.4 6.4%29 scale%28.8%29%22%3E%3Crect x=%2213%22 y=%2210%22 width=%229%22 height=%2244%22 rx=%224.5%22 fill=%22%23F3F0E8%22/%3E%3Crect x=%2242%22 y=%2227%22 width=%229%22 height=%2227%22 rx=%224.5%22 fill=%22%23F3F0E8%22/%3E%3Cpath d=%22M17.5 41 46.5 31.5%22 fill=%22none%22 stroke=%22%23F3F0E8%22 stroke-width=%228.6%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2246.5%22 cy=%2214.5%22 r=%225.6%22 fill=%22url%28%23or%29%22/%3E%3C/g%3E%3C/svg%3E">
 <script id="config">
@@ -794,6 +793,385 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 .saisie-code::placeholder { opacity: .28; }
 .acces-pied .btn + .btn { margin-left: 4px; }
 
+/* ===================================================================
+   Hiranali, troisième peau : nuit bleutée, or, lumière.
+   Sombre par défaut. Le clair reste au choix dans Mon compte, en blanc froid : plus aucun beige.
+   =================================================================== */
+:root {
+  --fond: #F2F4F8; --surface: #FFFFFF; --surface-2: #EBEEF4; --surface-3: #DFE3EC;
+  --encre: #0A0C12; --attenue: #434957; --discret: #646C7C; --filet: #E1E5ED; --filet-fort: #C9CFDB;
+  --orange: #E3B341; --orange-texte: #7A5800; --orange-teinte: #FBF0CF;
+  --vert: #0A7A52; --vert-teinte: #DBF5E8; --rouge: #B83226; --rouge-teinte: #FBE7E4;
+  --bleu: #2D57C8; --bleu-teinte: #E4EBFC; --jaune: #A14D0B; --jaune-teinte: #FCE9D8; --gris-teinte: #E9ECF2;
+  --flamme: #D9480F; --graphe: #B8860B; --voile: rgba(8, 10, 16, .55); --vitrine: #06070B;
+  --ombre: 0 1px 2px rgba(10, 12, 18, .05), 0 14px 34px -20px rgba(10, 12, 18, .28);
+  --ombre-haute: 0 2px 6px rgba(10, 12, 18, .06), 0 28px 64px -20px rgba(10, 12, 18, .35);
+  --halo-or: rgba(227, 179, 65, .13); --halo-indigo: rgba(88, 101, 242, .09);
+  --carte-fond: var(--surface); --verre: color-mix(in srgb, #FFFFFF 78%, transparent);
+  --or-1: #F6D87A; --or-2: #E3B341; --or-3: #B8860B; --sur-or: #14110A;
+  --rayon: 22px; --rayon-moyen: 14px; --rayon-petit: 12px;
+  --barre: 58px; --onglets: 76px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --fond: #06070B; --surface: #0E1016; --surface-2: #151821; --surface-3: #1E222E;
+  --encre: #F3F5F9; --attenue: #B6BBC8; --discret: #8A90A0; --filet: #1C202B; --filet-fort: #2D3242;
+  --orange: #E3B341; --orange-texte: #F2CE6E; --orange-teinte: #2A220D;
+  --vert: #3DDC97; --vert-teinte: #0D2A1F; --rouge: #FF8A7F; --rouge-teinte: #3A1917;
+  --bleu: #94ACFF; --bleu-teinte: #171F3D; --jaune: #FFA95C; --jaune-teinte: #33200E; --gris-teinte: #1A1D27;
+  --flamme: #FF7A45; --graphe: #BE8F24; --voile: rgba(0, 0, 0, .68);
+  --ombre: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 0 rgba(0, 0, 0, .4);
+  --ombre-haute: 0 2px 6px rgba(0, 0, 0, .5), 0 30px 70px -20px rgba(0, 0, 0, .9);
+  --halo-or: rgba(227, 179, 65, .15); --halo-indigo: rgba(99, 102, 241, .17);
+  --carte-fond: linear-gradient(180deg, #131620, #0E1016 62%); --verre: color-mix(in srgb, #151821 76%, transparent);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --fond: #06070B; --surface: #0E1016; --surface-2: #151821; --surface-3: #1E222E;
+    --encre: #F3F5F9; --attenue: #B6BBC8; --discret: #8A90A0; --filet: #1C202B; --filet-fort: #2D3242;
+    --orange: #E3B341; --orange-texte: #F2CE6E; --orange-teinte: #2A220D;
+    --vert: #3DDC97; --vert-teinte: #0D2A1F; --rouge: #FF8A7F; --rouge-teinte: #3A1917;
+    --bleu: #94ACFF; --bleu-teinte: #171F3D; --jaune: #FFA95C; --jaune-teinte: #33200E; --gris-teinte: #1A1D27;
+    --flamme: #FF7A45; --graphe: #BE8F24; --voile: rgba(0, 0, 0, .68);
+    --ombre: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 0 rgba(0, 0, 0, .4);
+    --ombre-haute: 0 2px 6px rgba(0, 0, 0, .5), 0 30px 70px -20px rgba(0, 0, 0, .9);
+    --halo-or: rgba(227, 179, 65, .15); --halo-indigo: rgba(99, 102, 241, .17);
+    --carte-fond: linear-gradient(180deg, #131620, #0E1016 62%); --verre: color-mix(in srgb, #151821 76%, transparent);
+    color-scheme: dark;
+  }
+}
+
+/* Le fond : une lueur d'or en haut à droite, une lueur indigo à gauche. Fixes, elles ne coûtent rien au défilement. */
+html { background: var(--fond); }
+body { background: transparent; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(58% 44% at 96% -8%, var(--halo-or), transparent 72%),
+    radial-gradient(62% 48% at -10% 2%, var(--halo-indigo), transparent 70%);
+}
+
+/* ---------- Typographie ---------- */
+h1 { font-size: 30px; font-weight: 720; letter-spacing: -0.04em; line-height: 1.06; }
+h2 { font-weight: 670; letter-spacing: -0.025em; }
+.carte-titre h2 { font-size: 17px; }
+.surtitre { margin: 0; font-size: 11.5px; font-weight: 680; letter-spacing: .09em; text-transform: uppercase; color: var(--discret); }
+.entete-page .sous { color: var(--attenue); }
+a { text-decoration-thickness: 1px; }
+
+/* ---------- Coquille ---------- */
+.barre { gap: 10px; background: color-mix(in srgb, var(--fond) 70%, transparent); -webkit-backdrop-filter: saturate(1.7) blur(22px); backdrop-filter: saturate(1.7) blur(22px); border-bottom-color: color-mix(in srgb, var(--filet) 70%, transparent); }
+.barre-titre { color: var(--discret); font-weight: 600; }
+.pastille { background: var(--surface-2); border-color: var(--filet-fort); transition: background-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard); }
+.pastille:active { transform: scale(.92); }
+.pastille svg { width: 18px; height: 18px; }
+.bandeau-demo { padding: 5px 14px; font-size: 12.5px; background: color-mix(in srgb, var(--orange) 12%, var(--fond)); border-bottom-color: color-mix(in srgb, var(--orange) 22%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.page { padding-top: 22px; padding-bottom: calc(var(--onglets) + 44px + env(safe-area-inset-bottom)); }
+
+.jeu-puce { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 10px; flex: none; border-radius: 999px; border: 1px solid var(--filet-fort); background: var(--surface-2); color: var(--encre); text-decoration: none; font-weight: 690; font-size: 13.5px; font-variant-numeric: tabular-nums; transition: transform var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard); }
+.jeu-puce:hover { background: var(--surface-3); }
+.jeu-puce:active { transform: scale(.94); }
+.jeu-puce svg { width: 16px; height: 16px; color: var(--flamme); fill: color-mix(in srgb, var(--flamme) 28%, transparent); }
+.jeu-puce.eteinte svg { color: var(--discret); fill: none; }
+.jeu-puce .sep { width: 1px; height: 14px; background: var(--filet-fort); }
+.jeu-puce .niv { color: var(--orange-texte); }
+
+@media (max-width: 719px) {
+  .barre-titre { visibility: hidden; }
+}
+@media (max-width: 959px) {
+  .onglets {
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 66px; padding: 6px;
+    border: 1px solid var(--filet-fort); border-radius: 24px; background: var(--verre);
+    -webkit-backdrop-filter: saturate(1.8) blur(24px); backdrop-filter: saturate(1.8) blur(24px);
+    box-shadow: 0 22px 44px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+  }
+  .onglet { border-radius: 18px; gap: 2px; font-size: 11px; font-weight: 620; z-index: 1; -webkit-tap-highlight-color: transparent; }
+  .onglet svg { width: 23px; height: 23px; transition: transform var(--dur-micro) var(--ease-standard); }
+  .onglet:active svg { transform: scale(.86); }
+  .onglet[aria-current="page"] { color: var(--encre); }
+  .onglet[aria-current="page"] svg { color: var(--orange-texte); }
+  .onglet[aria-current="page"]::before { display: none; }
+  .nav-indic { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--orange) 26%, var(--filet-fort)); background: color-mix(in srgb, var(--orange) 11%, var(--surface-3)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+}
+@media (min-width: 960px) {
+  .onglets { background: transparent; border-right-color: var(--filet); }
+  .onglet { border-radius: 12px; font-weight: 600; }
+  .onglet:hover { background: color-mix(in srgb, var(--encre) 5%, transparent); }
+  .onglet[aria-current="page"] { background: none; box-shadow: none; color: var(--encre); }
+  .onglet[aria-current="page"] svg { color: var(--orange-texte); }
+  .nav-indic { border-radius: 12px; border: 1px solid var(--filet-fort); background: var(--surface-2); }
+}
+@media (min-width: 1200px) {
+  .avec-onglets .page { max-width: calc(1060px + 232px + 64px); }
+}
+
+/* ---------- Surfaces ---------- */
+.carte { position: relative; background: var(--carte-fond); border: 1px solid var(--filet); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.carte-titre { padding: 18px 20px 0; }
+.carte-titre .petit { font-weight: 620; color: var(--attenue); text-decoration: none; }
+.carte-titre .petit:hover { color: var(--encre); }
+.carte > .liste:last-child > li:last-child > .ligne { border-radius: 0 0 var(--rayon) var(--rayon); }
+a.ligne:hover, button.ligne:hover { background: color-mix(in srgb, var(--encre) 4%, transparent); }
+.ligne { border-top-color: var(--filet); }
+a.carte.ligne { border: 1px solid var(--filet); border-radius: var(--rayon); }
+.tuile-mono { width: 40px; height: 40px; flex: none; border-radius: 13px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--filet-fort); color: var(--attenue); font-weight: 720; font-size: 13px; letter-spacing: .01em; }
+.tuile-mono svg { width: 19px; height: 19px; }
+.tuile-mono.or { background: var(--orange-teinte); border-color: color-mix(in srgb, var(--orange) 35%, transparent); color: var(--orange-texte); }
+.chiffre .lib { color: var(--discret); font-weight: 600; }
+.chiffre .val { font-weight: 720; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.badge { height: 23px; padding: 0 9px; font-weight: 650; }
+.note { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+dialog.fenetre { background: var(--carte-fond); border-color: var(--filet-fort); border-radius: 26px; }
+dialog.fenetre::backdrop { background: var(--voile); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.toast { border-radius: 16px; border: 1px solid color-mix(in srgb, var(--fond) 20%, transparent); }
+.choix-role button { background: var(--carte-fond); border-radius: 18px; }
+.choix-role .ico { background: var(--orange-teinte); color: var(--orange-texte); }
+.choix-role strong { color: var(--encre); }
+.vide svg { color: var(--discret); }
+
+/* ---------- Boutons, champs ---------- */
+.btn { min-height: 46px; border-radius: 14px; background: var(--surface-2); border-color: var(--filet-fort); font-weight: 630; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard), opacity var(--dur-micro) var(--ease-standard), filter var(--dur-micro) var(--ease-standard); }
+.btn:hover { background: var(--surface-3); }
+.btn-petit { min-height: 36px; border-radius: 11px; }
+.btn-plat { background: none; border-color: transparent; }
+.btn-plat:hover { background: color-mix(in srgb, var(--encre) 6%, transparent); }
+.btn-primaire, .btn-primaire:hover, .btn-accent, .btn-accent:hover {
+  background: linear-gradient(180deg, var(--or-1), var(--or-2) 58%, #D5A22C); border-color: #C6952A; color: var(--sur-or);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 12px 26px -14px rgba(227, 179, 65, .85);
+}
+.btn-primaire:hover, .btn-accent:hover { opacity: 1; filter: brightness(1.06); }
+.btn-primaire.en-cours::after, .btn-accent.en-cours::after { border-color: rgba(20, 17, 10, .22); border-top-color: var(--sur-or); }
+.btn-primaire[disabled], .btn-accent[disabled] { filter: saturate(.6); }
+.btn-danger { color: var(--rouge); }
+.saisie { background: var(--surface-2); border-color: var(--filet-fort); border-radius: 13px; }
+.saisie:focus { background: var(--surface); border-color: var(--orange-texte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 26%, transparent); }
+.case { background: var(--surface-2); border-radius: 16px; }
+.puce { background: var(--surface-2); border-color: var(--filet-fort); }
+.puce[aria-pressed="true"] { background: var(--orange-teinte); border-color: color-mix(in srgb, var(--orange) 50%, transparent); color: var(--orange-texte); }
+.segments { background: var(--surface-2); border: 1px solid var(--filet); }
+.segment[aria-selected="true"] { background: var(--surface-3); color: var(--encre); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+:root[data-theme="light"] .segment[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(10, 12, 18, .12); }
+.pied-collant { border-radius: 20px; background: var(--verre); border-color: var(--filet-fort); -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px); }
+.sq { position: relative; overflow: hidden; background: var(--surface-2); animation: none; }
+
+/* ---------- Jauges ---------- */
+.jauge { height: 8px; border-radius: 8px; overflow: hidden; background: var(--jauge-piste, var(--surface-3)); }
+.jauge > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--or-3), var(--or-2) 45%, var(--or-1)); }
+.jauge.verte > span { background: linear-gradient(90deg, color-mix(in srgb, var(--vert) 60%, #000), var(--vert)); }
+
+/* ---------- Accueil : une grille, pas une pile ---------- */
+.accueil { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "salut" "heros" "racc" "defis" "rappels" "gains" "succes" "missions" "guide"; }
+.accueil > .carte, .accueil > .carte + .carte, .accueil > .heros { margin-top: 0; }
+.z-salut { grid-area: salut; padding: 2px 2px 0; }
+.z-salut h1 { margin-top: 6px; }
+.z-salut .sous { margin: 8px 0 0; color: var(--attenue); font-size: 16px; }
+.z-heros { grid-area: heros; } .z-racc { grid-area: racc; } .z-defis { grid-area: defis; } .z-rappels { grid-area: rappels; }
+.z-gains { grid-area: gains; } .z-succes { grid-area: succes; } .z-missions { grid-area: missions; } .z-guide { grid-area: guide; }
+@media (min-width: 1100px) {
+  .accueil { gap: 18px; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); grid-template-areas: "salut salut" "heros defis" "racc racc" "rappels gains" "missions succes" "missions guide"; }
+  .z-salut h1 { font-size: 36px; }
+}
+
+/* Le héros : toujours sombre, même en thème clair. C'est la signature de la page. */
+.heros {
+  --encre: #F3F5F9; --attenue: #B6BBC8; --discret: #9298A8; --orange-texte: #F2CE6E; --vert: #3DDC97; --flamme: #FF7A45; --jauge-piste: rgba(255, 255, 255, .11);
+  position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 18px; align-content: space-between;
+  padding: 20px; border-radius: 28px; color: var(--encre); text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background:
+    radial-gradient(95% 130% at 104% -12%, rgba(227, 179, 65, .34), transparent 56%),
+    radial-gradient(85% 110% at -8% 112%, rgba(99, 102, 241, .26), transparent 60%),
+    linear-gradient(160deg, #161927, #0A0C12 72%);
+  box-shadow: 0 34px 60px -34px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+.heros::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .13) 1px, transparent 1.5px); background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(120% 95% at 100% 0%, #000, transparent 64%); mask-image: radial-gradient(120% 95% at 100% 0%, #000, transparent 64%);
+}
+.heros-haut { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.anneau { position: relative; width: 112px; height: 112px; flex: none; }
+.anneau svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.anneau-piste { fill: none; stroke: rgba(255, 255, 255, .10); stroke-width: 10; }
+.anneau-arc { fill: none; stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(227, 179, 65, .6)); }
+.anneau-centre { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
+.anneau-val { font-size: 34px; font-weight: 740; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.anneau-sous { margin-top: 4px; font-size: 11.5px; font-weight: 620; color: var(--discret); }
+.anneau.plein .anneau-val { color: var(--orange-texte); }
+.heros .surtitre { color: var(--orange-texte); }
+.heros-nom { margin-top: 5px; font-size: 23px; font-weight: 720; letter-spacing: -0.035em; line-height: 1.08; }
+.heros-xp { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--attenue); font-variant-numeric: tabular-nums; }
+.heros-xp strong { font-size: 15px; font-weight: 700; color: var(--encre); }
+.heros .jauge { margin-top: 7px; }
+.heros .jauge > span { box-shadow: 0 0 12px rgba(227, 179, 65, .6); }
+.heros-reste { margin-top: 8px; font-size: 12.5px; color: var(--discret); }
+.heros-bas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -20px -20px; border-top: 1px solid rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .025); }
+.heros-stat { padding: 13px 14px 15px; min-width: 0; }
+.heros-stat + .heros-stat { border-left: 1px solid rgba(255, 255, 255, .09); }
+.heros-stat .lib { font-size: 11.5px; font-weight: 620; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heros-stat .v { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 18px; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.heros-stat .v svg { width: 17px; height: 17px; flex: none; }
+.heros-stat .v.flamme svg { color: var(--flamme); fill: color-mix(in srgb, var(--flamme) 30%, transparent); }
+.heros-stat .v.or { color: var(--orange-texte); }
+.heros.grand { padding: 24px; }
+.heros.grand .heros-bas { margin: 0 -24px -24px; }
+@media (min-width: 720px) {
+  .heros { padding: 24px; } .heros-bas { margin: 0 -24px -24px; }
+  .anneau { width: 132px; height: 132px; } .anneau-val { font-size: 40px; }
+  .heros-nom { font-size: 28px; } .heros-haut { gap: 24px; }
+}
+
+/* Raccourcis : quatre gestes, un seul en or */
+.raccourcis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.raccourci { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0; text-decoration: none; text-align: center; color: var(--encre); font-size: 12.5px; font-weight: 630; letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
+.raccourci .tuile { width: 60px; height: 60px; border-radius: 21px; display: grid; place-items: center; background: var(--carte-fond); border: 1px solid var(--filet-fort); box-shadow: var(--ombre); transition: transform var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard); }
+.raccourci .tuile svg { width: 24px; height: 24px; }
+.raccourci:active .tuile { transform: scale(.9); }
+.raccourci-or .tuile { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--or-1), var(--or-2) 60%, #CF9B25); border-color: transparent; color: var(--sur-or); box-shadow: 0 14px 28px -12px rgba(227, 179, 65, .8), inset 0 1px 0 rgba(255, 255, 255, .55); }
+.raccourci small { display: none; }
+@media (min-width: 720px) {
+  .raccourcis { gap: 12px; }
+  .raccourci { flex-direction: row; justify-content: flex-start; gap: 13px; padding: 12px 14px; text-align: left; font-size: 15px; border: 1px solid var(--filet); border-radius: 20px; background: var(--carte-fond); box-shadow: var(--ombre); transition: transform var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard); }
+  .raccourci .tuile { width: 46px; height: 46px; border-radius: 15px; box-shadow: none; flex: none; }
+  .raccourci small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; color: var(--discret); letter-spacing: 0; }
+}
+
+/* Défis du jour */
+.defis-liste { margin-top: 8px; }
+.defi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 13px 20px; }
+.defi + .defi { border-top: 1px solid var(--filet); }
+.defi .tuile { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--filet-fort); color: var(--attenue); }
+.defi .tuile svg { width: 19px; height: 19px; }
+.defi-nom { font-weight: 630; font-size: 15px; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.defi .jauge { margin-top: 8px; height: 6px; }
+.defi-compte { min-width: 44px; text-align: right; font-weight: 680; font-size: 14px; color: var(--attenue); font-variant-numeric: tabular-nums; }
+.defi.fait .tuile { background: linear-gradient(160deg, var(--or-1), var(--or-2)); border-color: transparent; color: var(--sur-or); box-shadow: 0 8px 18px -10px rgba(227, 179, 65, .8); }
+.defi.fait .defi-compte { color: var(--vert); }
+.defis-pied { padding: 12px 20px 16px; border-top: 1px solid var(--filet); font-size: 13.5px; color: var(--discret); display: flex; justify-content: space-between; gap: 10px; }
+.defis-pied strong { color: var(--orange-texte); font-variant-numeric: tabular-nums; }
+
+/* Gains */
+.gains-tete { padding: 16px 20px 18px; }
+.gains-tete .val { font-size: 38px; line-height: 1.05; margin-top: 6px; }
+.gains-tete .val.accent { color: var(--orange-texte); }
+.gains-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--filet); }
+.gains-trio > * { padding: 13px 14px 15px; min-width: 0; text-decoration: none; color: inherit; }
+.gains-trio > * + * { border-left: 1px solid var(--filet); }
+.gains-trio .lib { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gains-trio .val { font-size: 19px; margin-top: 3px; }
+.gains-trio > a:last-child { border-radius: 0 0 var(--rayon) 0; }
+.gains-trio > a:hover { background: color-mix(in srgb, var(--encre) 4%, transparent); }
+
+/* Succès : des médailles, pas des cases à cocher */
+.medailles { display: flex; gap: 4px; overflow-x: auto; padding: 16px 12px 18px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.medailles::-webkit-scrollbar { display: none; }
+.medaille { flex: none; width: 86px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.medaille-rond { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; color: var(--discret); background: conic-gradient(var(--graphe) calc(var(--p, 0) * 1turn), var(--surface-3) 0); }
+.medaille-rond::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--surface); }
+.medaille-rond svg { position: relative; width: 25px; height: 25px; }
+.medaille-nom { font-size: 12px; font-weight: 630; line-height: 1.22; color: var(--attenue); }
+.medaille-etat { margin-top: -5px; font-size: 11px; color: var(--discret); font-variant-numeric: tabular-nums; }
+.medaille.acquise .medaille-rond { color: var(--sur-or); background: radial-gradient(circle at 32% 26%, #FFF3C4, var(--or-2) 56%, #A9770A); box-shadow: 0 10px 22px -10px rgba(227, 179, 65, .85), inset 0 -3px 6px rgba(120, 80, 0, .38), inset 0 2px 3px rgba(255, 255, 255, .65); }
+.medaille.acquise .medaille-rond::before { display: none; }
+.medaille.acquise .medaille-nom { color: var(--encre); }
+.medaille.acquise .medaille-etat { color: var(--vert); font-weight: 650; }
+.medailles-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 20px 6px; padding: 18px 12px 22px; }
+.medailles-grille .medaille { width: auto; }
+
+/* Niveaux, barème */
+.niveaux { list-style: none; margin: 8px 0 0; padding: 0; }
+.niveaux li { display: flex; align-items: center; gap: 13px; padding: 11px 20px; border-top: 1px solid var(--filet); color: var(--discret); }
+.niveaux li:first-child { border-top: 0; }
+.niveaux .rang { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 720; font-size: 14px; background: var(--surface-2); border: 1px solid var(--filet-fort); font-variant-numeric: tabular-nums; }
+.niveaux .n { flex: 1; min-width: 0; font-weight: 630; }
+.niveaux .s { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.niveaux li.passe { color: var(--attenue); }
+.niveaux li.passe .rang { background: var(--orange-teinte); border-color: color-mix(in srgb, var(--orange) 35%, transparent); color: var(--orange-texte); }
+.niveaux li.ici { color: var(--encre); background: color-mix(in srgb, var(--orange) 7%, transparent); }
+.niveaux li.ici .rang { background: linear-gradient(160deg, var(--or-1), var(--or-2)); border-color: transparent; color: var(--sur-or); box-shadow: 0 8px 18px -10px rgba(227, 179, 65, .8); }
+.bareme { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 8px 0 0; }
+.bareme dt, .bareme dd { margin: 0; padding: 11px 20px; border-top: 1px solid var(--filet); }
+.bareme dt:first-of-type, .bareme dt:first-of-type + dd { border-top: 0; }
+.bareme dd { font-weight: 700; color: var(--orange-texte); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Barre d'étapes d'un lead */
+.parcours { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.parcours i { display: block; height: 4px; flex: 1; max-width: 34px; border-radius: 4px; background: var(--surface-3); }
+.parcours i.fait { background: var(--graphe); }
+.parcours.gagne i.fait { background: var(--vert); }
+.parcours.stoppe i.fait { background: var(--discret); }
+
+/* Montée de niveau */
+dialog.sacre { width: min(400px, calc(100vw - 32px)); padding: 0; border: 0; background: none; color: #F3F5F9; overflow: visible; }
+dialog.sacre::backdrop { background: rgba(3, 4, 7, .84); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sacre-carte { position: relative; overflow: hidden; isolation: isolate; text-align: center; padding: 40px 26px 26px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, .11); background: radial-gradient(90% 70% at 50% 0%, rgba(227, 179, 65, .28), transparent 62%), linear-gradient(170deg, #171A28, #090B11); box-shadow: 0 40px 90px -30px #000; }
+.sacre-rayons { position: absolute; left: 50%; top: 94px; width: 560px; height: 560px; margin: -280px 0 0 -280px; z-index: -1; background: repeating-conic-gradient(rgba(227, 179, 65, .17) 0 8deg, transparent 8deg 20deg); -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 60%); mask-image: radial-gradient(circle, #000 12%, transparent 60%); }
+.sacre-sceau { width: 108px; height: 108px; margin: 0 auto 22px; border-radius: 50%; display: grid; place-items: center; font-size: 48px; font-weight: 760; letter-spacing: -0.05em; color: var(--sur-or); background: radial-gradient(circle at 32% 26%, #FFF3C4, #E3B341 56%, #A9770A); box-shadow: 0 0 0 9px rgba(227, 179, 65, .15), 0 0 70px rgba(227, 179, 65, .55), inset 0 -4px 8px rgba(120, 80, 0, .4), inset 0 3px 4px rgba(255, 255, 255, .7); font-variant-numeric: tabular-nums; }
+.sacre-carte .surtitre { color: #F2CE6E; }
+.sacre-carte h2 { margin-top: 8px; font-size: 30px; font-weight: 740; letter-spacing: -0.04em; }
+.sacre-carte p { margin: 10px auto 22px; max-width: 30ch; color: #B6BBC8; font-size: 15px; }
+.sacre-carte .btn { width: 100%; }
+
+/* Points gagnés, confettis : au-dessus de tout, sans jamais gêner un clic */
+.xp-vol { position: fixed; inset: auto; top: calc(var(--barre) + env(safe-area-inset-top) + 12px); right: 14px; margin: 0; width: max-content; height: auto; overflow: visible; z-index: 90; pointer-events: none; padding: 8px 14px; border: 1px solid rgba(255, 236, 170, .7); border-radius: 999px; background: linear-gradient(180deg, var(--or-1), var(--or-2)); color: var(--sur-or); font: 740 15px/1.2 var(--sans); font-variant-numeric: tabular-nums; box-shadow: 0 14px 30px -12px rgba(227, 179, 65, .85); }
+.confettis { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; z-index: 95; }
+.confettis i { position: absolute; display: block; }
+.xp-gain { display: inline-flex; align-items: center; gap: 6px; margin: 2px auto 14px; padding: 6px 13px; border-radius: 999px; background: var(--orange-teinte); color: var(--orange-texte); font-weight: 720; font-size: 14px; font-variant-numeric: tabular-nums; border: 1px solid color-mix(in srgb, var(--orange) 35%, transparent); }
+.xp-centre { text-align: center; }
+.succes { background: var(--vert-teinte); box-shadow: 0 0 0 8px color-mix(in srgb, var(--vert) 9%, transparent); }
+
+/* Écrans d'accès */
+.acces-carte h1 { font-size: 32px; }
+@media (max-width: 959px) {
+  .acces { align-items: start; padding-top: max(9vh, 40px); }
+}
+@media (min-width: 960px) {
+  .acces-vitrine { background: radial-gradient(100% 80% at 100% 100%, rgba(227, 179, 65, .30), transparent 60%), radial-gradient(80% 70% at 0% 0%, rgba(99, 102, 241, .22), transparent 62%), var(--vitrine); border-right: 1px solid rgba(255, 255, 255, .07); }
+}
+
+/* ---------- Mouvement ---------- */
+@keyframes v3-entre { from { opacity: 0; transform: translateY(12px); } }
+@keyframes v3-bloc { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+@keyframes v3-remplit { from { transform: translateX(-101%); } }
+@keyframes v3-trace { from { stroke-dashoffset: var(--tour); } }
+@keyframes v3-eclot { 0% { opacity: 0; transform: scale(.5); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: none; } }
+@keyframes v3-saut { 0% { transform: scale(.82); } 55% { transform: scale(1.14); } 100% { transform: none; } }
+@keyframes v3-balaie { to { transform: translateX(100%); } }
+@keyframes v3-reflet { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(240%) skewX(-18deg); } }
+@keyframes v3-tourne { from { transform: rotate(-50deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v3-vol { 0% { opacity: 0; transform: translateY(10px) scale(.9); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .vue-entree { animation: v3-entre 300ms var(--ease-enter) both; }
+  .frais .accueil > * { animation: v3-bloc 420ms var(--ease-enter) both; }
+  .frais .accueil > :nth-child(2) { animation-delay: 50ms; } .frais .accueil > :nth-child(3) { animation-delay: 100ms; }
+  .frais .accueil > :nth-child(4) { animation-delay: 150ms; } .frais .accueil > :nth-child(5) { animation-delay: 200ms; }
+  .frais .accueil > :nth-child(6) { animation-delay: 250ms; } .frais .accueil > :nth-child(7) { animation-delay: 300ms; }
+  .frais .accueil > :nth-child(n+8) { animation-delay: 350ms; }
+  .frais .jauge > span { animation: v3-remplit 900ms var(--ease-enter) 260ms both; }
+  .frais .anneau-arc { animation: v3-trace 1100ms var(--ease-enter) 200ms both; }
+  .frais .medaille.acquise .medaille-rond { animation: v3-eclot 520ms var(--ease-enter) both; }
+  .frais .medaille:nth-child(2) .medaille-rond { animation-delay: 60ms; } .frais .medaille:nth-child(3) .medaille-rond { animation-delay: 120ms; }
+  .frais .medaille:nth-child(4) .medaille-rond { animation-delay: 180ms; } .frais .medaille:nth-child(n+5) .medaille-rond { animation-delay: 240ms; }
+  .frais .raccourci-or .tuile::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 46%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); animation: v3-reflet 1100ms var(--ease-standard) 620ms both; }
+  .onglet[aria-current="page"] svg { animation: v3-saut 380ms var(--ease-enter); }
+  .jeu-puce.bond { animation: v3-saut 420ms var(--ease-enter); }
+  .xp-vol { animation: v3-vol 1700ms var(--ease-standard) both; }
+  .sq::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--encre) 8%, transparent), transparent); animation: v3-balaie 1100ms linear infinite; }
+  dialog.sacre[open] .sacre-carte { animation: v3-bloc 420ms var(--ease-enter) both; }
+  dialog.sacre[open] .sacre-sceau { animation: v3-eclot 620ms var(--ease-enter) 160ms both; }
+  dialog.sacre[open] .sacre-rayons { animation: v3-tourne 1600ms var(--ease-enter) 120ms both; }
+  .xp-gain { animation: v3-eclot 520ms var(--ease-enter) 240ms both; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  a.carte, .raccourci, a.heros { transition: transform var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard); }
+  a.carte:hover, a.heros:hover { transform: translateY(-2px); }
+  .raccourci:hover { transform: translateY(-2px); border-color: var(--filet-fort); }
+  .lueur::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-base) var(--ease-standard); background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(227, 179, 65, .12), transparent 62%); }
+  .lueur:hover::after { opacity: 1; }
+}
+
 @media print {
   .barre, .onglets, .pied-collant, .bandeau-demo, .actions { display: none !important; }
   .page { padding: 0 !important; }
@@ -848,6 +1226,9 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
   var ICONES = {
+    flamme: '<path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.700 2.2-5.100.4 1.400 1.100 2.300 2.100 2.900-.3-3.600.500-7.100 2.200-10.500z"/>',
+    eclair: '<path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/>',
+    trophee: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.500H5.200a2.800 2.800 0 0 0 2.800 4M16 5.500h2.800a2.800 2.800 0 0 1-2.800 4"/><path d="M12 13v4M8.500 20h7M9.500 17h5"/>',
     maison: '<path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/>',
     carnet: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3.5"/>',
     cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
@@ -1187,6 +1568,17 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   // Les chiffres clés montent jusqu'à leur valeur en 400 ms, sans dépasser. Rien si l'animation est réduite.
   function compter(zone) {
     if (reduit || !window.requestAnimationFrame) return;
+    Array.prototype.forEach.call(zone.querySelectorAll("[data-compte]"), function (el) {
+      var n = Number(el.getAttribute("data-compte")), fin = el.textContent, av = el.getAttribute("data-avant") || "", ap = el.getAttribute("data-apres") || "";
+      if (!(n > 0)) return;
+      var t0 = performance.now();
+      (function pas(t) {
+        var p = Math.min(1, (t - t0) / 900), k = 1 - Math.pow(1 - p, 3);
+        if (p >= 1 || !el.isConnected) { el.textContent = fin; return; }
+        el.textContent = av + fmtNombre.format(Math.round(n * k)) + ap;
+        requestAnimationFrame(pas);
+      })(t0);
+    });
     Array.prototype.forEach.call(zone.querySelectorAll(".chiffre .val"), function (el) {
       var fin = el.textContent, brut = fin.replace(/\s/g, "");
       if (el.children.length || !/^\d+(,\d+)?€?$/.test(brut)) return;
@@ -1194,7 +1586,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       if (!(n > 0)) return;
       var t0 = performance.now();
       (function pas(t) {
-        var p = Math.min(1, (t - t0) / 400), k = 1 - Math.pow(1 - p, 3);
+        var p = Math.min(1, (t - t0) / 800), k = 1 - Math.pow(1 - p, 3);
         if (p >= 1 || !el.isConnected) { el.textContent = fin; return; }
         el.textContent = euro ? fmtEuro.format(n * k) : fmtNombre.format(Math.round(n * k));
         requestAnimationFrame(pas);
@@ -1455,6 +1847,34 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     depot({ societe: "Boulangerie Martin", contact: "Sophie Martin", telephone: "06 39 98 20 01", ville: "Caen", apporteur: a2.user_id, depose_le: il(20), statut: "signe", montant_client: 450, facturation: "facture", commission: 190, commission_statut: "due" },
       [["recu", "", il(20), "apporteur"], ["recevable", "", il(19), "client"], ["signe", "", il(11), "client"]]);
 
+    // Journal d'activité fictif : cinq semaines d'appels, un jour sans, une journée en cours.
+    db.activite = {};
+    function noterActivite(uid, quand2, appels, ajouts, leads) {
+      var k = cleJour(quand2), lst = db.activite[uid] || (db.activite[uid] = []);
+      var jr = lst.find(function (x) { return x.jour === k; });
+      if (!jr) { jr = { jour: k, appels: 0, ajouts: 0, leads: 0 }; lst.push(jr); lst.sort(function (a, b) { return a.jour < b.jour ? -1 : 1; }); }
+      jr.appels += appels; jr.ajouts += ajouts; jr.leads += leads;
+    }
+    (function () {
+      var ouvres = 0, trou = "";
+      for (var i = 1; i <= 34; i++) {
+        var dj = new Date(maintenant - i * jour), sem = dj.getDay();
+        if (sem === 0 || sem === 6) continue;
+        ouvres++;
+        if (ouvres === 6) { trou = cleJour(dj); continue; }
+        noterActivite(moi.user_id, dj, 5 + (i * 7) % 8, (i * 3) % 5, 0);
+      }
+      noterActivite(moi.user_id, new Date(maintenant), 4, 2, 0);
+      db.depots.forEach(function (x) { if (x.apporteur === moi.user_id && x.statut !== "doublon") noterActivite(moi.user_id, new Date(x.depose_le), 0, 0, 1); });
+      var lst = db.activite[moi.user_id] = db.activite[moi.user_id].filter(function (x) { return x.jour !== trou; });
+      // Le compte de démonstration s'arrête juste sous un palier : trois appels suffisent à le franchir.
+      var mes = db.depots.filter(function (x) { return x.apporteur === moi.user_id; }).map(function (x) { return { statut: x.statut, evenements: db.evenements.filter(function (e) { return e.depot_id === x.id; }) }; });
+      var xp = calculerJeu({ jours: lst }, mes).xp, palier = NIVEAUX.filter(function (nv) { return nv[0] > xp + 60; })[0];
+      var manque = palier ? palier[0] - 25 - xp : 0, anciens = lst.slice(0, -1), tours = 0;
+      while (manque >= 10 && anciens.length && tours < 3000) { var c = anciens[tours % anciens.length]; if (c.appels && c.appels < 18) { c.appels++; manque -= 10; } tours++; }
+      if (manque >= 5 && anciens.length) anciens[0].ajouts++;
+    })();
+
     var compte = roleDepart === "admin" ? admin : roleDepart === "client" ? cli : moi;
 
     function profilDe(uid) { return db.profils.find(function (p) { return p.user_id === uid; }); }
@@ -1493,6 +1913,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         return db.missions.filter(function (m) { return compte.role === "client" ? m.client_id === compte.client_id : m.actif && clientDe(m.client_id).actif; })
           .sort(function (a, b) { return a.ordre - b.ordre; }).map(missionJson);
       },
+      ap_progression: function () { exiger(["apporteur"]); return { aujourdhui: cleJour(new Date()), jours: copie(db.activite[compte.user_id] || []) }; },
       ap_carnet: function () { exiger(["apporteur"]); return db.carnet.filter(function (f) { return f.apporteur === compte.user_id; }).sort(function (a, b) { return a.maj_le < b.maj_le ? 1 : -1; }).map(function (f) { var o = copie(f); delete o.apporteur; return o; }); },
       ap_carnet_enregistrer: function (a) {
         exiger(["apporteur"]);
@@ -1500,10 +1921,12 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         if (!String(p.societe || "").trim() && !String(p.contact || "").trim()) throw new ErreurApi("Indiquez au moins une entreprise ou un contact.", "22023", 400);
         var f = p.id ? db.carnet.find(function (x) { return x.id === p.id && x.apporteur === compte.user_id; }) : null;
         if (p.id && !f) throw new ErreurApi("Fiche introuvable.", "P0002", 404);
+        var neuve = !f, avantT = f ? f.tentatives : 0;
         if (!f) { f = { id: nid(), apporteur: compte.user_id, cree_le: new Date().toISOString(), tentatives: 0, reponses: {} }; db.carnet.push(f); }
         ["mission_id", "societe", "contact", "fonction", "telephone", "email", "ville", "code_postal", "activite", "notes"].forEach(function (k) { f[k] = k === "mission_id" ? (p[k] || null) : String(p[k] || "").trim(); });
         f.siren = siren(p.siren); f.etape = p.etape || "a_appeler"; f.rappel_le = p.rappel_le || null;
         f.tentatives = Math.max(0, Math.min(999, parseInt(p.tentatives || 0, 10) || 0));
+        noterActivite(compte.user_id, new Date(), f.tentatives > avantT ? 1 : 0, neuve ? 1 : 0, 0);
         if (p.dernier_appel) f.dernier_appel = p.dernier_appel;
         if (p.reponses && typeof p.reponses === "object" && !Array.isArray(p.reponses)) f.reponses = copie(p.reponses);
         f.maj_le = new Date().toISOString();
@@ -1529,6 +1952,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         numero++;
         var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, depose_le: new Date().toISOString(), type: p.type, rdv_le: p.type === "rdv" ? p.rdv_le : null, rdv_mode: p.type === "rdv" ? p.rdv_mode : null, creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
         db.depots.push(d);
+        if (d.statut === "recu") noterActivite(compte.user_id, new Date(), 0, 0, 1);
         db.evenements.push({ id: db.evenements.length + 1, depot_id: d.id, statut: d.statut, motif: ant ? "Déjà transmis pour cette mission depuis moins de " + m.anteriorite_mois + " mois." : "", le: d.depose_le, par: compte.user_id, par_role: "apporteur" });
         if (p.carnet_id) { var f = db.carnet.find(function (x) { return x.id === p.carnet_id && x.apporteur === compte.user_id; }); if (f) { f.etape = "transmis"; f.maj_le = d.depose_le; } }
         return { id: d.id, numero: d.numero, statut: d.statut, depose_le: d.depose_le };
@@ -1833,7 +2257,16 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     if (e && e.code === "session") { allerConnexion(e.message); return; }
     toast(messageErreur(e), "erreur");
   }
-  function appel(nom, args) { return api.rpc(nom, args); }
+  function appel(nom, args) {
+    var p = api.rpc(nom, args);
+    if (!etat.moi || etat.moi.role !== "apporteur" || (nom !== "ap_carnet_enregistrer" && nom !== "ap_deposer")) return p;
+    return p.then(function (r) {
+      etat.progression = null;
+      if (nom === "ap_deposer") majPuceJeu(r && r.statut === "recu");
+      else if (!(args && args.p && args.p.id)) gagner(BAREME.ajout);
+      return r;
+    });
+  }
 
   function charger(cle, nom, force) {
     var cible = cle.indexOf(".") > 0 ? etat[cle.split(".")[0]] : etat;
@@ -1863,7 +2296,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   function aller(chemin) { if (location.hash === "#" + chemin) rendre(); else location.hash = chemin; }
 
   var NAVS = {
-    apporteur: [["/", "maison", "Accueil"], ["/recherche", "loupe", "Recherche"], ["/carnet", "carnet", "Carnet"], ["/missions", "cible", "Missions"], ["/leads", "envoi", "Mes leads"], ["/compte", "personne", "Compte", true]],
+    apporteur: [["/", "maison", "Accueil"], ["/recherche", "loupe", "Recherche"], ["/carnet", "carnet", "Carnet"], ["/missions", "cible", "Missions"], ["/leads", "envoi", "Mes leads"], ["/progression", "trophee", "Progression", true], ["/compte", "personne", "Compte", true]],
     admin: [["/a/leads", "envoi", "Leads"], ["/a/missions", "cible", "Missions"], ["/a/reseau", "reseau", "Réseau"], ["/a/finances", "euro", "Finances"], ["/a/reglages", "reglages", "Réglages"]],
     client: [["/c/leads", "envoi", "Leads reçus"], ["/compte", "personne", "Compte"]]
   };
@@ -1875,9 +2308,10 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     document.body.classList.add("avec-onglets");
     var role = etat.moi.role;
     var titre = h("div", { class: "barre-titre" });
+    var puceJeu = role === "apporteur" ? h("a", { class: "jeu-puce eteinte", href: "#/progression", "aria-label": "Ma progression" }, icone("flamme"), h("span", { class: "serie" }, "0"), h("span", { class: "sep" }), h("span", { class: "niv" }, "Niv. 1")) : null;
     var barre = h("header", { class: "barre" },
       h("a", { class: "marque", href: "#" + ACCUEILS[role], "aria-label": nomPlateforme() + ", accueil" }, signe(), h("span", { class: "marque-nom" }, nomPlateforme())),
-      titre,
+      titre, puceJeu,
       h("button", { class: "pastille", type: "button", "aria-label": "Recherche rapide", title: "Recherche rapide (Ctrl K)", onclick: function () { ouvrirPalette(); } }, icone("loupe")),
       h("a", { class: "pastille", href: "#/compte", "aria-label": "Mon compte", title: etat.moi.nom || etat.moi.email }, initiales(etat.moi.nom, etat.moi.email))
     );
@@ -1893,7 +2327,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     var indic = h("span", { class: "nav-indic", "aria-hidden": "true" });
     nav.appendChild(indic);
     racine.appendChild(nav);
-    coquille = { titre: titre, page: page, nav: nav, indic: indic };
+    coquille = { titre: titre, page: page, nav: nav, indic: indic, jeu: puceJeu };
   }
   function marquerNav(chemin) {
     if (!coquille) return;
@@ -1993,8 +2427,8 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       page.appendChild(contenu);
       if (res.apres) res.apres();
       compter(contenu);
-      contenu.classList.add("frais"); setTimeout(function () { contenu.classList.remove("frais"); }, 700);
-      placerIndic();
+      contenu.classList.add("frais"); setTimeout(function () { contenu.classList.remove("frais"); }, 1700);
+      placerIndic(); majPuceJeu();
     }).catch(function (e) {
       if (monJeton !== jetonRendu) return;
       if (e && e.code === "session") { allerConnexion(e.message); return; }
@@ -2233,9 +2667,236 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
      Apporteur
      ================================================================= */
 
+  /* =================================================================
+     Progression : points, niveaux, série, succès.
+     Tout se calcule à partir du journal tenu par la base et des leads de l'apporteur.
+     C'est un repère personnel : rien ici ne touche aux commissions, et personne d'autre ne le voit.
+     ================================================================= */
+
+  var BAREME = { appel: 10, ajout: 5, lead: 20, recevable: 100, rdv: 100, signe: 300 };
+  var PLAFOND = { appels: 60, ajouts: 20 };
+  var NIVEAUX = [[0, "Éclaireur"], [200, "Prospecteur"], [500, "Dénicheur"], [1000, "Connecteur"], [2000, "Apporteur confirmé"], [4000, "Faiseur d'affaires"], [7500, "Référence"], [12000, "Cercle d'or"]];
+  var OBJECTIFS = [5, 10, 15, 20, 30, 40];
+
+  function objectifAppels() { var n = parseInt(lire("hiranali-objectif") || "", 10); return OBJECTIFS.indexOf(n) >= 0 ? n : 10; }
+  function niveauDe(xp) {
+    var n = 0;
+    for (var i = 0; i < NIVEAUX.length; i++) if (xp >= NIVEAUX[i][0]) n = i;
+    var s = NIVEAUX[n + 1];
+    return { rang: n + 1, nom: NIVEAUX[n][1], base: NIVEAUX[n][0], suivant: s ? s[0] : null, nomSuivant: s ? s[1] : null, part: s ? (xp - NIVEAUX[n][0]) / (s[0] - NIVEAUX[n][0]) : 1 };
+  }
+  function xpDuJour(j) { return BAREME.appel * Math.min(j.appels, PLAFOND.appels) + BAREME.ajout * Math.min(j.ajouts, PLAFOND.ajouts) + BAREME.lead * j.leads; }
+  // Les jours ouvrés seulement : un week-end sans appel ne casse pas la série.
+  function series(parJour, premier, auj) {
+    function actif(k) { var j = parJour[k]; return !!j && j.appels + j.ajouts + j.leads > 0; }
+    var d = new Date(auj + "T12:00:00Z"), en = 0, debut = true;
+    for (var i = 0; i < 800; i++) {
+      var k = d.toISOString().slice(0, 10), sem = d.getUTCDay();
+      if (actif(k)) en++;
+      else if (!debut && sem !== 0 && sem !== 6) break;
+      debut = false; d.setUTCDate(d.getUTCDate() - 1);
+    }
+    var record = en, cours = 0;
+    if (premier) {
+      var c = new Date(premier + "T12:00:00Z"), fin = new Date(auj + "T12:00:00Z");
+      for (var n = 0; c <= fin && n < 4000; n++) {
+        var kk = c.toISOString().slice(0, 10), s2 = c.getUTCDay();
+        if (actif(kk)) { cours++; record = Math.max(record, cours); }
+        else if (s2 !== 0 && s2 !== 6 && kk !== auj) cours = 0;
+        c.setUTCDate(c.getUTCDate() + 1);
+      }
+    }
+    return { en: en, record: record, faitAuj: actif(auj) };
+  }
+  function calculerJeu(prog, depots) {
+    var jours = (prog && prog.jours) || [], auj = (prog && prog.aujourdhui) || cleJour(new Date());
+    var parJour = {}, tot = { appels: 0, ajouts: 0, leads: 0 }, xp = 0, xpJour = 0, meilleur = 0;
+    jours.forEach(function (j) {
+      parJour[j.jour] = j; tot.appels += j.appels; tot.ajouts += j.ajouts; tot.leads += j.leads;
+      var g = xpDuJour(j); xp += g; if (j.jour === auj) xpJour += g;
+      meilleur = Math.max(meilleur, j.appels);
+    });
+    var recevables = 0, rdv = 0, signes = 0;
+    (depots || []).forEach(function (d) {
+      var ev = d.evenements || [];
+      function etape(s) { for (var i = 0; i < ev.length; i++) if (ev[i].statut === s) return ev[i]; return d.statut === s ? { le: null } : null; }
+      var eS = etape("signe"), eR = etape("rdv_tenu") || (eS ? { le: eS.le } : null), eV = etape("recevable") || (eR ? { le: eR.le } : null);
+      [[eV, BAREME.recevable], [eR, BAREME.rdv], [eS, BAREME.signe]].forEach(function (x) {
+        if (!x[0]) return;
+        xp += x[1]; if (x[0].le && cleJour(new Date(x[0].le)) === auj) xpJour += x[1];
+      });
+      if (eV) recevables++; if (eR) rdv++; if (eS) signes++;
+    });
+    var s = series(parJour, jours.length ? jours[0].jour : null, auj);
+    var jour = parJour[auj] || { appels: 0, ajouts: 0, leads: 0 };
+    var jeu = { auj: auj, parJour: parJour, tot: tot, xp: xp, xpJour: xpJour, meilleur: meilleur, recevables: recevables, rdv: rdv, signes: signes, serie: s.en, record: s.record, faitAuj: s.faitAuj, jour: jour, niveau: niveauDe(xp), indisponible: !!(prog && prog.indisponible) };
+    jeu.succes = [
+      ["appel1", "telephone", "Premier appel", "Noter un premier appel", tot.appels, 1],
+      ["appel100", "telephone", "Cent appels", "100 appels notés", tot.appels, 100],
+      ["appel1000", "telephone", "Mille appels", "1 000 appels notés", tot.appels, 1000],
+      ["jour20", "eclair", "Grosse journée", "20 appels le même jour", meilleur, 20],
+      ["carnet25", "carnet", "Carnet garni", "25 entreprises ajoutées", tot.ajouts, 25],
+      ["serie5", "flamme", "Semaine pleine", "5 jours ouvrés d'affilée", s.record, 5],
+      ["serie20", "flamme", "Un mois sans trou", "20 jours ouvrés d'affilée", s.record, 20],
+      ["lead1", "envoi", "Premier lead", "Transmettre un premier lead", tot.leads, 1],
+      ["recevable5", "coche", "Cinq sur cinq", "5 leads jugés recevables", recevables, 5],
+      ["rdv1", "horloge", "Premier rendez-vous", "Un rendez-vous tenu", rdv, 1],
+      ["signe1", "trophee", "Première signature", "Une affaire signée", signes, 1],
+      ["signe10", "trophee", "Dix signatures", "10 affaires signées", signes, 10]
+    ].map(function (x) { return { id: x[0], ico: x[1], nom: x[2], cond: x[3], val: Math.min(x[4], x[5]), but: x[5], acquis: x[4] >= x[5] }; });
+    return jeu;
+  }
+  function chargerJeu() {
+    var p = etat.progression ? Promise.resolve(etat.progression) : api.rpc("ap_progression").then(function (r) { etat.progression = r || { jours: [] }; return etat.progression; }, function (e) {
+      if (e && e.code === "session") throw e;
+      return { jours: [], indisponible: true };
+    });
+    return Promise.all([p, charger("depots", "ap_mes_depots")]).then(function (r) { return calculerJeu(r[0], r[1]); });
+  }
+
+  /* --- Les pièces d'interface --- */
+  var nAnneau = 0;
+  function anneau(part, valeur, sous) {
+    var id = "or-anneau-" + (++nAnneau), tour = 2 * Math.PI * 52, p = Math.max(0, Math.min(1, part));
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8860B"/><stop offset=".55" stop-color="#E3B341"/><stop offset="1" stop-color="#FFE9A6"/></linearGradient></defs>' +
+      '<circle class="anneau-piste" cx="60" cy="60" r="52"/>' +
+      (p > 0 ? '<circle class="anneau-arc" cx="60" cy="60" r="52" stroke="url(#' + id + ')" stroke-dasharray="' + tour.toFixed(2) + '" style="--tour:' + tour.toFixed(2) + ';stroke-dashoffset:' + (tour * (1 - p)).toFixed(2) + '"/>' : "");
+    return h("div", { class: "anneau" + (p >= 1 ? " plein" : "") }, svg, h("div", { class: "anneau-centre" }, h("div", { class: "anneau-val", "data-compte": String(valeur) }, valeur), h("div", { class: "anneau-sous" }, sous)));
+  }
+  function jauge(part, cls) {
+    var p = Math.max(0, Math.min(1, part || 0));
+    return h("div", { class: "jauge" + (cls ? " " + cls : ""), "aria-hidden": "true" }, h("span", { style: { transform: "translateX(" + (-(1 - p) * 100).toFixed(1) + "%)" } }));
+  }
+  function pluriel(n, mot, mots) { return fmtNombre.format(n) + " " + (n > 1 ? (mots || mot + "s") : mot); }
+  function blocHeros(jeu, lien) {
+    var niv = jeu.niveau, objectif = objectifAppels(), faits = jeu.jour.appels;
+    var acquis = jeu.succes.filter(function (s) { return s.acquis; }).length;
+    var reste = niv.suivant === null ? "Dernier niveau atteint." : fmtNombre.format(niv.suivant - jeu.xp) + " XP avant " + niv.nomSuivant;
+    var resume = "Ma progression : niveau " + niv.rang + ", " + niv.nom + ". " + fmtNombre.format(jeu.xp) + " XP. " + faits + " appels sur " + objectif + " aujourd'hui. Série de " + pluriel(jeu.serie, "jour") + ".";
+    return h(lien ? "a" : "section", { class: "heros lueur z-heros" + (lien ? "" : " grand"), href: lien ? "#/progression" : null, "aria-label": resume },
+      h("div", { class: "heros-haut" },
+        anneau(faits / objectif, String(faits), faits >= objectif ? "objectif atteint" : "sur " + objectif + " appels"),
+        h("div", { class: "heros-niveau" },
+          h("p", { class: "surtitre" }, "Niveau " + niv.rang),
+          h("div", { class: "heros-nom" }, niv.nom),
+          h("div", { class: "heros-xp" }, h("strong", { "data-compte": String(jeu.xp), "data-apres": " XP" }, fmtNombre.format(jeu.xp) + " XP"), niv.suivant === null ? null : h("span", null, fmtNombre.format(niv.suivant))),
+          jauge(niv.part),
+          h("div", { class: "heros-reste" }, reste))),
+      h("div", { class: "heros-bas" },
+        h("div", { class: "heros-stat" }, h("div", { class: "lib" }, jeu.faitAuj || !jeu.serie ? "Série" : "Série à prolonger"), h("div", { class: "v flamme" }, icone("flamme"), pluriel(jeu.serie, "jour"))),
+        h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Aujourd'hui"), h("div", { class: "v or", "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")),
+        h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Succès"), h("div", { class: "v" }, acquis + " sur " + jeu.succes.length))));
+  }
+  function medaille(s) {
+    return h("div", { class: "medaille" + (s.acquis ? " acquise" : ""), title: s.cond },
+      h("div", { class: "medaille-rond", style: s.acquis ? null : { "--p": String(s.val / s.but) } }, icone(s.ico)),
+      h("div", { class: "medaille-nom" }, s.nom),
+      h("div", { class: "medaille-etat" }, s.acquis ? "Obtenu" : fmtNombre.format(s.val) + " / " + fmtNombre.format(s.but)));
+  }
+  // Barre d'étapes d'un lead : transmis, recevable, rendez-vous tenu, signé.
+  function parcoursLead(d) {
+    var rang = { recu: 1, recevable: 2, rdv_tenu: 3, signe: 4 }[d.statut] || 0;
+    if (!rang) { var ev = (d.evenements || []).map(function (e) { return e.statut; }); rang = ev.indexOf("rdv_tenu") >= 0 ? 3 : ev.indexOf("recevable") >= 0 ? 2 : 1; }
+    var arrete = SANS_SUITE.indexOf(d.statut) >= 0;
+    var el = h("div", { class: "parcours" + (d.statut === "signe" ? " gagne" : arrete ? " stoppe" : ""), "aria-hidden": "true" });
+    for (var i = 1; i <= 4; i++) el.appendChild(h("i", { class: i <= rang ? "fait" : null }));
+    return el;
+  }
+
+  /* --- Les effets --- */
+  function auDessus(el) {
+    document.body.appendChild(el);
+    try { if (el.showPopover) { el.setAttribute("popover", "manual"); el.showPopover(); } } catch (e) { el.removeAttribute("popover"); }
+    return el;
+  }
+  function confettis(x, y) {
+    if (reduit || !document.body.animate) return;
+    var zone = auDessus(h("div", { class: "confettis", "aria-hidden": "true" }));
+    var teintes = ["#E3B341", "#F6D87A", "#FFFFFF", "#3DDC97", "#94ACFF"], n = 46;
+    x = x === undefined ? window.innerWidth / 2 : x; y = y === undefined ? window.innerHeight * .38 : y;
+    for (var i = 0; i < n; i++) {
+      var p = h("i", { style: { left: x + "px", top: y + "px", width: (5 + (i % 4) * 2) + "px", height: (8 + (i % 3) * 3) + "px", background: teintes[i % teintes.length], borderRadius: i % 5 === 0 ? "50%" : "2px" } });
+      zone.appendChild(p);
+      var angle = (Math.PI * 2 * i) / n + Math.random() * .5, force = 110 + Math.random() * 230;
+      var dx = Math.cos(angle) * force, dy = Math.sin(angle) * force - 150;
+      var r1 = Math.random() * 360, r2 = r1 + 200 + Math.random() * 400;
+      // Trois temps : l'élan, la chute, puis l'effacement. Les morceaux restent bien visibles jusqu'au dernier quart.
+      p.animate([
+        { transform: "translate(0, 0) rotate(0deg)", opacity: 1, easing: "cubic-bezier(.12, .8, .3, 1)" },
+        { transform: "translate(" + (dx * .74).toFixed(0) + "px, " + dy.toFixed(0) + "px) rotate(" + r1.toFixed(0) + "deg)", opacity: 1, offset: .3, easing: "cubic-bezier(.45, 0, .9, .65)" },
+        { transform: "translate(" + (dx * .95).toFixed(0) + "px, " + (dy + 300).toFixed(0) + "px) rotate(" + (r1 + (r2 - r1) * .75).toFixed(0) + "deg)", opacity: 1, offset: .78 },
+        { transform: "translate(" + dx.toFixed(0) + "px, " + (dy + 430).toFixed(0) + "px) rotate(" + r2.toFixed(0) + "deg)", opacity: 0 }
+      ], { duration: 1500 + Math.random() * 700, fill: "forwards" });
+    }
+    setTimeout(function () { zone.remove(); }, 2300);
+  }
+  var vol = null, volTotal = 0, volFin = 0;
+  function gagner(points) {
+    if (!points || !etat.moi || etat.moi.role !== "apporteur") return;
+    etat.progression = null;
+    clearTimeout(volFin);
+    if (vol) vol.remove();
+    volTotal += points;
+    vol = auDessus(h("div", { class: "xp-vol", role: "status" }, "+" + volTotal + " XP"));
+    volFin = setTimeout(function () { if (vol) vol.remove(); vol = null; volTotal = 0; }, 1750);
+    majPuceJeu(true);
+  }
+  var majPuceJeu = debounce(function (bond) {
+    if (!coquille || !coquille.jeu || !etat.moi || etat.moi.role !== "apporteur") return;
+    chargerJeu().then(function (jeu) {
+      if (!coquille || !coquille.jeu) return;
+      var el = coquille.jeu;
+      el.classList.toggle("eteinte", !jeu.serie);
+      el.querySelector(".serie").textContent = String(jeu.serie);
+      el.querySelector(".niv").textContent = "Niv. " + jeu.niveau.rang;
+      el.setAttribute("aria-label", "Ma progression : niveau " + jeu.niveau.rang + ", série de " + pluriel(jeu.serie, "jour"));
+      if (bond && !reduit) { el.classList.remove("bond"); void el.offsetWidth; el.classList.add("bond"); }
+    }, function () { /* la puce reste telle quelle */ });
+  }, 350);
+
+  // Montée de niveau et succès : fêtés à l'accueil ou sur la page Progression, jamais au milieu d'un appel.
+  function feter(jeu) {
+    if (!etat.moi || jeu.indisponible) return;
+    var cle = "hiranali-jeu:" + (etat.moi.user_id || etat.moi.email || ""), vu = null;
+    try { vu = JSON.parse(lire(cle) || "null"); } catch (e) { vu = null; }
+    var acquis = jeu.succes.filter(function (s) { return s.acquis; }).map(function (s) { return s.id; });
+    ecrire(cle, JSON.stringify({ niv: jeu.niveau.rang, succes: acquis }));
+    if (!vu) return;
+    var neufs = jeu.succes.filter(function (s) { return s.acquis && (vu.succes || []).indexOf(s.id) < 0; });
+    if (jeu.niveau.rang > (vu.niv || 1)) {
+      var d = h("dialog", { class: "sacre", "aria-labelledby": "sacre-titre" });
+      function fermer() { try { d.close(); } catch (e) { /* déjà fermée */ } d.remove(); }
+      d.appendChild(h("div", { class: "sacre-carte" },
+        h("div", { class: "sacre-rayons", "aria-hidden": "true" }),
+        h("div", { class: "sacre-sceau", "aria-hidden": "true" }, String(jeu.niveau.rang)),
+        h("p", { class: "surtitre" }, "Niveau " + jeu.niveau.rang + " atteint"),
+        h("h2", { id: "sacre-titre" }, jeu.niveau.nom),
+        h("p", null, jeu.niveau.suivant === null ? "Vous êtes au sommet. Peu de gens tiennent ce rythme." : "Prochain palier : " + jeu.niveau.nomSuivant + ", à " + fmtNombre.format(jeu.niveau.suivant) + " XP."),
+        h("button", { class: "btn btn-primaire", type: "button", onclick: fermer }, "Continuer")));
+      d.addEventListener("cancel", function (e) { e.preventDefault(); fermer(); });
+      document.body.appendChild(d);
+      if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+      setTimeout(function () { confettis(window.innerWidth / 2, window.innerHeight * .34); }, 260);
+    } else if (neufs.length) {
+      toast("Succès débloqué : " + neufs.map(function (s) { return s.nom; }).join(", "));
+    }
+  }
+  if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.addEventListener("pointermove", function (e) {
+      var c = e.target && e.target.closest ? e.target.closest(".lueur") : null;
+      if (!c) return;
+      var r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+  }
+
+  function modulesLus() { try { var a = JSON.parse(lire("hiranali-guide") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+
   route("/", function () {
-    return Promise.all([charger("carnet", "ap_carnet"), charger("depots", "ap_mes_depots"), charger("missions", "ap_missions")]).then(function (r) {
-      var carnet = r[0], depots = r[1], missions = r[2];
+    return Promise.all([charger("carnet", "ap_carnet"), charger("depots", "ap_mes_depots"), charger("missions", "ap_missions"), chargerJeu()]).then(function (r) {
+      var carnet = r[0], depots = r[1], missions = r[2], jeu = r[3];
       var finJour = new Date(cleJour(new Date()) + "T23:59:59");
       var rappels = carnet.filter(function (f) { return f.etape === "a_rappeler" && f.rappel_le && new Date(f.rappel_le) <= finJour; }).sort(function (a, b) { return a.rappel_le < b.rappel_le ? -1 : 1; });
       var enCoursN = depots.filter(function (d) { return EN_COURS.indexOf(d.statut) >= 0; }).length;
@@ -2244,59 +2905,196 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       var payees = depots.filter(function (d) { return d.commission_statut === "payee"; }).reduce(function (s, d) { return s + Number(d.commission || 0); }, 0);
       var heure = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: TZ }).format(new Date()));
       var salut = (heure >= 18 ? "Bonsoir" : "Bonjour") + (prenom(etat.moi.nom) ? " " + prenom(etat.moi.nom) : "");
+      var jourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date());
+      var objectif = objectifAppels(), restants = Math.max(0, objectif - jeu.jour.appels);
+      var aAppeler = carnet.filter(function (f) { return f.etape === "a_appeler"; });
+      var prochaine = rappels[0] || aAppeler[aAppeler.length - 1] || null;
+      var phrase = restants === 0 ? "Objectif du jour atteint. Le reste, c'est du bonus."
+        : jeu.jour.appels ? "Encore " + pluriel(restants, "appel") + " pour boucler votre objectif du jour."
+        : rappels.length ? (rappels.length > 1 ? rappels.length + " rappels vous attendent" : "Un rappel vous attend") + " aujourd'hui."
+        : "Votre journée, vos leads, vos missions.";
 
-      var blocRappels = h("section", { class: "carte" },
+      function raccourci(chemin, ico, libelle, sous, nom, or) {
+        return h("a", { class: "raccourci" + (or ? " raccourci-or" : ""), href: "#" + chemin, "aria-label": nom }, h("span", { class: "tuile" }, icone(ico)), h("span", null, libelle, h("small", null, sous)));
+      }
+      var cible = prochaine ? (prochaine.societe || prochaine.contact) : "";
+      var raccourcis = h("nav", { class: "raccourcis z-racc", "aria-label": "Raccourcis" },
+        raccourci(prochaine ? "/appel/" + prochaine.id : "/carnet", "telephone", "Appeler", prochaine ? cible : "Ouvrir le carnet", prochaine ? "Reprendre les appels : " + cible : "Ouvrir le carnet", true),
+        raccourci("/recherche", "loupe", "Trouver", "Des entreprises à appeler", "Trouver des entreprises"),
+        raccourci("/fiche/nouvelle", "plus", "Ajouter", "Une fiche au carnet", "Nouvelle fiche"),
+        raccourci("/transmettre", "envoi", "Transmettre", "Un lead au client", "Transmettre un lead"));
+
+      function defi(ico, nom, val, but) {
+        var fait = val >= but;
+        return h("div", { class: "defi" + (fait ? " fait" : "") }, h("span", { class: "tuile" }, icone(fait ? "coche" : ico)),
+          h("div", null, h("div", { class: "defi-nom" }, nom), jauge(val / but, fait ? "verte" : "")),
+          h("div", { class: "defi-compte" }, fait ? "Fait" : val + "/" + but));
+      }
+      var nbFaits = [jeu.jour.appels >= objectif, jeu.jour.ajouts >= 5, jeu.jour.leads >= 1].filter(Boolean).length;
+      var blocDefis = h("section", { class: "carte lueur z-defis" },
+        h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour"), badge(nbFaits + " sur 3", nbFaits === 3 ? "vert" : "gris", true)),
+        h("div", { class: "defis-liste" },
+          defi("telephone", "Passer " + objectif + " appels", jeu.jour.appels, objectif),
+          defi("batiment", "Ajouter 5 entreprises au carnet", jeu.jour.ajouts, 5),
+          defi("envoi", "Transmettre un lead", jeu.jour.leads, 1)),
+        h("div", { class: "defis-pied" }, h("span", null, "Gagné aujourd'hui"), h("strong", { "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")));
+
+      var blocRappels = h("section", { class: "carte z-rappels" },
         h("div", { class: "carte-titre" }, h("h2", null, "À rappeler aujourd'hui"), rappels.length ? badge(String(rappels.length), "jaune", true) : null),
         rappels.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, rappels.map(function (f) {
           var enRetard = new Date(f.rappel_le) < new Date();
           return h("li", null, h("a", { class: "ligne", href: "#/appel/" + f.id },
+            h("span", { class: "tuile-mono" + (enRetard ? " or" : "") }, icone("telephone")),
             h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.contact, f.ville].filter(Boolean).join(" · "))),
             h("div", { class: "ligne-fin" }, badge(fmtHeure.format(new Date(f.rappel_le)), enRetard ? "orange" : "jaune", true)),
             icone("chevron", "chevron")));
         })) : h("div", { class: "carte-corps attenue" }, "Rien de prévu pour aujourd'hui.")
       );
-      var chiffres4 = h("div", { class: "grille grille-chiffres grille-4", style: { marginTop: "14px" } },
-        h("a", { class: "carte chiffre", href: "#/leads", style: { textDecoration: "none", color: "inherit" } }, h("div", { class: "lib" }, "Leads en cours"), h("div", { class: "val" }, String(enCoursN))),
-        h("a", { class: "carte chiffre", href: "#/leads", style: { textDecoration: "none", color: "inherit" } }, h("div", { class: "lib" }, "Affaires signées"), h("div", { class: "val" }, String(signes))),
-        h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Commissions à recevoir"), h("div", { class: "val accent" }, euros(dues))),
-        h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Déjà payées"), h("div", { class: "val" }, euros(payees)))
-      );
-      var blocMissions = h("section", { class: "carte", style: { marginTop: "14px" } },
+
+      var blocGains = h("section", { class: "carte lueur z-gains" },
+        h("div", { class: "carte-titre" }, h("h2", null, "Vos gains"), h("a", { href: "#/leads", class: "petit" }, "Mes leads")),
+        h("div", { class: "gains-tete chiffre" }, h("div", { class: "lib" }, "Commissions à recevoir"), h("div", { class: "val accent" }, euros(dues))),
+        h("div", { class: "gains-trio" },
+          h("div", { class: "chiffre" }, h("div", { class: "lib" }, "Déjà payées"), h("div", { class: "val" }, euros(payees))),
+          h("a", { class: "chiffre", href: "#/leads" }, h("div", { class: "lib" }, "Leads en cours"), h("div", { class: "val" }, String(enCoursN))),
+          h("a", { class: "chiffre", href: "#/leads" }, h("div", { class: "lib" }, "Affaires signées"), h("div", { class: "val" }, String(signes)))));
+
+      // Le succès le plus proche d'abord : c'est lui qui donne envie de passer un appel de plus.
+      var acquis = jeu.succes.filter(function (s) { return s.acquis; });
+      var aVenir = jeu.succes.filter(function (s) { return !s.acquis; }).sort(function (a, b) { return b.val / b.but - a.val / a.but; });
+      var vitrine2 = aVenir.slice(0, 1).concat(acquis, aVenir.slice(1)).slice(0, 9);
+      var blocSucces = h("section", { class: "carte z-succes" },
+        h("div", { class: "carte-titre" }, h("h2", null, "Succès"), h("a", { href: "#/progression", class: "petit" }, acquis.length + " sur " + jeu.succes.length)),
+        h("div", { class: "medailles" }, vitrine2.map(medaille)));
+
+      var blocMissions = h("section", { class: "carte z-missions" },
         h("div", { class: "carte-titre" }, h("h2", null, "Missions ouvertes"), h("a", { href: "#/missions", class: "petit" }, "Tout voir")),
         missions.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, missions.slice(0, 4).map(function (m) {
-          return h("li", null, h("a", { class: "ligne", href: "#/mission/" + m.id }, h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, m.titre), h("div", { class: "ligne-sous" }, m.client + (m.zone ? " · " + m.zone : ""))), icone("chevron", "chevron")));
+          return h("li", null, h("a", { class: "ligne", href: "#/mission/" + m.id }, h("span", { class: "tuile-mono" }, initiales(m.client)),
+            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, m.titre), h("div", { class: "ligne-sous" }, m.client + (m.zone ? " · " + m.zone : ""))), icone("chevron", "chevron")));
         })) : h("div", { class: "carte-corps attenue" }, "Aucune mission ouverte pour le moment.")
       );
+
+      var lus = modulesLus().length;
+      var blocGuide = h("a", { class: "carte ligne z-guide", href: "#/demarrer" }, h("span", { class: "tuile-mono or" }, icone("ampoule")),
+        h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Prise en main"),
+          h("div", { class: "ligne-sous" }, lus >= 5 ? "Les cinq modules sont lus. À relire quand vous voulez." : lus ? lus + " sur 5 modules lus" : "Cinq modules courts pour maîtriser l'activité"),
+          lus > 0 && lus < 5 ? h("div", { style: { marginTop: "8px", maxWidth: "220px" } }, jauge(lus / 5)) : null),
+        icone("chevron", "chevron"));
+
       return {
         titre: "Accueil",
-        contenu: [
-          entete(salut, "Votre journée, vos leads, vos missions.", [
-            h("a", { class: "btn", href: "#/recherche" }, icone("loupe"), "Trouver des entreprises"),
-            h("a", { class: "btn", href: "#/fiche/nouvelle" }, icone("plus"), "Nouvelle fiche"),
-            h("a", { class: "btn btn-primaire", href: "#/transmettre" }, icone("envoi"), "Transmettre un lead")
-          ]),
-          blocRappels, chiffres4, blocMissions
-        ]
+        contenu: h("div", { class: "accueil" },
+          h("div", { class: "z-salut" }, h("p", { class: "surtitre" }, jourLong), h("h1", null, salut), h("p", { class: "sous" }, phrase)),
+          blocHeros(jeu, true), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
+        apres: function () { feter(jeu); }
       };
     });
   });
 
-  var filtreCarnet = "tout", rechercheCarnet = "";
+  /* Progression : le détail de ce que l'accueil résume */
+  route("/progression", function () {
+    return chargerJeu().then(function (jeu) {
+      var objectif = objectifAppels(), niv = jeu.niveau;
+      var choix = h("div", { class: "puces", role: "group", "aria-label": "Objectif d'appels par jour", style: { margin: "12px 0 0" } }, OBJECTIFS.map(function (n) {
+        return h("button", { class: "puce", type: "button", "aria-pressed": n === objectif ? "true" : "false", onclick: function () { ecrire("hiranali-objectif", String(n)); rendre(); } }, n + " appels");
+      }));
+      var points = [], d = new Date(jeu.auj + "T12:00:00Z");
+      var fmtCourt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "UTC" }), fmtLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+      d.setUTCDate(d.getUTCDate() - 13);
+      for (var i = 0; i < 14; i++) {
+        var j = jeu.parJour[d.toISOString().slice(0, 10)];
+        points.push({ v: j ? j.appels : 0, court: fmtCourt.format(d), long: fmtLong.format(d) });
+        d.setUTCDate(d.getUTCDate() + 1);
+      }
+      var acquis = jeu.succes.filter(function (s) { return s.acquis; }).length;
+      return {
+        titre: "Progression",
+        contenu: [
+          retour("/", "Accueil"),
+          entete("Progression", "Vos points, votre niveau, vos succès. Vous seul les voyez."),
+          blocHeros(jeu, false),
+          jeu.indisponible ? h("div", { class: "note ton-orange", style: { marginTop: "16px" } }, icone("info"), "Le suivi d'activité n'est pas encore activé sur cette plateforme. Les points apparaîtront dès qu'il le sera.") : null,
+          h("section", { class: "carte carte-corps", style: { marginTop: "16px" } },
+            h("h2", null, "Votre objectif d'appels par jour"),
+            h("p", { class: "attenue petit", style: { marginTop: "6px" } }, "C'est vous qui le fixez. Il règle l'anneau de l'accueil et le premier défi du jour."),
+            choix),
+          h("div", { style: { marginTop: "16px" } }, graphiqueBarres("Vos appels, jour par jour", "Les 14 derniers jours. Record : " + pluriel(jeu.meilleur, "appel") + " en une journée, série la plus longue de " + pluriel(jeu.record, "jour") + ".", points, function (v) { return fmtNombre.format(v); })),
+          h("section", { class: "carte", style: { marginTop: "16px" } },
+            h("div", { class: "carte-titre" }, h("h2", null, "Succès"), h("span", { class: "petit discret" }, acquis + " sur " + jeu.succes.length)),
+            h("div", { class: "medailles-grille" }, jeu.succes.map(medaille))),
+          h("section", { class: "carte", style: { marginTop: "16px" } },
+            h("div", { class: "carte-titre" }, h("h2", null, "Niveaux")),
+            h("ol", { class: "niveaux" }, NIVEAUX.map(function (n, k) {
+              return h("li", { class: k + 1 === niv.rang ? "ici" : k + 1 < niv.rang ? "passe" : null, "aria-current": k + 1 === niv.rang ? "true" : null },
+                h("span", { class: "rang" }, String(k + 1)), h("span", { class: "n" }, n[1]), h("span", { class: "s" }, fmtNombre.format(n[0]) + " XP"));
+            }))),
+          h("section", { class: "carte", style: { marginTop: "16px" } },
+            h("div", { class: "carte-titre" }, h("h2", null, "Ce qui rapporte des points")),
+            h("dl", { class: "bareme" },
+              h("dt", null, "Un appel noté dans le guide"), h("dd", null, "+" + BAREME.appel),
+              h("dt", null, "Une entreprise ajoutée au carnet"), h("dd", null, "+" + BAREME.ajout),
+              h("dt", null, "Un lead transmis"), h("dd", null, "+" + BAREME.lead),
+              h("dt", null, "Un lead jugé recevable par le client"), h("dd", null, "+" + BAREME.recevable),
+              h("dt", null, "Un rendez-vous tenu"), h("dd", null, "+" + BAREME.rdv),
+              h("dt", null, "Une affaire signée"), h("dd", null, "+" + BAREME.signe)),
+            h("p", { class: "tres-petit discret", style: { padding: "0 20px 18px" } }, "La qualité paie plus que le volume : un lead recevable vaut dix appels. Les points comptent jusqu'à " + PLAFOND.appels + " appels et " + PLAFOND.ajouts + " ajouts par jour. Ils servent de repère personnel et ne changent rien à vos commissions."))
+        ],
+        apres: function () { feter(jeu); }
+      };
+    });
+  });
+
+  /* Prise en main : cinq modules courts, à relire quand on veut */
+  route("/demarrer", function () {
+    return charger("missions", "ap_missions").then(function (missions) {
+      var m = missions[0];
+      var lus = modulesLus(), etatLus = h("p", { class: "petit discret", role: "status", style: { margin: "-6px 0 14px" } });
+      function marquer(n) {
+        if (lus.indexOf(n) < 0) { lus.push(n); ecrire("hiranali-guide", JSON.stringify(lus)); }
+        etatLus.textContent = lus.length >= 5 ? "Les cinq modules sont lus." : lus.length + " sur 5 modules lus.";
+      }
+      marquer(1);
+      function module(n, titre, corps, lien) {
+        return h("details", { class: "detail", open: n === 1 ? true : null, ontoggle: function (e) { if (e.currentTarget.open) marquer(n); } }, h("summary", null, h("span", null, n + ". " + titre), icone("bas")),
+          h("div", { class: "detail-corps" }, texteRiche(corps), lien ? h("div", { class: "actions", style: { marginTop: "14px" } }, h("a", { class: "btn btn-petit", href: "#" + lien[0] }, lien[1])) : null));
+      }
+      var questions = m && (m.questions || []).length ? m.questions.map(function (q) { return "- **" + q.libelle + "**" + (q.aide ? " " + q.aide + "." : ""); }).join("\n") : "- Les questions apparaîtront ici dès qu'une mission sera ouverte.";
+      return { titre: "Prise en main", etroit: true, contenu: [
+        retour("/", "Accueil"),
+        entete("Prise en main", "Cinq modules courts. Comptez cinq minutes, et revenez-y quand vous voulez."),
+        etatLus,
+        h("div", { class: "carte" },
+          module(1, "Votre rôle en une minute", "Vous repérez des entreprises qui ont un besoin, vous les appelez, et vous les mettez en relation avec un conseiller du client. C'est tout, et c'est déjà un métier.\n\n- Vous êtes indépendant : vos horaires, vos fichiers, votre rythme.\n- Vous ne vendez pas : ni prix, ni contrat, ni négociation.\n- Vous êtes payé au résultat, selon la mission.\n- Un lead ne part qu'avec l'accord de la personne.", ["/missions", "Voir les missions"]),
+          module(2, "Trouver qui appeler", "La recherche interroge l'annuaire public des entreprises : une ville, un rayon, une date de création, un secteur.\n\n- Ajoutez les entreprises qui correspondent à la cible de la mission, une par une ou toutes d'un coup.\n- Elles arrivent dans votre carnet, à l'étape « À appeler », rangées par mission.\n- L'annuaire ne donne pas le téléphone : un lien vous aide à le chercher.\n- Votre carnet est privé. Personne d'autre ne le voit.", ["/recherche", "Ouvrir la recherche"]),
+          module(3, "Réussir l'appel", "Ouvrez une fiche, puis le guide d'appel : la trame avance étape par étape, avec quoi dire selon la réponse.\n\n- Dites qui vous êtes et pour qui vous appelez dès la première phrase.\n- Posez une question, puis taisez-vous : celui qui écoute apprend ce qu'il faut proposer.\n- Ne récitez pas. La trame est un fil, pas un texte à lire.\n- Un refus poli vaut mieux qu'un rendez-vous arraché, qui ne tiendra pas.", ["/carnet", "Ouvrir le carnet"]),
+          module(4, "Les questions clés", "Ces questions font la valeur de votre lead : le conseiller arrive préparé, et le rendez-vous a plus de chances d'aboutir." + (m ? "\n\n## " + m.titre : "") + "\n" + questions + "\n\nNotez les mots exacts de la personne. Vos réponses partent avec le lead.", m ? ["/mission/" + m.id, "Voir la mission"] : null),
+          module(5, "Transmettre un lead recevable", "- Vérifiez le SIREN : il se contrôle tout seul et garantit votre antériorité.\n- Cochez l'accord de la personne. Sans un oui clair, on ne transmet pas.\n- Proposez un rendez-vous daté, avec le décideur présent.\n- Le lead est horodaté à la seconde. Vous suivez ensuite son statut et votre commission dans « Mes leads ».", ["/transmettre", "Transmettre un lead"]))
+      ] };
+    });
+  });
+
+  var filtreCarnet = "tout", rechercheCarnet = "", missionCarnet = "";
   route("/carnet", function () {
     return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions")]).then(function (r) {
-      var carnet = r[0];
+      var carnet = r[0], missions = r[1];
+      var demandee = (location.hash.match(/[?&]mission=([^&]+)/) || [])[1];
+      if (demandee) missionCarnet = demandee;
+      if (missionCarnet && !missions.some(function (m) { return m.id === missionCarnet; })) missionCarnet = "";
+      var selMission = missions.length ? liste([["", "Toutes les missions"]].concat(missions.map(function (m) { return [m.id, m.titre + " · " + m.client]; })), missionCarnet, { "aria-label": "Filtrer par mission", style: { marginBottom: "12px" }, onchange: function (e) { missionCarnet = e.target.value; dessiner(); } }) : null;
       var zoneListe = h("div", { class: "carte" });
       var puces = h("div", { class: "puces", role: "group", "aria-label": "Filtrer par étape" });
       var filtres = [["tout", "Toutes"]].concat(Object.keys(ETAPES).map(function (k) { return [k, ETAPES[k][0]]; }));
       function dessiner() {
         vider(puces);
+        var jeu = missionCarnet ? carnet.filter(function (x) { return x.mission_id === missionCarnet; }) : carnet;
         filtres.forEach(function (f) {
-          var n = f[0] === "tout" ? carnet.length : carnet.filter(function (x) { return x.etape === f[0]; }).length;
+          var n = f[0] === "tout" ? jeu.length : jeu.filter(function (x) { return x.etape === f[0]; }).length;
           if (f[0] !== "tout" && !n) return;
           puces.appendChild(h("button", { class: "puce", type: "button", "aria-pressed": filtreCarnet === f[0] ? "true" : "false", onclick: function () { filtreCarnet = f[0]; dessiner(); } }, f[1], h("span", { class: "compte" }, String(n))));
         });
         var q = normaliser(rechercheCarnet);
-        var vus = carnet.filter(function (f) {
+        var vus = jeu.filter(function (f) {
           if (filtreCarnet !== "tout" && f.etape !== filtreCarnet) return false;
           if (!q) return true;
           return normaliser([f.societe, f.contact, f.ville, f.telephone, f.activite].join(" ")).indexOf(q) >= 0;
@@ -2323,7 +3121,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         contenu: [
           entete("Carnet", "Vos prospects, rien qu'à vous.", [h("a", { class: "btn btn-primaire", href: "#/fiche/nouvelle" }, icone("plus"), "Nouvelle fiche")]),
           h("div", { class: "recherche" }, icone("loupe"), champRecherche),
-          puces, zoneListe,
+          selMission, puces, zoneListe,
           h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Ce carnet est privé : ni la société ni ses clients n'y ont accès depuis cet espace.")
         ]
       };
@@ -2485,6 +3283,16 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         enCours(bLancer, true); dessiner(true);
         lot().then(function () { enCours(bLancer, false); dessiner(false); });
       }
+      function toutAjouter(lot2, bouton) {
+        enCours(bouton, true);
+        var faits = 0;
+        lot2.reduce(function (suite, e) {
+          return suite.then(function () {
+            var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
+            return appel("ap_carnet_enregistrer", { p: { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 } }).then(function (f) { dansCarnet[e.siren] = f.id; faits++; });
+          });
+        }, Promise.resolve()).then(function () { etat.carnet = null; toast(faits + " fiches ajoutées au carnet."); dessiner(false); }, function (er) { etat.carnet = null; surErreur(er); dessiner(false); });
+      }
       function ajouter(e, bouton) {
         enCours(bouton, true);
         var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
@@ -2502,6 +3310,10 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         zone.appendChild(h("div", { class: "note" + (rech.fictif ? " ton-orange" : "") }, icone("info"), h("span", { id: "bilan-recherche" }, bilan)));
         var tri = rech.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
         if (tri.length) {
+          var aAjouter = tri.filter(function (e) { return !dansCarnet[e.siren]; });
+          zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
+            aAjouter.length > 1 && !enRoute ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
+            h("a", { class: "btn btn-plat", href: "#/carnet" + (rech.mission ? "?mission=" + rech.mission : "") }, "Voir ma liste à appeler", icone("chevron"))));
           zone.appendChild(h("div", { class: "carte", style: { marginTop: "14px" } }, h("ul", { class: "liste" }, tri.map(function (e) {
             var deja = dansCarnet[e.siren];
             var b = deja ? h("a", { class: "btn btn-petit btn-plat", href: "#/fiche/" + deja }, icone("coche"), "Dans le carnet")
@@ -2721,11 +3533,18 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       dessiner();
 
       function issue(maj, message, ensuite) {
-        var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString() }, maj);
+        var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString() }, maj), ici = location.hash;
         return appel("ap_carnet_enregistrer", { p: d }).then(function (x) {
-          etat.carnet = null; f = x;
-          if (message) toast(message);
-          if (ensuite) ensuite(x); else aller("/carnet");
+          etat.carnet = null; f = x; gagner(BAREME.appel);
+          if (ensuite) { if (message) toast(message); ensuite(x); return; }
+          return charger("carnet", "ap_carnet", true).then(function (carnet) {
+            var file = carnet.filter(function (c) { return c.id !== x.id && c.etape === "a_appeler" && (!x.mission_id || c.mission_id === x.mission_id); });
+            var suite = file[file.length - 1];
+            // Si la personne est déjà partie ailleurs, on ne la ramène pas de force.
+            if (location.hash !== ici) { if (message) toast(message); return; }
+            toast((message ? message + " " : "") + (suite ? "Fiche suivante : " + (suite.societe || suite.contact) + "." : "La liste à appeler est terminée."));
+            aller(suite ? "/appel/" + suite.id : "/carnet");
+          }, function () { if (message) toast(message); aller("/carnet"); });
         }, surErreur);
       }
       function demanderRappel() {
@@ -2882,6 +3701,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
           var fin;
           fin = fenetre(dbl ? "Lead déjà transmis" : "Lead transmis", h("div", null,
             h("div", { class: "succes" + (dbl ? " ton-orange" : "") }, icone(dbl ? "info" : "coche")),
+            dbl ? null : h("div", { class: "xp-centre" }, h("span", { class: "xp-gain" }, "+" + BAREME.lead + " XP")),
             h("div", { class: "note " + (dbl ? "ton-orange" : "ton-vert") }, icone(dbl ? "info" : "coche"),
               dbl ? "Cette entreprise avait déjà été transmise pour cette mission. Votre dépôt est enregistré, mais l'antériorité revient au premier." : "Le lead est parti chez " + (m ? m.client : "le client") + "."),
             h("dl", { class: "cles", style: { marginTop: "16px" } },
@@ -2891,6 +3711,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
             h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads ».")),
             [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
             { surFermeture: function () { aller("/leads"); } });
+          if (!dbl) setTimeout(function () { confettis(); }, 220);
         }, function (e2) { enCours(bouton, false); erreur.textContent = messageErreur(e2); });
       } },
         h("div", { class: "carte carte-corps" },
@@ -2937,7 +3758,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
         if (!vus.length) { zone.appendChild(vide("loupe", "Rien dans ce filtre")); return; }
         zone.appendChild(h("ul", { class: "liste" }, vus.map(function (d) {
           return h("li", null, h("a", { class: "ligne", href: "#/lead/" + d.id },
-            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, d.societe), h("div", { class: "ligne-sous" }, "n° " + d.numero + " · " + d.client + " · " + date(d.depose_le))),
+            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, d.societe), h("div", { class: "ligne-sous" }, "n° " + d.numero + " · " + d.client + " · " + date(d.depose_le)), parcoursLead(d)),
             h("div", { class: "ligne-fin" }, badgeStatut(d.statut, true), d.commission !== null && d.commission !== undefined ? h("span", { class: "tres-petit", style: { fontWeight: "650" } }, euros(d.commission) + " · " + (COMMISSIONS[d.commission_statut] || "")) : null),
             icone("chevron", "chevron")));
         })));
@@ -3081,7 +3902,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
       api.changerMdp(m1.value).then(function () { enCours(bMdp, false); m1.value = ""; m2.value = ""; toast("Mot de passe changé."); }, function (er) { enCours(bMdp, false); errMdp.textContent = messageErreur(er); });
     } }, h("div", { class: "rangee rangee-2" }, champ("Nouveau mot de passe", m1), champ("Confirmation", m2)), errMdp, h("div", { class: "actions", style: { marginTop: "16px" } }, bMdp));
 
-    var theme = lire("apporteurs-theme") || "auto";
+    var theme = lire("apporteurs-theme") || "dark";
     var segTheme = h("div", { class: "segments", role: "tablist", "aria-label": "Apparence" });
     [["auto", "Automatique"], ["light", "Clair"], ["dark", "Sombre"]].forEach(function (o) {
       segTheme.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": theme === o[0] ? "true" : "false", onclick: function (e) {
@@ -3674,8 +4495,10 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
      ================================================================= */
 
   function appliquerTheme() {
-    var t = lire("apporteurs-theme") || "auto";
+    var t = lire("apporteurs-theme") || "dark";
     document.documentElement.setAttribute("data-theme", t);
+    var sombre = t === "dark" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", sombre ? "#06070B" : "#F2F4F8"); });
   }
   appliquerTheme();
 
