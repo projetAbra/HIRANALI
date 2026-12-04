@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="Hiranali, l'espace des apporteurs d'affaires indépendants : trouver des entreprises, guider l'appel, transmettre des leads horodatés.">
+<meta name="description" content="Hiranali. Juste des adultes qui parlent affaires. L'espace des apporteurs d'affaires indépendants : trouver des entreprises, guider l'appel, transmettre des leads horodatés.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hiranali">
 <meta property="og:title" content="Hiranali">
-<meta property="og:description" content="Trouver. Appeler. Transmettre. L'espace des apporteurs d'affaires indépendants.">
+<meta property="og:description" content="Juste des adultes qui parlent affaires. L'espace des apporteurs d'affaires indépendants.">
 <meta property="og:image" content="https://projetabra.github.io/HIRANALI/marque/apercu.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -782,6 +782,14 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 @keyframes glisse-d { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
 @keyframes glisse-g { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
 
+/* Le slogan : sous le nom sur téléphone, en grand dans la vitrine sur grand écran */
+.acces-carte .marque { margin-bottom: 8px; }
+.marque-slogan { margin: 0 0 26px; color: var(--attenue); font-size: 15.5px; font-weight: 500; letter-spacing: -0.012em; }
+@media (min-width: 960px) {
+  .marque-slogan { display: none; }
+  .acces-carte .marque { margin-bottom: 26px; }
+  .vitrine-titre { font-size: 46px; max-width: none; line-height: 1.06; }
+}
 @media print {
   .barre, .onglets, .pied-collant, .bandeau-demo, .actions { display: none !important; }
   .page { padding: 0 !important; }
@@ -804,6 +812,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
 
   var CONFIG = window.PLATEFORME || {};
   var TZ = "Europe/Paris";
+  var SLOGAN = "Juste des adultes qui parlent affaires.";
   var racine = document.getElementById("racine");
 
   function h(tag, attrs) {
@@ -1898,7 +1907,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
   window.addEventListener("resize", debounce(placerIndic, 80));
   function vitrine() {
     function p(ico, fort, texte) { return h("li", null, icone(ico), h("span", null, h("strong", null, fort), " " + texte)); }
-    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", null, h("div", { class: "vitrine-signe" }, signe(true)), h("p", { class: "vitrine-titre" }, "Trouver. Appeler. Transmettre.")),
+    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", null, h("div", { class: "vitrine-signe" }, signe(true)), h("p", { class: "vitrine-titre" }, "Juste des adultes", h("br"), "qui parlent affaires.")),
       h("ul", { class: "vitrine-points" }, p("loupe", "Des entreprises ciblées.", "Par ville, rayon, date de création et secteur."), p("cible", "Un guide pendant l'appel.", "La trame, les questions, les réponses aux objections."), p("bouclier", "Chaque lead horodaté.", "L'antériorité est établie à la seconde.")));
   }
 
@@ -1953,6 +1962,7 @@ dialog.palette { width: min(600px, calc(100vw - 24px)); margin-top: 12vh; overfl
     vider(racine);
     var carte = h("main", { class: "acces" }, h("div", { class: "acces-carte vue-entree" },
       h("div", { class: "marque" }, signe(true), h("span", { class: "marque-nom" }, (etat.moi && etat.moi.plateforme && etat.moi.plateforme.nom) || CONFIG.nom || "Hiranali")),
+      h("p", { class: "marque-slogan" }, SLOGAN),
       enfants), vitrine());
     racine.appendChild(carte);
     var premier = carte.querySelector("input, button");
