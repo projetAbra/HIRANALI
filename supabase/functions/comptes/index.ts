@@ -89,6 +89,16 @@ function texte(v, max) {
   return String(v ?? "").trim().slice(0, max);
 }
 
+// Mobile au format international (+33612345678). Un numéro français saisi en 06 ou 07 est converti.
+// Ce numéro sert à la connexion par code SMS.
+function mobileE164(v) {
+  let t = String(v ?? "").replace(/[^\d+]/g, "");
+  if (t.startsWith("00")) t = "+" + t.slice(2);
+  if (/^0[1-9]\d{8}$/.test(t)) t = "+33" + t.slice(1);
+  if (/^33[1-9]\d{8}$/.test(t)) t = "+" + t;
+  return /^\+[1-9]\d{7,14}$/.test(t) ? t : "";
+}
+
 function emailValide(v) {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
 }
@@ -117,6 +127,7 @@ async function creer(base, cle, demande) {
   const invitation = await rpc(base, cle, "ap_srv_inviter", { p_email: email });
   if (!invitation.ok) return reponse({ erreur: "Invitation impossible : " + messageServeur(invitation) }, 400);
 
+  const mobile = mobileE164(demande.telephone);
   const motDePasse = motDePasseProvisoire();
   const compte = await appeler(base + "/auth/v1/admin/users", {
     method: "POST",
@@ -125,11 +136,13 @@ async function creer(base, cle, demande) {
       email,
       password: motDePasse,
       email_confirm: true,
+      ...(mobile ? { phone: mobile, phone_confirm: true } : {}),
       user_metadata: { nom: texte(demande.nom, 160) },
     }),
   });
   if (!compte.ok) {
     const m = messageServeur(compte);
+    if (/phone/i.test(m)) return reponse({ erreur: "Ce numéro de mobile est déjà rattaché à un autre compte." }, 409);
     if (compte.statut === 422 || /already|exists|registered/i.test(m)) {
       return reponse({ erreur: "Cette adresse a déjà un compte. Utilisez plutôt « Réinitialiser l'accès »." }, 409);
     }
@@ -158,7 +171,27 @@ async function creer(base, cle, demande) {
     });
     return reponse({ erreur: "Profil impossible à créer : " + messageServeur(profil) }, 400);
   }
-  return reponse({ user_id: userId, email, mot_de_passe: motDePasse });
+  return reponse({ user_id: userId, email, mot_de_passe: motDePasse, sms: !!mobile });
+}
+
+// Reporte sur le compte le mobile qui reçoit les codes de connexion. Un numéro vide retire la connexion par SMS.
+async function changerTelephone(base, cle, demande) {
+  const userId = texte(demande.user_id, 40);
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return reponse({ erreur: "Personne inconnue." }, 400);
+  const brut = texte(demande.telephone, 40);
+  const mobile = mobileE164(brut);
+  if (brut && !mobile) return reponse({ erreur: "Numéro de mobile invalide. Exemple : 06 12 34 56 78." }, 400);
+  const maj = await appeler(base + "/auth/v1/admin/users/" + encodeURIComponent(userId), {
+    method: "PUT",
+    headers: entetesServeur(cle),
+    body: JSON.stringify(mobile ? { phone: mobile, phone_confirm: true } : { phone: "" }),
+  });
+  if (!maj.ok) {
+    const m = messageServeur(maj);
+    if (maj.statut === 422 || /already|exists|registered/i.test(m)) return reponse({ erreur: "Ce numéro de mobile est déjà rattaché à un autre compte." }, 409);
+    return reponse({ erreur: "Mise à jour du numéro impossible : " + m }, 502);
+  }
+  return reponse({ user_id: userId, sms: !!mobile });
 }
 
 async function reinitialiser(base, cle, demande) {
@@ -211,6 +244,7 @@ export async function traiter(req) {
   if (!demande || typeof demande !== "object") return reponse({ erreur: "Requête illisible." }, 400);
   if (demande.action === "creer") return creer(base, cle, demande);
   if (demande.action === "reinitialiser") return reinitialiser(base, cle, demande);
+  if (demande.action === "telephone") return changerTelephone(base, cle, demande);
   return reponse({ erreur: "Action inconnue." }, 400);
 }
 

@@ -67,3 +67,16 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - Couleurs : encre #0E0F12, ivoire #F5F2EA, or #E3B341 (seul accent), or profond #B8860B pour les textes et les graphiques.
 - `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
 - `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
+
+## Connexion par code SMS
+
+L'écran de connexion demande le numéro de mobile, puis le code reçu par SMS. Le mot de passe reste possible en secours.
+C'est le service d'authentification de Supabase qui envoie et vérifie les codes. Pour l'activer :
+
+1. Ouvrir un compte chez l'un des fournisseurs pris en charge par Supabase : Twilio, MessageBird, Vonage ou Textlocal.
+2. Dans Supabase : Authentication, Sign In / Providers, Phone. Activer, choisir le fournisseur, coller ses identifiants.
+3. Au même endroit, ramener la durée de validité du code à 600 secondes (elle est d'une heure par défaut).
+4. Renseigner le mobile de chaque personne dans Réseau : il est reporté sur son compte par la fonction `comptes`.
+
+Tant que l'étape 2 n'est pas faite, l'écran indique que la connexion par SMS n'est pas activée et renvoie vers le mot de passe.
+Aucun SMS ne part vers un numéro qui n'a pas de compte.
