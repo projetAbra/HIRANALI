@@ -102,7 +102,7 @@ with sync_playwright() as p:
         dlg.get_by_role("button", name="Créer l'accès").click()
         mdp_apporteur = secret_affiche(page)
         assert re.fullmatch(r"[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}", mdp_apporteur), mdp_apporteur
-        expect(page.get_by_text("Pas encore connecté")).to_be_visible()
+        expect(page.get_by_text("Invité", exact=True)).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-01-admin-reseau.png"), full_page=True)
         deconnexion(page)
 

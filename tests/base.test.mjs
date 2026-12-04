@@ -47,6 +47,8 @@ await db.exec(`
 
 const migration = readFileSync(new URL('../supabase/migrations/0001_base.sql', import.meta.url), 'utf8');
 await db.exec(migration);
+// Le rattrapage doit pouvoir être rejoué sans effet sur une base déjà complète.
+await db.exec(readFileSync(new URL('../supabase/migrations/0002_suppression_carnet.sql', import.meta.url), 'utf8'));
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {

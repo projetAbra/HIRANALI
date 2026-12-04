@@ -59,3 +59,10 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - Contrôle du SIREN ou du SIRET saisi (clé de contrôle, puis annuaire) et remplissage des champs.
 - Trame d'appel avec relances « selon sa réponse », et modèle de mission pour les entreprises de moins de deux ans.
 - Police Inter Tight embarquée (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.
+
+## Marque Hiranali
+
+- `marque/` : signe, logo clair et sombre (SVG), icônes d'application, aperçu de lien.
+- Couleurs : encre #0E0F12, ivoire #F5F2EA, or #E3B341 (seul accent), or profond #B8860B pour les textes et les graphiques.
+- `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
+- `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
