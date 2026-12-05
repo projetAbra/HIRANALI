@@ -1,6 +1,6 @@
 """Captures de l'interface (démo) pour le film : contenu pleine page sans barres fixes, barres à part, boîtes des éléments."""
 import json, pathlib, re, sys, time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 ICI = pathlib.Path(__file__).parent
 ECR = ICI / "ecrans"
@@ -14,14 +14,16 @@ from playwright.sync_api import sync_playwright, expect
 LENT = {"actif": False}
 CACHE_CSS = "header.barre, nav.onglets, .pied-collant, #toasts, .toast, .xp-vol { visibility: hidden !important; }"
 INIT = """
-(() => { const s = document.createElement('style'); s.textContent = '.bandeau-demo{display:none!important}';
+(() => { const s = document.createElement('style'); s.textContent = '.bandeau-demo{display:none!important} .z-video,.carte-video{display:none!important}';
   document.documentElement.appendChild(s); })();
 """
 
 def role(page, libelle):
     page.goto(ns["URL"])
     page.get_by_role("button", name=libelle).click()
-    page.add_style_tag(content=".bandeau-demo{display:none!important}")
+    # La carte « Hiranali en vidéo » n'existait pas au tournage : on la retire, avec la rangée qu'elle ajoute à la grille de l'accueil.
+    page.add_style_tag(content='.bandeau-demo{display:none!important} .z-video,.carte-video{display:none!important} '
+                       '.accueil.avec-video{grid-template-areas:"salut" "heros" "racc" "defis" "rappels" "gains" "succes" "missions" "guide"!important}')
     page.wait_for_timeout(500)
 
 def boite(page, loc):
@@ -62,6 +64,9 @@ with sync_playwright() as p:
     nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     ctx = nav.new_context(locale="fr-FR", timezone_id="Europe/Paris", viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
     ctx.add_init_script(INIT)
+    # Horloge du navigateur fixée au moment du tournage d'origine (vendredi 4 décembre 2026, 16 h 31) :
+    # les dates relatives de la démo, les défis et la série restent ceux du film.
+    ctx.clock.install(time=datetime(2026, 12, 4, 15, 31, tzinfo=timezone.utc))
     ctx.set_default_timeout(10000)
     ns["brancher_annuaire"](ctx)
     # Annuaire ralenti à la demande, pour saisir la lecture en cours.
@@ -132,8 +137,9 @@ with sync_playwright() as p:
     expect(page.get_by_text("Vérifié : JEUNE POUSSE TEST, active")).to_be_visible()
     page.get_by_label("Contact", exact=True).fill("Chloé Martin")
     page.get_by_label("Téléphone", exact=True).fill("02 31 45 67 89")
-    rdv = (datetime.now() + timedelta(days=4)).replace(hour=11, minute=0, second=0, microsecond=0)
-    page.locator('input[type="datetime-local"]').fill(rdv.strftime("%Y-%m-%dT%H:%M"))
+    # Plus de date de rendez-vous : le moment du rappel, et la réponse sur l'engagement
+    page.get_by_role("button", name="Demain matin", exact=True).click()
+    page.get_by_role("tab", name="Non", exact=True).click()
     page.get_by_label("Le besoin").fill("Deux lignes fixes et la fibre pour l'ouverture de l'atelier.")
     page.locator('label.case input[type="checkbox"]').check()
     capturer(page, "transmettre", {"siren": page.get_by_label("SIREN ou SIRET"), "verifie": page.get_by_text("Vérifié : JEUNE POUSSE TEST, active"),

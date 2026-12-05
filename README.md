@@ -106,7 +106,7 @@ Mot de passe oublié : l'administrateur en génère un nouveau depuis la page Ac
 
 ## Missions et clients
 
-- Le nom d'un client (OOB, par exemple) se modifie depuis la page d'une de ses missions, « Renommer », ou depuis sa fiche dans Réseau. Il change partout.
+- Le nom d'un client se modifie depuis la page d'une de ses missions, « Renommer », ou depuis sa fiche dans Réseau. Il change partout.
 - Une mission qui n'a reçu aucun lead se supprime. Une mission qui en a reçu se ferme : leur historique et les commissions restent.
 - Un client sans mission ni accès se supprime. Sinon, on le passe en Inactif.
 

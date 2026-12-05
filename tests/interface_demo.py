@@ -116,7 +116,7 @@ def parcours_apporteur(page, suffixe):
     capture(page, f"11-lead-detail-{suffixe}")
 
     page.locator(".onglets").get_by_text("Missions").click()
-    page.get_by_role("link", name="Jeunes entreprises : télécoms Orange Business").first.click()
+    page.get_by_role("link", name="Jeunes entreprises : télécoms et internet").first.click()
     expect(page.get_by_role("heading", name="La trame d'appel")).to_be_visible()
     capture(page, f"12-mission-{suffixe}")
     # Le délai de rappel remplace bien le jeton {delai}, dans la trame comme dans les règles
@@ -188,7 +188,7 @@ def parcours_admin(page, suffixe):
     page.get_by_role("button", name="Fermer", exact=True).last.click()
 
     page.get_by_role("tab", name="Clients").click()
-    page.get_by_role("link", name="OOB").click()
+    page.get_by_role("link", name="Télécoms Exemple").click()
     expect(page.get_by_role("heading", name="Accès client")).to_be_visible()
     capture(page, f"25-admin-client-{suffixe}")
 
@@ -347,7 +347,7 @@ def parcours_recherche(page, suffixe):
     page.goto(URL + "#/demarrer")
     expect(page.get_by_role("heading", name="Prise en main", level=1)).to_be_visible()
     page.get_by_text("4. Les questions clés").click()
-    expect(page.get_by_text("A-t-il déjà un conseiller Orange attitré ?")).to_be_visible()
+    expect(page.get_by_text("A-t-il déjà un conseiller attitré chez son opérateur ?")).to_be_visible()
     capture(page, f"43-prise-en-main-{suffixe}")
 
     page.goto(URL + "#/fiche/nouvelle")
@@ -401,7 +401,7 @@ def parcours_jeu(page, suffixe):
 
     # Une fiche de plus dans la mission, puis trois appels sans réponse : la fiche suivante s'ouvre seule, et le palier tombe.
     page.goto(URL + "#/missions")
-    page.get_by_role("link", name="Jeunes entreprises : télécoms Orange Business").first.click()
+    page.get_by_role("link", name="Jeunes entreprises : télécoms et internet").first.click()
     page.get_by_role("link", name="Prospecter pour cette mission").click()
     page.get_by_label("Entreprise", exact=True).fill("Chaîne Test")
     page.get_by_label("Contact", exact=True).fill("Inès Morel")
@@ -505,18 +505,18 @@ def parcours_droits(page, suffixe):
     page.get_by_role("button", name="Fermer", exact=True).last.click()
     expect(page.get_by_label("Droit de Paul Renard")).to_have_value("gestion")
 
-    # OOB se renomme depuis sa mission ; une mission sans lead se supprime, puis son client.
+    # Le client télécoms se renomme depuis sa mission ; une mission sans lead se supprime, puis son client.
     page.locator(".onglets").get_by_text("Missions").click()
-    page.get_by_role("link", name=re.compile("Jeunes entreprises : télécoms Orange Business")).first.click()
+    page.get_by_role("link", name=re.compile("Jeunes entreprises : télécoms et internet")).first.click()
     expect(page.get_by_role("heading", name="Fermer la mission")).to_be_visible()
-    page.get_by_role("button", name="Renommer « OOB »").click()
-    page.get_by_label("Nom du client").fill("OOB Télécoms")
+    page.get_by_role("button", name="Renommer « Télécoms Exemple »").click()
+    page.get_by_label("Nom du client").fill("Télécoms Exemple Ouest")
     page.locator("dialog").get_by_role("button", name="Renommer").click()
-    expect(page.get_by_text("Client renommé : OOB Télécoms.")).to_be_visible()
-    expect(page.locator(".entete-page .sous")).to_have_text("OOB Télécoms")
+    expect(page.get_by_text("Client renommé : Télécoms Exemple Ouest.")).to_be_visible()
+    expect(page.locator(".entete-page .sous")).to_have_text("Télécoms Exemple Ouest")
     capture(page, f"63-mission-client-{suffixe}")
     page.locator(".onglets").get_by_text("Missions").click()
-    expect(page.get_by_text("OOB Télécoms").first).to_be_visible()
+    expect(page.get_by_text("Télécoms Exemple Ouest").first).to_be_visible()
     page.get_by_role("link", name=re.compile("Assurance des artisans du bâtiment")).click()
     expect(page.get_by_text("Elle n'a reçu aucun lead")).to_be_visible()
     page.get_by_role("button", name="Supprimer la mission").click()

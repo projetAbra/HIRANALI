@@ -2,7 +2,7 @@
 -- Les apporteurs n'ont pas l'agenda des conseillers : chaque lead est un rappel, au moment choisi par le prospect,
 -- et le client s'engage à rappeler dans un délai fixé par mission (72 heures par défaut).
 -- Une mission peut aussi exiger de savoir si le prospect est engagé chez un concurrent : s'il lui reste
--- trop de mois d'engagement (6 pour OOB), le lead est refusé et l'apporteur le note à rappeler plus tard.
+-- trop de mois d'engagement (6 pour la mission télécoms), le lead est refusé et l'apporteur le note à rappeler plus tard.
 -- Les anciens leads « rendez-vous » restent lisibles. Rejouable sans effet.
 
 alter table app.missions

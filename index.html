@@ -1896,12 +1896,12 @@ form.fige .saisie { opacity: .92; }
       },
       clients: [], missions: [], profils: [], carnet: [], depots: [], evenements: []
     };
-    var c1 = { id: nid(), nom: "OOB", secteur: "Télécoms et services numériques", contact_nom: "Thomas Garnier", contact_email: "thomas@example.com", contact_tel: "01 99 00 45 10", note_interne: "Données de démonstration.", actif: true, cree_le: il(60) };
+    var c1 = { id: nid(), nom: "Télécoms Exemple", secteur: "Télécoms et services numériques", contact_nom: "Thomas Garnier", contact_email: "thomas@example.com", contact_tel: "01 99 00 45 10", note_interne: "Données de démonstration.", actif: true, cree_le: il(60) };
     var c2 = { id: nid(), nom: "Énergie Exemple", secteur: "Énergie des professionnels", contact_nom: "Inès Lambert", contact_email: "ines@example.com", contact_tel: "01 99 00 45 20", note_interne: "", actif: true, cree_le: il(40) };
     var c3 = { id: nid(), nom: "Assurance Exemple", secteur: "Assurance des artisans", contact_nom: "Paul Renaud", contact_email: "paul@example.com", contact_tel: "01 99 00 45 30", note_interne: "Démarrage prévu en janvier.", actif: true, cree_le: il(10) };
     db.clients.push(c1, c2, c3);
 
-    var m1 = Object.assign(missionOOB(), {
+    var m1 = Object.assign(missionTelecoms(), {
       id: nid(), client_id: c1.id,
       remuneration: "Exemple fictif : 40 € par rendez-vous tenu, puis 150 € par affaire signée.",
       anteriorite_mois: 12, actif: true, ordre: 1, cree_le: il(50), maj_le: il(5)
@@ -2423,36 +2423,35 @@ form.fige .saisie { opacity: .92; }
       ]
     };
   }
-  // Première mission de la plateforme : OOB, revendeur certifié Orange Business. Elle part du modèle jeunes entreprises.
-  function missionOOB() {
+  // Mission télécoms de la démo : un revendeur agréé d'un grand opérateur. Elle part du modèle jeunes entreprises.
+  function missionTelecoms() {
     var m = modeleJeunes();
-    m.titre = "Jeunes entreprises : télécoms Orange Business";
+    m.titre = "Jeunes entreprises : télécoms et internet";
     m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1; m.rappel_heures = 72; m.engagement_mois_max = 6;
-    m.resume = "OOB est un revendeur certifié Orange Business. Il équipe les TPE et les petites PME : internet et fibre, forfaits mobiles, standard téléphonique, wifi, réseau et cybersécurité. Priorité aux entreprises de moins de deux ans, à qui s'applique 30 % de remise pendant un an.";
-    m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes, sans conseiller Orange attitré\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
-    m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller OOB, au moment qu'il a choisi : OOB s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un autre opérateur qu'Orange : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé par OOB\n- SIREN vérifié, entreprise active";
-    m.interdits = "- Ne jamais dire que vous appelez de la part d'Orange : vous travaillez avec OOB, revendeur certifié Orange Business\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers. Notez le moment souhaité, OOB rappelle sous {delai}\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un autre opérateur : notez de le rappeler plus tard\n- Ne jamais critiquer l'opérateur actuel";
-    m.presentation = "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, revendeur certifié Orange Business, qui équipe les jeunes entreprises en internet, mobile et téléphonie.";
+    m.resume = "Votre client est un revendeur agréé d'un grand opérateur. Il équipe les TPE et les petites PME : internet et fibre, forfaits mobiles, standard téléphonique, wifi, réseau et cybersécurité. Priorité aux entreprises de moins de deux ans, à qui s'applique 30 % de remise pendant un an.";
+    m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes, sans conseiller attitré chez leur opérateur\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
+    m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller de {client}, au moment qu'il a choisi : {client} s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un opérateur concurrent : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé par {client}\n- SIREN vérifié, entreprise active";
+    m.interdits = "- Ne jamais dire que vous appelez de la part de l'opérateur : vous travaillez avec {client}, revendeur agréé\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers. Notez le moment souhaité : {client} rappelle sous {delai}\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un concurrent : notez de le rappeler plus tard\n- Ne jamais critiquer l'opérateur actuel";
+    m.presentation = "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, revendeur agréé d'un grand opérateur, qui équipe les jeunes entreprises en internet, mobile et téléphonie.";
     m.questions = [
       { id: "decideur", libelle: "Qui choisit les abonnements ?", type: "texte", aide: "Prénom, nom et fonction" },
-      { id: "equipement", libelle: "Équipement actuel", type: "choix", choix: ["Rien encore", "Forfaits personnels", "Box grand public", "Offre pro Orange", "Offre pro d'un autre opérateur"], aide: "" },
-      { id: "operateur", libelle: "Son opérateur aujourd'hui", type: "choix", choix: ["Aucun", "Orange", "SFR", "Bouygues Telecom", "Free", "Autre"], aide: "Autre qu'Orange : demandez la fin de son engagement" },
-      { id: "conseiller", libelle: "A-t-il déjà un conseiller Orange attitré ?", type: "oui_non", aide: "" },
+      { id: "equipement", libelle: "Équipement actuel", type: "choix", choix: ["Rien encore", "Forfaits personnels", "Box grand public", "Offre pro du même opérateur", "Offre pro d'un concurrent"], aide: "Chez un concurrent : demandez la fin de son engagement" },
+      { id: "conseiller", libelle: "A-t-il déjà un conseiller attitré chez son opérateur ?", type: "oui_non", aide: "" },
       { id: "lignes", libelle: "Combien de lignes mobiles, aujourd'hui et dans six mois ?", type: "texte", aide: "" },
       { id: "internet", libelle: "Internet au local", type: "choix", choix: ["Fibre", "ADSL ou 4G", "Pas de local", "Ne sait pas"], aide: "" },
       { id: "besoins", libelle: "Ce dont il a parlé", type: "texte", aide: "Standard, wifi pour les clients, sécurité, travail à distance, deuxième site, embauche" },
-      { id: "echeance", libelle: "Fin de son engagement chez l'autre opérateur", type: "date", aide: "S'il reste six mois ou plus, ne le transmettez pas : notez de le rappeler plus tard" },
+      { id: "echeance", libelle: "Fin de son engagement chez le concurrent", type: "date", aide: "S'il reste six mois ou plus, ne le transmettez pas : notez de le rappeler plus tard" },
       { id: "present", libelle: "C'est bien le dirigeant que le conseiller rappellera ?", type: "oui_non", aide: "" }
     ];
-    m.trame[3] = { titre: "Présenter l'offre", texte: "Si je vous appelle, c'est que {client}, revendeur certifié Orange Business, applique une offre aux entreprises de moins de deux ans : 30 % de remise pendant un an sur les solutions télécoms, internet, mobile et standard. Un conseiller regarde ce qu'il vous faut vraiment et vous dit ce que ça donne pour vous.",
+    m.trame[3] = { titre: "Présenter l'offre", texte: "Si je vous appelle, c'est que {client}, revendeur agréé d'un grand opérateur, applique une offre aux entreprises de moins de deux ans : 30 % de remise pendant un an sur les solutions télécoms, internet, mobile et standard. Un conseiller regarde ce qu'il vous faut vraiment et vous dit ce que ça donne pour vous.",
       conseil: "Citez l'offre telle qu'elle est écrite, rien de plus. Les prix en euros, c'est le conseiller.",
-      relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nVous êtes Orange ? => Non. Je suis indépendant, et je travaille avec {client}, un revendeur certifié Orange Business : les offres sont celles d'Orange, avec un conseiller {client} comme interlocuteur.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place." };
+      relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nVous appelez de la part de l'opérateur ? => Non. Je suis indépendant, et je travaille avec {client}, un revendeur agréé : les offres sont celles de l'opérateur, avec un conseiller {client} comme interlocuteur.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place." };
     m.trame[4] = { titre: "Proposer le rappel", texte: "Le plus simple : un conseiller de {client} vous rappelle sous {delai} pour faire le point avec vous. Quel moment vous arrange le mieux : plutôt le matin ou l'après-midi ?",
       conseil: "Vous n'avez pas l'agenda des conseillers : ne fixez pas d'heure. Notez le moment qui arrange le dirigeant et promettez un rappel sous {delai}. C'est lui que le conseiller doit avoir au bout du fil : tout se décide à ce premier échange.",
       relances: "Envoyez-moi un mail => Avec plaisir. Pour que le conseiller vous envoie quelque chose d'utile, combien de lignes vous faut-il, et vous avez un local ?\nRappelez plus tard => Bien sûr. Quel jour vous arrange, et plutôt le matin ou l'après-midi ?" };
     m.objections = m.objections.concat([
-      { objection: "Vous êtes Orange ?", reponse: "Non. Je suis indépendant, et je travaille avec {client}, un revendeur certifié Orange Business. Les offres sont celles d'Orange, et c'est un conseiller {client} qui vous suit." },
-      { objection: "J'ai déjà Orange.", reponse: "Très bien. Vous avez un conseiller attitré qui vous suit ? L'appel du conseiller sert à faire le point sur ce que vous avez, et à voir si l'offre jeunes entreprises s'applique chez vous." }
+      { objection: "Vous appelez de la part de l'opérateur ?", reponse: "Non. Je suis indépendant, et je travaille avec {client}, un revendeur agréé. Les offres sont celles de l'opérateur, et c'est un conseiller {client} qui vous suit." },
+      { objection: "Je suis déjà chez cet opérateur.", reponse: "Très bien. Vous avez un conseiller attitré qui vous suit ? L'appel du conseiller sert à faire le point sur ce que vous avez, et à voir si l'offre jeunes entreprises s'applique chez vous." }
     ]);
     return m;
   }
@@ -4596,7 +4595,7 @@ form.fige .saisie { opacity: .92; }
       return {
         titre: "Missions",
         contenu: [
-          entete("Missions", "Ce que vous proposez aux apporteurs, client par client.", [h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=oob", "data-ecriture": true }, "Modèle OOB"), h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=jeunes", "data-ecriture": true }, "Modèle jeunes entreprises"), h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle", "data-ecriture": true }, icone("plus"), "Nouvelle mission")]),
+          entete("Missions", "Ce que vous proposez aux apporteurs, client par client.", [h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=telecoms", "data-ecriture": true }, "Modèle télécoms"), h("a", { class: "btn", href: "#/a/mission/nouvelle?modele=jeunes", "data-ecriture": true }, "Modèle jeunes entreprises"), h("a", { class: "btn btn-primaire", href: "#/a/mission/nouvelle", "data-ecriture": true }, icone("plus"), "Nouvelle mission")]),
           missions.length ? h("div", { class: "carte" }, h("ul", { class: "liste" }, missions.map(function (m) {
             return h("li", null, h("a", { class: "ligne", href: "#/a/mission/" + m.id },
               h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, m.titre), h("div", { class: "ligne-sous" }, m.client + " · " + m.leads + " lead" + (m.leads > 1 ? "s" : "") + " · " + m.signes + " signé" + (m.signes > 1 ? "s" : ""))),
@@ -4641,7 +4640,7 @@ form.fige .saisie { opacity: .92; }
     return Promise.all([charger("admin.missions", "ap_admin_missions"), charger("admin.clients", "ap_admin_clients", true)]).then(function (r) {
       var missions = r[0], clients = r[1];
       var nouvelle = id === "nouvelle";
-      var m = nouvelle ? (/[?&]modele=oob/.test(location.hash) ? missionOOB() : /[?&]modele=jeunes/.test(location.hash) ? modeleJeunes() : modeleMission()) : missions.find(function (x) { return x.id === id; });
+      var m = nouvelle ? (/[?&]modele=telecoms/.test(location.hash) ? missionTelecoms() : /[?&]modele=jeunes/.test(location.hash) ? modeleJeunes() : modeleMission()) : missions.find(function (x) { return x.id === id; });
       if (!m) throw new ErreurApi("Mission introuvable.");
       if (!clients.length) return { titre: "Nouvelle mission", contenu: [retour("/a/missions", "Missions"), h("div", { class: "carte" }, vide("batiment", "Créez d'abord un client", "Une mission appartient toujours à un client.", [h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau", "data-ecriture": true }, "Nouveau client")]))] };
       var c = {
@@ -4673,7 +4672,7 @@ form.fige .saisie { opacity: .92; }
       var objections = editeurListe("Objections", m.objections || [], [
         { k: "objection", lib: "Ce que dit le prospect" }, { k: "reponse", lib: "Ce qu'on peut répondre", type: "zone" }
       ], function () { return { objection: "", reponse: "" }; });
-      // Le nom affiché (OOB, par exemple) est celui du client : on le renomme d'ici, sans perdre ce qui est en cours de saisie.
+      // Le nom affiché est celui du client : on le renomme d'ici, sans perdre ce qui est en cours de saisie.
       var outilsClient = h("div", { class: "outils-client" });
       var tete = entete(nouvelle ? "Nouvelle mission" : m.titre, nouvelle ? null : m.client);
       function renommerClient(cl) {

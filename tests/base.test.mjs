@@ -391,9 +391,9 @@ ok((await en(admin, 'ap_admin_client_supprimer', cVide.id)).id === cVide.id, 'un
 const cAcces = await en(admin, 'ap_admin_client_enregistrer', JSON.stringify({ nom: 'Client avec un accès' }));
 await inviter('acces@client-trois.fr', { role: 'client', nom: 'Paul Client', client_id: cAcces.id });
 await attendErreur(en(admin, 'ap_admin_client_supprimer', cAcces.id), /désactivez-le/, 'un client qui a des accès ne se supprime pas');
-const renomme = await en(g1, 'ap_admin_client_enregistrer', JSON.stringify({ ...c1, nom: 'OOB Télécoms' }));
-ok(renomme.nom === 'OOB Télécoms' && renomme.secteur === c1.secteur, 'la gestion renomme un client sans effacer le reste de sa fiche');
-ok((await en(a1, 'ap_missions')).every((x) => x.client === 'OOB Télécoms'), 'le nouveau nom apparaît partout, apporteurs compris');
+const renomme = await en(g1, 'ap_admin_client_enregistrer', JSON.stringify({ ...c1, nom: 'Télécoms Exemple Ouest' }));
+ok(renomme.nom === 'Télécoms Exemple Ouest' && renomme.secteur === c1.secteur, 'la gestion renomme un client sans effacer le reste de sa fiche');
+ok((await en(a1, 'ap_missions')).every((x) => x.client === 'Télécoms Exemple Ouest'), 'le nouveau nom apparaît partout, apporteurs compris');
 
 // --- 14. Engagement chez un concurrent et délai de rappel (0007) ------------------------------
 const moisDans = (k) => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() + k, 1)).toISOString().slice(0, 7); };
