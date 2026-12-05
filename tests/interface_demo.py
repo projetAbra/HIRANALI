@@ -53,7 +53,7 @@ def parcours_apporteur(page, suffixe):
     carte_video.click()
     dlg = page.locator("dialog.video-dlg")
     expect(dlg).to_be_visible()
-    expect(dlg.locator("video")).to_have_attribute("src", "media/hiranali-presentation.mp4")
+    expect(dlg.locator("video")).to_have_attribute("src", re.compile(r"^media/hiranali-presentation\.mp4(\?v=\w+)?$"))
     dlg.get_by_role("button", name="Fermer la vidéo").click()
     expect(page.locator("dialog.video-dlg")).to_have_count(0)
 

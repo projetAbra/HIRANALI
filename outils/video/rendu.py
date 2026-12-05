@@ -3,7 +3,7 @@ puis les scènes sont mises bout à bout sans réencodage et la bande-son est aj
 import os, subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 
-ICI = pathlib.Path(__file__).parent; SC = ICI / "scenes"
+ICI = pathlib.Path("/home/claude/video"); SC = ICI / "scenes"
 FPS = 30
 COUPES = [0, 8, 18, 26, 36, 46, 54, 62, 70, 78]
 seules = [int(x) for x in sys.argv[1].split(",")] if len(sys.argv) > 1 and sys.argv[1] else range(len(COUPES) - 1)

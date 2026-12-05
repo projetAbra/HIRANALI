@@ -1,7 +1,7 @@
 """Lit dans la page du film la liste des voix et des sons, pour fabriquer la bande-son au même temps près."""
-import json, pathlib, subprocess, sys, time
+import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-srv = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "--bind", "127.0.0.1"], cwd=str(pathlib.Path(__file__).parent), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "--bind", "127.0.0.1"], cwd="/home/claude/video", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.0)
 try:
     with sync_playwright() as p:
@@ -13,5 +13,5 @@ try:
         nav.close()
 finally:
     srv.terminate()
-open(pathlib.Path(__file__).parent / "montage.json", "w", encoding="utf-8").write(json.dumps(m, ensure_ascii=False, indent=1))
+open("/home/claude/video/montage.json", "w", encoding="utf-8").write(json.dumps(m, ensure_ascii=False, indent=1))
 print(m["duree"], "s,", len(m["voix"]), "voix,", len(m["sons"]), "sons :", sorted(set(s["type"] for s in m["sons"])))
