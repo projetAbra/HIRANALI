@@ -1587,6 +1587,187 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
 /* Les données (numéros, SIREN, horodatages) en chiffres tabulaires, sans police à chasse fixe */
 .mono { font-family: var(--sans); font-size: inherit; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .secret { font-family: var(--mono); }
+
+/* =====================================================================
+   La vitrine : la page publique. Toujours de nuit, l'heure du radar.
+   Un écran par idée ; ce qu'on y voit est l'interface elle-même.
+   ===================================================================== */
+.vitrine { --vit-marge: clamp(20px, 5.5vw, 96px); --vit-large: 1260px; --vit-ivoire: #F4EEDF; }
+body.en-vitrine .fond-gravure { opacity: .5; }
+body.en-vitrine .fond-reflet { opacity: .4; }
+.vit-tete { position: fixed; z-index: 40; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(var(--vit-marge), env(safe-area-inset-right)) 0 max(var(--vit-marge), env(safe-area-inset-left));
+  transition: background-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
+/* Le verre : dépoli, avec un liseré de lumière en bas. Seulement quand la page passe dessous. */
+.vit-tete.colle { background: rgba(11, 17, 29, .72); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 -1px 0 rgba(221, 189, 117, .22), 0 18px 30px -28px rgba(0, 0, 0, .9); }
+.vit-marque { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--texte); text-decoration: none; }
+.vit-marque .marque-signe { width: 28px; height: 28px; }
+.vit-marque .marque-nom { font-size: 26px; }
+.vit-nav { display: flex; align-items: center; gap: 4px; }
+.vit-lien { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--texte-2);
+  font-size: 15px; font-weight: 560; text-decoration: none; transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard); }
+.vit-lien:hover { color: var(--texte); background: rgba(239, 231, 214, .06); }
+.vit-lien > svg { width: 14px; height: 14px; }
+.vit-entrer { min-height: 40px; padding: 0 16px; }
+@media (max-width: 419px) { .vit-nav .vit-lien { display: none; } }
+
+/* L'ouverture : le radar d'abord sur téléphone, à droite sur grand écran */
+.vit-heros { display: grid; gap: 26px; max-width: var(--vit-large); margin: 0 auto; padding: calc(76px + env(safe-area-inset-top)) var(--vit-marge) 64px; }
+.vit-heros-radar { order: -1; min-width: 0; }
+.vit-radar { position: relative; width: min(100%, 52svh); max-width: none; margin: 0 auto; }
+.vit-radar .radar-tete { margin-bottom: 12px; }
+.vit-legende { margin: 12px 0 0; font-size: 12.5px; line-height: 1.3; color: var(--texte-3); text-align: center; }
+.vit-pause { position: absolute; right: 0; bottom: 30px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgba(221, 189, 117, .32); background: rgba(13, 21, 36, .84); color: #E8C982; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: border-color var(--dur-micro) var(--ease-standard), transform var(--dur-base) var(--ressort); }
+.vit-pause:hover { border-color: rgba(221, 189, 117, .7); }
+.vit-pause:active { transform: scale(.92); }
+.vit-pause svg { width: 15px; height: 15px; }
+.vit-titre { font-family: var(--serif); font-weight: 400; font-size: clamp(50px, 4.4vw + 33px, 108px); line-height: .96; letter-spacing: -0.018em; color: var(--vit-ivoire); }
+@media (min-width: 960px) { .vit-titre { max-width: 10ch; } }
+.vit-chapeau { margin-top: 18px; max-width: 37ch; font-size: clamp(17px, .45vw + 15.2px, 21px); line-height: 1.52; color: var(--texte-2); }
+.vit-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.vit-actions:empty { display: none; }
+.vit-actions .btn { flex: 1 1 150px; }
+@media (min-width: 600px) { .vit-actions .btn { flex: 0 0 auto; padding-left: 26px; padding-right: 26px; } }
+.vit-film { margin: 16px 0 0 -12px; color: var(--texte); }
+.vit-film-rond { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--metal); color: var(--sur-laiton); box-shadow: 0 0 18px rgba(243, 226, 174, .3); }
+.vit-film-rond svg { width: 13px; height: 13px; margin-left: 2px; }
+@media (min-width: 960px) {
+  .vit-heros { min-height: 100vh; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: clamp(32px, 5vw, 96px); padding-top: 96px; padding-bottom: 56px; }
+  .vit-heros-radar { order: 0; }
+  .vit-radar { width: min(100%, calc(100vh - 240px)); }
+}
+
+/* Les chapitres : un titre, deux phrases, l'interface en marche */
+.vit-chap { display: grid; gap: 30px; align-content: center; max-width: var(--vit-large); margin: 0 auto; padding: 72px var(--vit-marge); }
+.vit-chap-texte h2, .vit-fin h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(42px, 3vw + 30px, 74px); line-height: 1; letter-spacing: -0.014em; color: var(--vit-ivoire); }
+@media (min-width: 960px) { .vit-chap-texte h2 { max-width: 13ch; } }
+.vit-chap-texte p, .vit-fin > p { margin-top: 14px; max-width: 40ch; font-size: clamp(16.5px, .4vw + 15px, 19.5px); line-height: 1.55; color: var(--texte-2); }
+.vit-chap-texte h2 + p { margin-top: 22px; }
+.vit-chap-visuel { min-width: 0; }
+.vit-chap-visuel > .carte, .vit-chemin { max-width: 560px; }
+@media (min-width: 960px) {
+  .vit-chap { min-height: 100vh; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: clamp(32px, 6vw, 112px); }
+  .vit-chap-visuel > .carte, .vit-chemin { margin-left: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vitrine.anime .vit-chap .vit-chap-texte { transition: opacity 700ms var(--ease-standard), transform 800ms var(--ease-enter); }
+  .vitrine.anime .vit-chap:not(.vu) .vit-chap-texte { opacity: 0; transform: translateY(18px); }
+}
+
+/* Trouver */
+.vit-liste { overflow: hidden; }
+.vit-liste-tete { display: grid; gap: 5px; padding: 18px 20px 14px; border-bottom: 1px solid var(--filet); }
+.vit-liste-tete strong { font: 400 25px/1.05 var(--serif); color: var(--vit-ivoire); }
+.vit-liste-tete span { font-size: 13px; line-height: 1.35; color: var(--texte-3); }
+.vit-liste .ligne { cursor: default; }
+.vit-ajouter { pointer-events: none; transition: transform var(--dur-base) var(--ressort), color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard); }
+.vit-ajouter.presse { transform: scale(.93); }
+.vit-ajouter.fait { color: var(--laiton); border-color: color-mix(in srgb, var(--laiton) 45%, transparent); }
+.vit-avis { display: flex; align-items: center; gap: 9px; margin: 0; padding: 12px 20px 14px; border-top: 1px solid var(--filet); font-size: 13.5px; color: var(--texte-2);
+  opacity: 0; transform: translateY(6px); transition: opacity 400ms var(--ease-standard), transform 500ms var(--ease-enter); }
+.vit-avis svg { width: 16px; height: 16px; color: var(--laiton); }
+.vit-liste.ajoute .vit-avis { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .vit-liste.joue .liste > li { animation: monte 520ms var(--ease-enter) backwards; animation-delay: calc(var(--k, 0) * 110ms + 120ms); }
+}
+
+/* Appeler */
+.vit-appel { overflow: hidden; }
+.vit-appel .session-barre { margin: 0; border-radius: 0; background: rgba(239, 231, 214, .03); border: 0; border-bottom: 1px solid var(--filet); box-shadow: none; }
+.vit-appel .session-etat.notee { color: var(--vert); font-weight: 600; }
+.vit-fiche-n { flex: none; font-size: 13px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.vit-appel-corps { display: grid; gap: 14px; padding: 18px 20px 16px; }
+.vit-etape-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.vit-etape-tete strong { font-size: 15px; font-weight: 620; }
+.vit-etape-tete span { font-size: 12.5px; color: var(--texte-3); }
+.vit-appel .script { font-size: 19px; }
+@media (min-width: 600px) { .vit-appel .script { font-size: 21px; } }
+.vit-objections { display: grid; gap: 8px; }
+.vit-objections .etiquette { font-size: 12.5px; font-weight: 560; color: var(--texte-3); }
+.vit-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.vit-puce { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--filet-fort); font-size: 13px; font-weight: 560; color: var(--texte-2);
+  transition: background-color var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard); }
+.vit-puce.choisie { background: var(--teinte-laiton); border-color: color-mix(in srgb, var(--laiton) 55%, transparent); color: var(--laiton); }
+.vit-reponse { min-height: 118px; padding: 13px 15px; border-radius: var(--rayon-petit); background: rgba(239, 231, 214, .03); border: 1px dashed var(--filet-fort);
+  transition: border-color var(--dur-base) var(--ease-standard); }
+.vit-reponse.pleine { border-style: solid; border-color: color-mix(in srgb, var(--laiton) 32%, transparent); }
+.vit-reponse .script { font-size: 18px; }
+.vit-reponse-vide { font-size: 13.5px; line-height: 1.45; color: var(--texte-3); }
+.vit-appel .pied-session { padding: 0 20px 18px; }
+.vit-appel .btn { pointer-events: none; transition: transform var(--dur-base) var(--ressort), filter var(--dur-micro) var(--ease-standard); }
+.vit-appel .btn.presse { transform: scale(.95); filter: brightness(1.12); }
+@media (prefers-reduced-motion: no-preference) {
+  .vit-reponse.pleine .script { animation: monte 420ms var(--ease-enter) backwards; }
+}
+
+/* Transmettre */
+.vit-sceau { display: grid; justify-items: center; padding: 34px 24px 22px; text-align: center; }
+.vit-sceau-place { display: grid; place-items: center; width: 196px; height: 196px; }
+.vit-sceau-place .sceau { width: 196px; height: 196px; margin: 0; }
+.vit-sceau-titre { margin-top: 18px; font: 400 34px/1 var(--serif); color: var(--vit-ivoire); }
+.vit-sceau-detail { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.vit-sceau-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--filet); font-size: 13.5px; line-height: 1.45; color: var(--texte-3); text-align: left; }
+.vit-sceau-note svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--laiton); }
+
+/* Encaisser */
+.vit-chemin .chemin { margin: 0; }
+.vit-chemin .jeton { pointer-events: none; }
+
+/* Le simulateur : le bon en tête, les réglages dessous ; côte à côte sur grand écran */
+.vit-chap-simulateur { align-content: start; }
+.vit-simulateur { display: grid; gap: 26px; }
+.vit-bon { position: relative; overflow: hidden; padding: 0 22px 22px; border-radius: var(--rayon); background: linear-gradient(160deg, #142035, #0D1524);
+  border: 1px solid rgba(221, 189, 117, .3); box-shadow: 0 30px 60px -36px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .05); }
+.vit-bon-gravure { position: relative; height: 62px; margin: 0 -22px 18px; border-bottom: 1px solid rgba(221, 189, 117, .22); }
+.vit-bon-gravure svg { display: block; width: 100%; height: 100%; }
+.vit-bon-lib { font-size: 13px; font-weight: 560; color: var(--texte-3); }
+.vit-bon-montant { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; font-family: var(--serif); color: var(--laiton-clair); }
+.vit-bon-n { font-size: clamp(66px, 5vw + 44px, 116px); line-height: .9; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.vit-bon-euro { font-size: clamp(30px, 2vw + 22px, 50px); color: var(--laiton); }
+.vit-bon-lettres { margin-top: 10px; font: italic 400 21px/1.25 var(--serif); color: var(--texte); }
+.vit-bon-detail { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--filet); font-size: 14.5px; line-height: 1.5; color: var(--texte-2); }
+.vit-reglages { display: grid; gap: 16px; }
+.vit-reglage label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 560; color: var(--texte); }
+.vit-reglage output { flex: none; font: 400 25px/1 var(--serif); color: var(--laiton); font-variant-numeric: lining-nums tabular-nums; }
+.vit-curseur { --p: 50%; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 38px; margin: 4px 0 0; background: none; cursor: pointer; touch-action: pan-y; }
+.vit-curseur::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--laiton) var(--p), rgba(239, 231, 214, .14) var(--p)); }
+.vit-curseur::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(239, 231, 214, .14); }
+.vit-curseur::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--laiton); }
+.vit-curseur::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: var(--metal); border: 1px solid var(--metal-bord);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .6); transition: transform var(--dur-base) var(--ressort); }
+.vit-curseur::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--metal); border: 1px solid var(--metal-bord); box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .7); }
+.vit-curseur:active::-webkit-slider-thumb { transform: scale(1.12); }
+.vit-curseur:focus-visible { outline: none; }
+.vit-curseur:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--laiton-clair); outline-offset: 3px; }
+.vit-curseur:focus-visible::-moz-range-thumb { outline: 2px solid var(--laiton-clair); outline-offset: 3px; }
+.vit-avertissement { margin-top: 18px; max-width: 46ch; font-size: 13.5px; line-height: 1.5; color: var(--texte-3); }
+@media (max-width: 959px) { .vit-bon { position: sticky; top: calc(70px + env(safe-area-inset-top)); z-index: 2; } }
+@media (min-width: 960px) {
+  .vit-chap-simulateur { grid-template-columns: minmax(0, 1fr); }
+  .vit-simulateur { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(32px, 5vw, 80px); }
+  .vit-bon { padding: 0 34px 30px; }
+  .vit-bon-gravure { margin: 0 -34px 26px; height: 80px; }
+  .vit-bon-lettres { font-size: 26px; }
+}
+
+/* Les entreprises : trois engagements, comme des lignes de registre */
+.vit-engagements { list-style: none; margin: 0; padding: 0; }
+.vit-engagements li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 16px; padding: 20px 0; border-top: 1px solid rgba(221, 189, 117, .2); }
+.vit-engagements li:last-child { border-bottom: 1px solid rgba(221, 189, 117, .2); }
+.vit-engagements svg { width: 22px; height: 22px; margin-top: 3px; color: var(--laiton); }
+.vit-engagements strong { display: block; font: 400 25px/1.12 var(--serif); color: var(--vit-ivoire); }
+.vit-engagements span { display: block; margin-top: 6px; font-size: 15.5px; line-height: 1.5; color: var(--texte-2); }
+
+/* La fin, le pied */
+.vit-fin { max-width: var(--vit-large); margin: 0 auto; padding: 48px var(--vit-marge) 80px; }
+.vit-fin h2 { max-width: 14ch; }
+.vit-pied { display: grid; gap: 10px; max-width: var(--vit-large); margin: 0 auto; padding: 28px var(--vit-marge) calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--filet); font-size: 13px; line-height: 1.45; color: var(--texte-3); }
+.vit-pied .vit-marque { margin-bottom: 4px; }
+.vit-pied .vit-marque .marque-signe { width: 22px; height: 22px; }
+.vit-pied .vit-marque .marque-nom { font-size: 21px; }
 </style>
 </head>
 <body>
@@ -1653,6 +1834,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
 
   var ICONES = {
     lecture: '<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',
+    pause: '<path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"/>',
     cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/>',
     crayon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     flamme: '<path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.700 2.2-5.100.4 1.400 1.100 2.300 2.100 2.900-.3-3.600.500-7.100 2.200-10.500z"/>',
@@ -1959,8 +2141,8 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     function fin() {
       if (!o.isConnected || o.classList.contains("part")) return;
       document.removeEventListener("pointerdown", fin, true);
-      var vaS = rejoindre(sg, visible(".embleme .marque-signe, .vitrine-marque .marque-signe"), 760);
-      var vaN = rejoindre(nm, visible(".acces-carte .marque-nom, .vitrine-marque .marque-nom"), 760);
+      var vaS = rejoindre(sg, visible(".vit-tete .marque-signe, .embleme .marque-signe, .vitrine-marque .marque-signe"), 760);
+      var vaN = rejoindre(nm, visible(".vit-tete .marque-nom, .acces-carte .marque-nom, .vitrine-marque .marque-nom"), 760);
       o.classList.add("part"); if (vaS) o.classList.add("rejoint");
       setTimeout(function () { o.remove(); }, vaS || vaN ? 800 : 640);
     }
@@ -2599,7 +2781,8 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       },
       fonction: function (nom, corps) {
         return jetonFrais().then(function () { return requete("/functions/v1/" + nom, { method: "POST", body: JSON.stringify(corps || {}) }, true); });
-      }
+      },
+      public: function (nom, args) { return requete("/rest/v1/rpc/" + nom, { method: "POST", body: JSON.stringify(args || {}) }, false); }
     };
   }
 
@@ -3257,6 +3440,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
 
   var coquille = null;
   function monterCoquille() {
+    quitterVitrine();
     vider(racine);
     document.body.classList.add("avec-onglets");
     var role = etat.moi.role;
@@ -3475,6 +3659,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   }
 
   function ecranAcces(enfants) {
+    quitterVitrine();
     document.body.classList.remove("avec-onglets");
     coquille = null;
     vider(racine);
@@ -3523,7 +3708,8 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       h("p", { class: "sous" }, "Votre accès vous a été transmis par la société. À la première connexion, vous choisirez votre propre mot de passe."),
       h("div", { class: "carte carte-corps" }, form),
       h("p", { class: "acces-pied" }, "Mot de passe oublié ? Demandez une réinitialisation à votre contact dans la société."),
-      lienVideo()
+      lienVideo(),
+      h("p", { class: "acces-pied" }, h("a", { href: "#/decouvrir" }, "Ce que fait Hiranali"))
     ]);
   }
 
@@ -3538,6 +3724,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         h("button", { type: "button", onclick: function () { lancer("client"); } }, h("span", { class: "ico" }, icone("batiment")), h("span", null, h("strong", null, "Un client"), h("span", null, "Les leads reçus pour ses missions, sans les montants ni l'apporteur")))
       ),
       lienVideo(),
+      h("p", { class: "acces-pied" }, h("a", { href: "#/decouvrir" }, "Revenir à la présentation")),
       CONFIG.supabaseUrl ? h("p", { class: "acces-pied" }, h("a", { href: location.pathname }, "Revenir à la connexion")) : null
     ]);
   }
@@ -3601,6 +3788,611 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     });
   }
 
+  /* =================================================================
+     La vitrine : la page publique, pour qui n'est pas connecté.
+     Un écran par idée : le radar en ouverture, puis trouver, appeler,
+     transmettre, encaisser, le simulateur, les entreprises.
+     Ce qu'on y voit est l'interface elle-même, sur des données fictives.
+     ================================================================= */
+
+  function estInstallee() {
+    try { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true; } catch (e) { return false; }
+  }
+  function cheminVisiteur() { return (location.hash || "").replace(/^#/, "").split("?")[0]; }
+  // Une personne qui s'est déjà connectée ici, ou qui ouvre l'application installée, va droit à la connexion.
+  function vitrineVoulue() {
+    var c = cheminVisiteur();
+    if (c === "/decouvrir") return true;
+    if (c === "/connexion") return false;
+    return !estInstallee() && lire("hiranali-connu") !== "1";
+  }
+  function entrer() { if (api && api.mode === "demo") ecranDemo(); else allerConnexion(); }
+  function accueillirVisiteur() { if (vitrineVoulue()) afficherVitrine(); else entrer(); }
+  window.addEventListener("hashchange", function () {
+    if (etat.moi || !api) return;
+    var c = cheminVisiteur();
+    if (c !== "" && c !== "/" && c !== "/connexion" && c !== "/decouvrir") return;
+    if (vitrineVoulue()) { if (!document.querySelector(".vitrine")) afficherVitrine(); }
+    else if (!document.querySelector(".acces")) entrer();
+  });
+  function lienDemo() { return location.pathname + "?demo"; }
+
+  // La vitrine est toujours de nuit : c'est l'heure du radar.
+  function quitterVitrine() {
+    if (!document.body.classList.contains("en-vitrine")) return;
+    document.body.classList.remove("en-vitrine");
+    appliquerTheme();
+  }
+  function afficherVitrine() {
+    document.body.classList.remove("avec-onglets", "en-demo");
+    coquille = null;
+    vider(racine);
+    document.body.classList.add("en-vitrine");
+    document.documentElement.setAttribute("data-theme", "dark");
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", "#0B111D"); });
+    dessinerFond.force = true; dessinerFond();
+    document.title = fr("Hiranali, l'espace des apporteurs d'affaires indépendants");
+    racine.appendChild(construireVitrine());
+    window.scrollTo(0, 0);
+  }
+
+  // Le cadran du radar : anneaux guillochés, graduations, faisceau, et deux toiles : les points, les ondes.
+  function cadranRadar() {
+    var disque = h("div", { class: "radar", role: "img" });
+    var anneaux = "", graduations = "";
+    [.25, .5, .75, 1].forEach(function (f, i) {
+      var t = tresse(500, 500, 468 * f, 3 + i * .8, Math.round(34 + 34 * f), 3, 7);
+      anneaux += '<path d="' + t.d + '" opacity="' + (.22 + .12 * i).toFixed(2) + '" stroke-width="' + (i === 3 ? 1.5 : 1) + '"/>';
+    });
+    for (var a = 0; a < 360; a += 10) {
+      var rad = a * Math.PI / 180, l = a % 90 === 0 ? 22 : a % 30 === 0 ? 14 : 7;
+      graduations += '<path d="M' + (500 + Math.sin(rad) * 490).toFixed(1) + " " + (500 - Math.cos(rad) * 490).toFixed(1) + "L" + (500 + Math.sin(rad) * (490 - l)).toFixed(1) + " " + (500 - Math.cos(rad) * (490 - l)).toFixed(1) + '"/>';
+    }
+    var svg = svgEl({ viewBox: "0 0 1000 1000", "aria-hidden": "true", class: "radar-fond" },
+      '<circle cx="500" cy="500" r="494" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>' +
+      '<g fill="none" stroke="currentColor">' + anneaux + '</g>' +
+      '<g stroke="currentColor" stroke-width="1.4" opacity=".5">' + graduations + '</g>' +
+      '<path d="M500 40V960M40 500H960" stroke="currentColor" stroke-width="1" opacity=".14"/>');
+    var balayage = h("div", { class: "radar-balayage", "aria-hidden": "true" });
+    var points = h("canvas", { class: "radar-points", "aria-hidden": "true" }), ondes = h("canvas", { class: "radar-ondes", "aria-hidden": "true" });
+    var echelle = [.25, .5, .75, 1].map(function (f) { return h("span", { style: { top: (50 + 46.8 * f) + "%" } }); });
+    ajouter(disque, [svg, balayage, points, ondes, h("span", { class: "radar-centre", "aria-hidden": "true" }),
+      h("div", { class: "radar-etiquettes", "aria-hidden": "true" }, echelle, h("b", { class: "radar-nord" }, "N"))]);
+    return { disque: disque, balayage: balayage, points: points, ondes: ondes, echelle: echelle };
+  }
+
+  // Des entreprises fictives autour de Caen : nom, activité, création il y a tant de jours.
+  var SOCIETES_VITRINE = [
+    ["Atelier Vasseur", "Menuiserie", 6], ["Studio Lumière", "Photographie", 12], ["Café des Arts", "Café, bar", 19],
+    ["Transports Hamel", "Transport routier de fret", 27], ["Cabinet Lefèvre", "Conseil juridique", 33], ["Fleurs de Saison", "Fleuriste", 41],
+    ["La Marée", "Restaurant", 48], ["Garage des Tilleuls", "Réparation automobile", 55], ["Salon Élégance", "Coiffure", 63],
+    ["Pressing du Centre", "Pressing", 70], ["Boucherie Lemaire", "Boucherie", 82], ["Maison Perrin", "Décoration intérieure", 95],
+    ["Clé de Voûte", "Maçonnerie", 104], ["Optique Marin", "Opticien", 118], ["Le Fournil d'Ifs", "Boulangerie", 131],
+    ["Cycles de l'Orne", "Vente de vélos", 146], ["Agence du Littoral", "Agence immobilière", 160], ["Ô Jardin", "Paysagiste", 178],
+    ["Bureau Delmas", "Expertise comptable", 196], ["Électricité Morin", "Électricien", 214], ["Kiné des Quais", "Kinésithérapie", 236],
+    ["Atelier Quinze", "Graphisme", 259], ["Les Toits d'Odon", "Couverture", 288], ["Épicerie Bayard", "Épicerie fine", 320]
+  ];
+
+  // Le radar d'ouverture : il lit le rayon une première fois, chaque entreprise à son cap, puis veille.
+  // À chaque tour, les entreprises retenues s'avivent sous le faisceau ; de temps en temps, l'une d'elles montre sa fiche.
+  function radarVitrine() {
+    var TOUR = 2 * Math.PI, VITESSE = TOUR / 2800, RAYON = 10, JOUR = 864e5, maint = Date.now();
+    var cad = cadranRadar(), disque = cad.disque;
+    cad.echelle.forEach(function (sp, i) { sp.textContent = fr(fmtNombre.format(RAYON * (i + 1) / 4) + (i === 3 ? " km" : "")); });
+    var num = h("strong", null, "0"), mot = h("span", null, "retenue"), sous = h("small", null, "Lecture de l'annuaire");
+    var bulle = h("div", { class: "radar-bulle", hidden: true, "aria-hidden": "true" });
+    var pause = h("button", { class: "vit-pause", type: "button", "aria-pressed": "false", "aria-label": "Arrêter le radar", title: "Arrêter le radar" }, icone("pause"));
+    var bloc = h("figure", { class: "radar-bloc vit-radar" },
+      h("div", { class: "radar-tete" },
+        h("div", { class: "radar-lieu" }, h("strong", null, "Caen"), h("span", null, "Rayon de 10 km")),
+        h("div", { class: "radar-compte", "aria-hidden": "true" }, h("div", { class: "radar-nb" }, num, mot), sous)),
+      disque, bulle, reduit ? null : pause,
+      h("figcaption", { class: "vit-legende" }, "Démonstration sur des entreprises fictives."));
+
+    // Un centre dense, des bourgs autour, le reste semé. Le tirage est fixe : le radar est le même à chaque visite.
+    var graine = 9157;
+    function alea() { graine = graine * 48271 % 2147483647; return graine / 2147483647; }
+    function normal() { return Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(TOUR * alea()); }
+    var brut = [];
+    [[0, 0, .17, 64], [.3, .31, .08, 15], [.37, -.05, .07, 11], [-.05, -.34, .07, 11], [-.35, -.02, .07, 10], [.1, .62, .06, 8], [-.52, .42, .06, 6], [.58, -.5, .06, 6], [-.2, .78, .05, 4]].forEach(function (t) {
+      for (var i = 0; i < t[3]; i++) brut.push([t[0] + normal() * t[2], t[1] + normal() * t[2]]);
+    });
+    for (var i = 0; i < 40; i++) { var rr = Math.sqrt(alea()) * .97, aa = alea() * TOUR; brut.push([rr * Math.sin(aa), rr * Math.cos(aa)]); }
+    var tous = brut.filter(function (p) { return p[0] * p[0] + p[1] * p[1] < .95; }).map(function (p) {
+      var b = Math.atan2(p[0], p[1]);
+      return { x: p[0], y: p[1], b: b < 0 ? b + TOUR : b, ok: false, e: null };
+    });
+    var nOk = 0;
+    tous.forEach(function (q, k) {
+      if (k % 7 !== 3 || nOk >= SOCIETES_VITRINE.length) return;
+      var s = SOCIETES_VITRINE[nOk++];
+      q.ok = true;
+      q.e = { societe: s[0], activite: s[1], creation: new Date(maint - s[2] * JOUR).toISOString(), distance: Math.sqrt(q.x * q.x + q.y * q.y) * RAYON };
+    });
+    disque.setAttribute("aria-label", fr("Radar de démonstration : " + nOk + " entreprises retenues sur " + tous.length + " examinées autour de Caen, dans un rayon de 10 km."));
+
+    var dpr = Math.min(2, window.devicePixelRatio || 1), taille = 0, raf = 0, tPrec = 0, angle = 0;
+    var attente = tous.slice(), peints = [], places = [], vivantes = [], examinees = 0, retenues = 0;
+    var visible = false, enPause = false, cible = null, finBulle = 0, bulleAuto = false, prochaine = 0;
+    function dessinerPoint(ctx, q) {
+      var x = taille / 2 + q.x * taille * .468, y = taille / 2 - q.y * taille * .468;
+      if (q.ok) {
+        ctx.shadowColor = "rgba(232, 201, 130, .9)"; ctx.shadowBlur = 7 * dpr;
+        ctx.fillStyle = "#E8C982";
+        ctx.beginPath(); ctx.arc(x * dpr, y * dpr, 3.2 * dpr, 0, TOUR); ctx.fill();
+        ctx.shadowBlur = 0;
+        places.push([x, y, q]);
+      } else {
+        ctx.fillStyle = "rgba(174, 181, 194, .34)";
+        ctx.fillRect((x - .9) * dpr, (y - .9) * dpr, 1.8 * dpr, 1.8 * dpr);
+      }
+      return [x, y];
+    }
+    function peindre(q, frais) {
+      peints.push(q); examinees++; if (q.ok) retenues++;
+      if (!taille) return;
+      var c = dessinerPoint(cad.points.getContext("2d"), q);
+      if (q.ok && frais) vivantes.push({ x: c[0], y: c[1], t: performance.now() });
+    }
+    function repeindre() {
+      if (!taille) return;
+      var ctx = cad.points.getContext("2d");
+      ctx.clearRect(0, 0, cad.points.width, cad.points.height);
+      places = [];
+      peints.forEach(function (q) { dessinerPoint(ctx, q); });
+    }
+    function compte() {
+      num.textContent = fmtNombre.format(retenues);
+      mot.textContent = retenues > 1 ? "retenues" : "retenue";
+      sous.textContent = fr(examinees ? "sur " + fmtNombre.format(examinees) + " examinées" : "Lecture de l'annuaire");
+    }
+    function tourner() {
+      if (raf || reduit || enPause || !visible || document.hidden || !bloc.isConnected) return;
+      tPrec = 0; raf = requestAnimationFrame(boucle);
+    }
+    function boucle(t) {
+      raf = 0;
+      if (!bloc.isConnected) { document.removeEventListener("visibilitychange", tourner); return; }
+      var dt = tPrec ? Math.min(64, t - tPrec) : 16; tPrec = t;
+      var avant = angle, pas = dt * VITESSE;
+      angle = (angle + pas) % TOUR;
+      if (attente.length) {
+        var reste = [], avantN = retenues;
+        attente.forEach(function (q) { var k = q.b - avant; k -= Math.floor(k / TOUR) * TOUR; if (k < pas) peindre(q, true); else reste.push(q); });
+        attente = reste;
+        compte();
+        if (retenues > avantN && num.animate) num.animate([{ transform: "scale(1.18)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, 0, 0, 1)" });
+        if (!attente.length) prochaine = t + 1800;
+      } else if (!cible && bulle.hidden && t > prochaine && places.length) {
+        // Le faisceau va passer sur une entreprise retenue : sa fiche s'ouvrira à cet instant.
+        var devant = places.filter(function (p) { var d = p[2].b - angle; d -= Math.floor(d / TOUR) * TOUR; return d > .5 && d < 2.4; });
+        if (devant.length) cible = devant[Math.floor(alea() * devant.length)];
+      }
+      if (cible) { var d = cible[2].b - avant; d -= Math.floor(d / TOUR) * TOUR; if (d < pas) { montrer(cible, true); cible = null; } }
+      if (bulleAuto && !bulle.hidden && t > finBulle) { cacherBulle(); prochaine = t + 2600; }
+      cad.balayage.style.transform = "rotate(" + angle.toFixed(4) + "rad)";
+      dessinerOndes(t);
+      tourner();
+    }
+    function dessinerOndes(t) {
+      var ctx = cad.ondes.getContext("2d");
+      ctx.clearRect(0, 0, cad.ondes.width, cad.ondes.height);
+      places.forEach(function (p) {
+        var d = angle - p[2].b; d -= Math.floor(d / TOUR) * TOUR;
+        if (d > 1.3) return;
+        var k = 1 - d / 1.3, a = k * k, x = p[0] * dpr, y = p[1] * dpr, R = 14 * dpr, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, "rgba(255, 241, 204," + (.8 * a).toFixed(3) + ")"); g.addColorStop(.35, "rgba(232, 201, 130," + (.32 * a).toFixed(3) + ")"); g.addColorStop(1, "rgba(232, 201, 130, 0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TOUR); ctx.fill();
+      });
+      vivantes = vivantes.filter(function (o) { return t - o.t < (o.fort ? 1500 : 1100); });
+      vivantes.forEach(function (o) {
+        var k = Math.max(0, (t - o.t) / (o.fort ? 1500 : 1100)), e = 1 - Math.pow(1 - k, 3);
+        ctx.strokeStyle = "rgba(243, 226, 174," + ((o.fort ? 1 : .85) * (1 - k)).toFixed(3) + ")"; ctx.lineWidth = (o.fort ? 1.8 : 1.4) * dpr;
+        ctx.beginPath(); ctx.arc(o.x * dpr, o.y * dpr, (4 + (o.fort ? 30 : 20) * e) * dpr, 0, TOUR); ctx.stroke();
+      });
+    }
+    function cacherBulle() {
+      bulle.hidden = true; bulleAuto = false;
+      document.removeEventListener("pointerdown", fermerBulle, true);
+    }
+    function fermerBulle(ev) { if (!bulle.contains(ev.target) && !disque.contains(ev.target)) cacherBulle(); }
+    function montrer(p, auto) {
+      var e = p[2].e;
+      vider(bulle);
+      ajouter(bulle, [h("strong", null, e.societe),
+        h("span", null, "Créée le " + date(e.creation) + ", " + (e.distance < 1 ? "à moins d'1 km" : "à " + fmtNombre.format(Math.round(e.distance)) + " km")),
+        h("span", null, e.activite)]);
+      bulle.hidden = false;
+      var bw = bulle.offsetWidth, cx = disque.offsetLeft + p[0];
+      bulle.style.left = Math.max(bw / 2 + 2, Math.min(bloc.clientWidth - bw / 2 - 2, cx)) + "px";
+      bulle.style.top = (disque.offsetTop + p[1]) + "px";
+      bulle.classList.toggle("dessous", p[1] < taille * .42);
+      bulleAuto = auto; finBulle = performance.now() + 2900;
+      if (!reduit) vivantes.push({ x: p[0], y: p[1], t: performance.now(), fort: true });
+      if (!auto) document.addEventListener("pointerdown", fermerBulle, true);
+      tourner();
+    }
+    // Toucher un point retenu ouvre sa fiche, comme dans l'application.
+    disque.addEventListener("click", function (ev) {
+      var b = disque.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, mieux = null, dmin = 26 * 26;
+      places.forEach(function (q) { var d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < dmin) { dmin = d; mieux = q; } });
+      if (mieux) montrer(mieux, false); else cacherBulle();
+    });
+    pause.addEventListener("click", function () {
+      enPause = !enPause;
+      var lib = enPause ? "Relancer le radar" : "Arrêter le radar";
+      pause.setAttribute("aria-pressed", enPause ? "true" : "false"); pause.setAttribute("aria-label", lib); pause.setAttribute("title", lib);
+      vider(pause).appendChild(icone(enPause ? "lecture" : "pause"));
+      disque.classList.toggle("balaie", !enPause);
+      if (enPause && raf) { cancelAnimationFrame(raf); raf = 0; }
+      tourner();
+    });
+    function dimensionner() {
+      var w = Math.round(disque.clientWidth);
+      if (!w || w === taille) return;
+      taille = w;
+      [cad.points, cad.ondes].forEach(function (c) { c.width = c.height = Math.round(w * dpr); c.style.width = c.style.height = w + "px"; });
+      // Sans animation, le rayon s'affiche lu d'un coup.
+      if (reduit && attente.length) { attente.forEach(function (q) { peindre(q, false); }); attente = []; compte(); }
+      repeindre();
+    }
+    if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(disque); else setTimeout(dimensionner, 0);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; tourner(); }).observe(disque);
+    else { visible = true; setTimeout(tourner, 0); }
+    document.addEventListener("visibilitychange", tourner);
+    if (!reduit) disque.classList.add("balaie");
+    return { el: bloc };
+  }
+
+  // Trouver : les premières entreprises retenues, les plus récentes en tête. L'une rejoint le carnet.
+  function listeVitrine() {
+    var JOUR = 864e5, maint = Date.now(), minuteurs = [];
+    var donnees = [
+      ["Atelier Vasseur", 6, "Caen", 1.8, "Menuiserie", "Jean Vasseur", "1\u00a0ou\u00a02 salariés"],
+      ["Studio Lumière", 12, "Hérouville-Saint-Clair", 4.1, "Photographie", "Inès Caradec", "Sans salarié"],
+      ["Café des Arts", 19, "Caen", .6, "Café, bar", "Hugo Lemarchand", "3\u00a0à\u00a05 salariés"],
+      ["Transports Hamel", 27, "Mondeville", 3.7, "Transport routier de fret", "Paul Hamel", "6\u00a0à\u00a09 salariés"]
+    ];
+    var boutons = [];
+    var ul = h("ul", { class: "liste" }, donnees.map(function (l, k) {
+      var b = h("span", { class: "btn btn-petit vit-ajouter", "aria-hidden": "true" }, icone("plus"), "Ajouter");
+      boutons.push(b);
+      var li = h("li", null, h("div", { class: "ligne ligne-haute" },
+        h("div", { class: "ligne-corps" },
+          h("div", { class: "ligne-titre" }, l[0]),
+          h("div", { class: "ligne-sous" }, "Créée le " + date(new Date(maint - l[1] * JOUR).toISOString()) + ", " + l[2] + " (" + (l[3] < 1 ? "moins d'1" : Math.round(l[3])) + " km)"),
+          h("div", { class: "ligne-sous" }, [l[4], l[5], l[6]].join(", "))),
+        h("div", { class: "ligne-fin" }, b)));
+      li.style.setProperty("--k", String(k));
+      return li;
+    }));
+    var avis = h("p", { class: "vit-avis", "aria-hidden": "true" }, icone("coche"), "Ajoutée au carnet.");
+    var carte = h("div", { class: "carte vit-liste" },
+      h("div", { class: "vit-liste-tete" }, h("strong", null, "24 entreprises retenues"), h("span", null, "Caen, rayon de 10 km, créées depuis moins d'un an")),
+      ul, avis);
+    function etatFinal() {
+      var b = boutons[0];
+      b.classList.add("fait"); vider(b); ajouter(b, [icone("coche"), "Dans le carnet"]);
+    }
+    function remettre() {
+      minuteurs.forEach(clearTimeout); minuteurs = [];
+      var b = boutons[0];
+      b.classList.remove("fait", "presse"); vider(b); ajouter(b, [icone("plus"), "Ajouter"]);
+      carte.classList.remove("joue", "ajoute");
+    }
+    return {
+      el: carte,
+      jouer: function () {
+        remettre();
+        if (reduit) { etatFinal(); carte.classList.add("ajoute"); return; }
+        void carte.offsetWidth; carte.classList.add("joue");
+        minuteurs.push(setTimeout(function () { boutons[0].classList.add("presse"); }, 1500));
+        minuteurs.push(setTimeout(function () { boutons[0].classList.remove("presse"); etatFinal(); carte.classList.add("ajoute"); }, 1720));
+      },
+      arreter: function () { minuteurs.forEach(clearTimeout); minuteurs = []; }
+    };
+  }
+
+  // Appeler : la session en cours, le guide à l'écran, l'objection et sa réponse, l'issue notée d'un geste.
+  function appelVitrine() {
+    var jetons = { contact: "Monsieur Vasseur", prenom: "Camille", client: "Télécoms Exemple" };
+    var objections = [
+      ["Je n'ai pas le temps.", "Je comprends, c'est pour ça que je fais court. Deux minutes maintenant, ou je vous rappelle à un meilleur moment : plutôt ce soir ou demain matin ?"],
+      ["Envoyez-moi un mail.", "Avec plaisir. Pour vous envoyer quelque chose d'utile et pas une brochure de plus, deux questions rapides : qui s'en occupe chez vous, et quand se termine votre contrat actuel ?"],
+      ["Comment avez-vous eu mon numéro ?", "Il est public, dans l'annuaire des entreprises. Si vous ne souhaitez plus être appelé, je le note tout de suite et je ne vous rappellerai pas."]
+    ];
+    var chronoEl = h("span", { class: "session-chrono" }, "8:42"), etatEl = h("span", { class: "session-etat en-ligne" }, "Appel lancé il y a 0:00");
+    var jaugeEl = h("span", { style: { transform: "scaleX(.375)" } }), ficheEl = h("span", { class: "vit-fiche-n" }, "Fiche 4 sur 8");
+    var puces = objections.map(function (o) { return h("span", { class: "vit-puce" }, o[0]); });
+    var reponse = h("div", { class: "vit-reponse" }, h("p", { class: "vit-reponse-vide" }, "Touchez ce qu'il répond : la réponse s'affiche ici."));
+    var noter = h("span", { class: "btn btn-primaire" }, "Noter l'issue"), fini = false;
+    var carte = h("div", { class: "carte vit-appel", "aria-hidden": "true" },
+      h("div", { class: "session-barre" },
+        h("div", { class: "session-ligne" }, h("span", { class: "session-titre" }, h("span", { class: "session-point" }), "Session n° 12"), chronoEl),
+        h("div", { class: "session-jauge" }, jaugeEl),
+        h("div", { class: "session-ligne" }, etatEl, ficheEl)),
+      h("div", { class: "vit-appel-corps" },
+        h("div", { class: "vit-etape-tete" }, h("strong", null, "Atelier Vasseur"), h("span", null, "Se présenter, étape 1 sur 6")),
+        script("Bonjour, {contact} ? Je m'appelle {prenom}, je suis apporteur d'affaires indépendant et je travaille avec {client}. Je vous appelle parce que votre atelier vient d'ouvrir. Vous avez deux minutes ?", jetons),
+        h("div", { class: "vit-objections" }, h("span", { class: "etiquette" }, "Selon sa réponse"), h("div", { class: "vit-puces" }, puces)),
+        reponse),
+      h("div", { class: "pied-session" }, h("span", { class: "btn" }, "Pas de réponse"), noter));
+    var minuteurs = [], horloge = 0, t0 = 0, session0 = 8 * 60 + 42;
+    function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+    function tic() {
+      var s = (Date.now() - t0) / 1000;
+      chronoEl.textContent = mmss(session0 + s);
+      if (fini) return;
+      etatEl.textContent = fr("Appel lancé il y a " + mmss(s));
+    }
+    function choisir(k) {
+      puces.forEach(function (p, i) { p.classList.toggle("choisie", i === k); });
+      vider(reponse).appendChild(script(objections[k][1], jetons));
+      reponse.classList.add("pleine");
+    }
+    function conclure() {
+      fini = true;
+      etatEl.classList.remove("en-ligne"); etatEl.classList.add("notee"); etatEl.textContent = fr("Issue notée : intéressé");
+      ficheEl.textContent = fr("Fiche 5 sur 8"); jaugeEl.style.transform = "scaleX(.5)";
+    }
+    function remettre() {
+      minuteurs.forEach(clearTimeout); minuteurs = []; clearInterval(horloge);
+      puces.forEach(function (p) { p.classList.remove("choisie"); });
+      vider(reponse).appendChild(h("p", { class: "vit-reponse-vide" }, "Touchez ce qu'il répond : la réponse s'affiche ici."));
+      reponse.classList.remove("pleine"); noter.classList.remove("presse"); fini = false;
+      etatEl.classList.remove("notee"); etatEl.classList.add("en-ligne"); ficheEl.textContent = fr("Fiche 4 sur 8"); jaugeEl.style.transform = "scaleX(.375)";
+    }
+    return {
+      el: carte,
+      jouer: function () {
+        remettre(); t0 = Date.now(); tic();
+        if (reduit) { choisir(0); conclure(); return; }
+        horloge = setInterval(tic, 1000);
+        minuteurs.push(setTimeout(function () { choisir(0); }, 2300));
+        minuteurs.push(setTimeout(function () { noter.classList.add("presse"); }, 6200));
+        minuteurs.push(setTimeout(function () { noter.classList.remove("presse"); conclure(); }, 6420));
+      },
+      arreter: function () { minuteurs.forEach(clearTimeout); minuteurs = []; clearInterval(horloge); }
+    };
+  }
+
+  // Transmettre : le sceau tombe à l'instant même, au numéro du registre.
+  function sceauVitrine() {
+    var place = h("div", { class: "vit-sceau-place" });
+    var titre = h("p", { class: "vit-sceau-titre" }, "Lead n° 128"), detail = h("p", { class: "vit-sceau-detail" });
+    var carte = h("div", { class: "carte vit-sceau" }, place, titre, detail,
+      h("p", { class: "vit-sceau-note" }, icone("bouclier"), "L'antériorité vous revient : la même entreprise transmise ensuite pour cette mission sera marquée en doublon."));
+    function poser(frappe) {
+      var t = new Date();
+      vider(place).appendChild(h("div", { class: frappe ? "enregistre" : "" }, sceau(128, t.toISOString())));
+      detail.textContent = fr("Atelier Vasseur, transmis le " + date(t.toISOString()) + " à " + fmtSceauHeure.format(t) + ".");
+    }
+    poser(false);
+    return { el: carte, jouer: function () { poser(!reduit); } };
+  }
+
+  // Encaisser : le chemin de l'argent, sur un portefeuille de leads fictif.
+  function cheminVitrine() {
+    var n = 116;
+    function d(societe, statut, commission, cs) { n++; return { id: "vitrine-" + n, numero: n, mission_id: "vitrine", societe: societe, statut: statut, commission: commission === undefined ? null : commission, commission_statut: cs || "a_venir" }; }
+    var depots = [
+      d("Atelier Vasseur", "recu"), d("Studio Lumière", "recu"), d("Café des Arts", "recevable"), d("Fleurs de Saison", "recevable"),
+      d("Transports Hamel", "rdv_tenu"), d("Garage des Tilleuls", "signe", 150, "due"), d("Salon Élégance", "signe", 150, "due"),
+      d("Cabinet Lefèvre", "signe", 150, "payee"), d("La Marée", "signe", 150, "payee"), d("Boucherie Lemaire", "signe", 150, "payee"),
+      d("Pressing du Centre", "perdu"), d("Optique Marin", "hors_cible")
+    ];
+    var boite = h("div", { class: "vit-chemin" }, cheminArgent(depots));
+    return {
+      el: boite,
+      jouer: function () { if (reduit) return; boite.classList.remove("frais"); void boite.offsetWidth; boite.classList.add("frais"); }
+    };
+  }
+
+  // Un montant en toutes lettres, comme sur un chèque : jusqu'à 999 999, orthographe traditionnelle.
+  function enLettres(n) {
+    var U = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+    var D = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
+    function sous100(x) {
+      if (x < 20) return U[x];
+      var d = Math.floor(x / 10), u = x % 10;
+      if (d === 7) return "soixante" + (u === 1 ? " et " : "-") + U[10 + u];
+      if (d === 9) return "quatre-vingt-" + U[10 + u];
+      if (d === 8) return u ? "quatre-vingt-" + U[u] : "quatre-vingts";
+      return D[d] + (u === 0 ? "" : u === 1 ? " et un" : "-" + U[u]);
+    }
+    function sous1000(x) {
+      var c = Math.floor(x / 100), r = x % 100;
+      var t = c === 0 ? "" : c === 1 ? "cent" : U[c] + (r ? " cent" : " cents");
+      return r ? (t ? t + " " : "") + sous100(r) : t;
+    }
+    n = Math.max(0, Math.round(n));
+    if (!n) return "zéro";
+    var m = Math.floor(n / 1000), r = n % 1000;
+    // Devant « mille », vingt et cent ne prennent pas de s.
+    var t = m === 0 ? "" : m === 1 ? "mille" : sous1000(m).replace(/(vingt|cent)s$/, "$1") + " mille";
+    return t + (t && r ? " " : "") + (r ? sous1000(r) : "");
+  }
+
+  // Le simulateur : quatre réglages, un montant par mois, écrit en chiffres et en lettres sur un bon guilloché.
+  function simulateurVitrine() {
+    var REGLAGES = [
+      { id: "appels", lib: "Appels par semaine", min: 25, max: 400, pas: 25, val: 100, txt: function (v) { return fmtNombre.format(v); }, dit: function (v) { return v + " appels par semaine"; } },
+      { id: "ratio", lib: "Un lead tous les", min: 10, max: 80, pas: 5, val: 40, txt: function (v) { return v + " appels"; }, dit: function (v) { return "un lead tous les " + v + " appels"; } },
+      { id: "taux", lib: "Leads qui se signent", min: 5, max: 60, pas: 5, val: 25, txt: function (v) { return v + " %"; }, dit: function (v) { return v + " % des leads signés"; } },
+      { id: "commission", lib: "Commission par affaire signée", min: 30, max: 400, pas: 10, val: 150, txt: function (v) { return v + " €"; }, dit: function (v) { return v + " euros par affaire signée"; } }
+    ];
+    var champs = {};
+    var montant = h("span", { class: "vit-bon-n" }, "0"), lettres = h("p", { class: "vit-bon-lettres" }), detail = h("p", { class: "vit-bon-detail" });
+    var resume = h("p", { class: "cache-visuel", role: "status", "aria-live": "polite" });
+    var bande = h("div", { class: "vit-bon-gravure", "aria-hidden": "true" });
+    var d = "";
+    for (var k = 0; k < 7; k++) {
+      var pts = [];
+      for (var x = 0; x <= 600; x += 3) pts.push(x + " " + (32 + 12 * Math.sin((x / 75) * 2 * Math.PI + k * 2 * Math.PI / 7) + 6 * Math.sin((x / 190) * 2 * Math.PI + k * .9)).toFixed(1));
+      d += "M" + pts.join(" ");
+    }
+    var idg = "grav-" + (++nGrav);
+    var svg = svgEl({ viewBox: "0 0 600 64", preserveAspectRatio: "none" }, '<defs>' + degradeLaiton(idg) + '</defs><path d="' + d + '" fill="none" stroke="url(#' + idg + ')" stroke-width=".9" vector-effect="non-scaling-stroke"/>');
+    bande.appendChild(svg);
+    poserReflet(bande, svg, { classe: "lustre-billet" });
+    var bon = h("div", { class: "vit-bon" }, bande,
+      h("p", { class: "vit-bon-lib" }, "Estimation par mois"),
+      h("p", { class: "vit-bon-montant" }, montant, h("span", { class: "vit-bon-euro" }, "€")),
+      lettres, detail);
+    var reglages = h("div", { class: "vit-reglages" }, REGLAGES.map(function (r) {
+      var sortie = h("output", { for: "vit-" + r.id }, r.txt(r.val));
+      var curseur = h("input", { class: "vit-curseur", type: "range", id: "vit-" + r.id, min: String(r.min), max: String(r.max), step: String(r.pas), value: String(r.val) });
+      champs[r.id] = { r: r, curseur: curseur, sortie: sortie };
+      curseur.addEventListener("input", function () { calculer(false); });
+      curseur.addEventListener("change", function () { calculer(true); });
+      return h("div", { class: "vit-reglage" }, h("label", { for: "vit-" + r.id }, h("span", null, r.lib), sortie), curseur);
+    }));
+    var affiche = 0, anim = 0;
+    function val(id) { return Number(champs[id].curseur.value); }
+    function compterVers(cible) {
+      cancelAnimationFrame(anim);
+      if (reduit || !window.requestAnimationFrame) { affiche = cible; montant.textContent = fmtNombre.format(cible); return; }
+      var depart = affiche, t0 = performance.now();
+      (function pas(t) {
+        var p = Math.min(1, (t - t0) / 320), e = 1 - Math.pow(1 - p, 3);
+        affiche = Math.round(depart + (cible - depart) * e);
+        montant.textContent = fmtNombre.format(affiche);
+        if (p < 1) anim = requestAnimationFrame(pas);
+      })(t0);
+    }
+    function calculer(annoncer) {
+      Object.keys(champs).forEach(function (id) {
+        var c = champs[id], v = Number(c.curseur.value);
+        c.sortie.textContent = fr(c.r.txt(v));
+        c.curseur.setAttribute("aria-valuetext", fr(c.r.dit(v)));
+        c.curseur.style.setProperty("--p", ((v - c.r.min) / (c.r.max - c.r.min) * 100).toFixed(1) + "%");
+      });
+      var leads = val("appels") * 52 / 12 / val("ratio"), signes = leads * val("taux") / 100, mois = signes * val("commission");
+      var arrondi = mois < 100 ? Math.round(mois / 5) * 5 : Math.round(mois / 10) * 10, an = Math.round(mois * 12 / 100) * 100;
+      compterVers(arrondi);
+      lettres.textContent = fr(majuscule(arrondi ? enLettres(arrondi) + (arrondi > 1 ? " euros" : " euro") + " par mois" : "moins de cinq euros par mois"));
+      var l = Math.round(leads), s = Math.round(signes);
+      var phrase = (leads < 1 ? "Moins d'un lead par mois" : "Environ " + pluriel(l, "lead") + " par mois") +
+        (signes < .5 ? ", et moins d'une affaire signée." : ", dont " + s + (s > 1 ? " signés." : " signé.")) +
+        (an >= 100 ? " Soit près de " + fmtNombre.format(an) + " € sur un an." : "");
+      detail.textContent = fr(phrase);
+      if (annoncer) resume.textContent = fr("Estimation : " + (arrondi ? fmtNombre.format(arrondi) + " euros" : "moins de cinq euros") + " par mois. " + phrase);
+    }
+    calculer(false);
+    return {
+      el: h("div", { class: "vit-simulateur" }, bon, h("div", null, reglages,
+        h("p", { class: "vit-avertissement" }, "Une estimation à partir de vos réglages, pas une promesse. Chaque mission fixe sa rémunération ; vos vrais chiffres s'affichent ensuite dans « Mes leads »."), resume))
+    };
+  }
+
+  // Les adresses de contact viennent des réglages de la plateforme. Vides, aucun bouton ne s'affiche.
+  function contactVitrine(zones) {
+    if (!api || api.mode === "demo" || !api.public) return;
+    api.public("ap_vitrine").then(function (v) {
+      if (!v || !v.email_contact) return;
+      zones.forEach(function (z) {
+        z.el.appendChild(h("a", { class: "btn btn-grand", href: "mailto:" + v.email_contact + "?subject=" + encodeURIComponent(z.sujet) }, icone("envoi"), z.libelle));
+      });
+    }, function () { /* sans contact public : rien à afficher */ });
+  }
+
+  function construireVitrine() {
+    var demo = !api || api.mode === "demo";
+    function actions() {
+      return h("div", { class: "vit-actions" },
+        h("a", { class: "btn btn-primaire btn-grand", href: "#/connexion" }, demo ? "Essayer la démo" : "Se connecter"),
+        demo ? null : h("a", { class: "btn btn-grand", href: lienDemo() }, "Essayer la démo"));
+    }
+    var tete = h("header", { class: "vit-tete" },
+      h("a", { class: "vit-marque", href: "#/decouvrir", "aria-label": "Hiranali, haut de la page", onclick: function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" }); } },
+        signe(), h("span", { class: "marque-nom" }, "Hiranali")),
+      h("nav", { class: "vit-nav", "aria-label": "Accès" },
+        h("button", { class: "vit-lien", type: "button", onclick: ouvrirVideo }, icone("lecture"), "Le film"),
+        h("a", { class: "btn btn-petit vit-entrer", href: "#/connexion" }, demo ? "Démo" : "Se connecter")));
+    function chapitre(id, titre, textes, visuel) {
+      var s = h("section", { class: "vit-chap", id: "vit-" + id, "aria-labelledby": "vit-" + id + "-t" },
+        h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-" + id + "-t" }, titre), textes.map(function (t) { return typeof t === "string" ? h("p", null, t) : t; })),
+        h("div", { class: "vit-chap-visuel" }, visuel.el));
+      s._vitrine = visuel;
+      return s;
+    }
+    var radar = radarVitrine();
+    var contactEntreprises = h("div", { class: "vit-actions" }), contactFin = actions();
+    var page = h("div", { class: "vitrine" + (reduit ? "" : " anime") },
+      tete,
+      h("main", { id: "vitrine" },
+        h("section", { class: "vit-heros", "aria-labelledby": "vit-titre" },
+          h("div", { class: "vit-heros-texte" },
+            h("h1", { id: "vit-titre", class: "vit-titre" }, SLOGAN),
+            h("p", { class: "vit-chapeau" }, "L'espace des apporteurs d'affaires indépendants : les entreprises à appeler, le guide pendant l'appel, des leads scellés à la seconde, et chaque commission suivie jusqu'au paiement."),
+            actions(),
+            h("button", { class: "vit-lien vit-film", type: "button", onclick: ouvrirVideo }, h("span", { class: "vit-film-rond" }, icone("lecture")), "Voir le film, " + VIDEO.duree)),
+          h("div", { class: "vit-heros-radar" }, radar.el)),
+        chapitre("trouver", "Trouver les entreprises autour de vous.", [
+          "Une ville, un rayon, un secteur, une date de création : Hiranali lit l'annuaire public des entreprises et place chacune sur le radar.",
+          "Les plus récentes passent en tête. Elles ont tout à mettre en place, et personne ne les a encore appelées."], listeVitrine()),
+        chapitre("appeler", "Appeler avec le guide sous les yeux.", [
+          "La présentation, les questions, la réponse à chaque objection : la société qui vous confie la mission les écrit, Hiranali les déroule pendant l'appel.",
+          "En session, les fiches s'enchaînent et chaque issue se note d'un geste."], appelVitrine()),
+        chapitre("transmettre", "Transmettre un lead scellé à la seconde.", [
+          "La personne a accepté d'être rappelée : le lead part avec son numéro de registre, la date et l'heure.",
+          "Si la même entreprise arrive deux fois pour une mission, l'antériorité revient au premier lead enregistré. Pas de discussion."], sceauVitrine()),
+        chapitre("encaisser", "Encaisser, et voir chaque euro venir.", [
+          "Transmis, validé, rendez-vous tenu, signé, payé : chaque lead avance sous vos yeux.",
+          "Hiranali calcule aussi ce que les leads en route peuvent encore rapporter, au rythme de ceux déjà tranchés."], cheminVitrine()),
+        (function () {
+          var sim = simulateurVitrine();
+          return h("section", { class: "vit-chap vit-chap-simulateur", id: "vit-simuler", "aria-labelledby": "vit-simuler-t" },
+            h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-simuler-t" }, "Ce que vos appels peuvent rapporter."),
+              h("p", null, "Réglez votre rythme et la mission. Les valeurs de départ ne sont que des exemples.")),
+            h("div", { class: "vit-chap-visuel" }, sim.el));
+        })(),
+        h("section", { class: "vit-chap vit-chap-entreprises", id: "vit-entreprises", "aria-labelledby": "vit-entreprises-t" },
+          h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-entreprises-t" }, "Vous cherchez des clients ? Confiez une mission."),
+            h("p", null, "Vous décrivez la cible, ce qui rend un lead recevable et ce que vous payez. Les apporteurs appellent avec votre guide ; vous recevez des leads complets et vous les validez un par un."),
+            contactEntreprises),
+          h("ul", { class: "vit-engagements" },
+            h("li", null, icone("coche"), h("div", null, h("strong", null, "Un accord à chaque lead."), h("span", null, "La personne a accepté d'être rappelée, au moment qu'elle a choisi."))),
+            h("li", null, icone("bouclier"), h("div", null, h("strong", null, "L'antériorité vérifiée."), h("span", null, "Une entreprise déjà transmise pour la mission revient marquée en doublon, jamais comme un lead neuf."))),
+            h("li", null, icone("horloge"), h("div", null, h("strong", null, "Un délai de rappel."), h("span", null, "La mission fixe le délai, 72 heures par exemple, et chaque lead l'affiche jusqu'au rappel."))))),
+        h("section", { class: "vit-fin", "aria-labelledby": "vit-fin-t" },
+          h("h2", { id: "vit-fin-t" }, "Prêt à décrocher ?"),
+          h("p", null, demo ? "La démonstration ouvre les trois côtés de la plateforme : l'apporteur, la société, le client. Les données sont fictives." : "L'accès se fait sur invitation : la société qui vous confie des missions vous transmet vos identifiants. La démonstration, elle, est ouverte à tous."),
+          contactFin)),
+      h("footer", { class: "vit-pied" },
+        h("div", { class: "vit-marque" }, signe(), h("span", { class: "marque-nom" }, "Hiranali")),
+        h("p", null, "Les entreprises proposées dans l'application viennent de l'annuaire des entreprises de l'État, en accès libre."),
+        h("p", null, "© " + new Date().getFullYear() + " Hiranali")));
+
+    contactVitrine([{ el: contactEntreprises, libelle: "Parler d'une mission", sujet: "Une mission pour Hiranali" }, { el: contactFin, libelle: "Demander un accès", sujet: "Devenir apporteur avec Hiranali" }]);
+
+    // La barre prend du verre dès qu'on défile.
+    var rafTete = 0;
+    function majTete() {
+      rafTete = 0;
+      if (!tete.isConnected) { window.removeEventListener("scroll", surDefile); return; }
+      tete.classList.toggle("colle", window.scrollY > 8);
+    }
+    function surDefile() { if (!rafTete) rafTete = requestAnimationFrame(majTete); }
+    window.addEventListener("scroll", surDefile, { passive: true });
+
+    // Chaque visuel se joue quand il arrive à l'écran, et s'arrête quand il en sort.
+    var chapitres = Array.prototype.slice.call(page.querySelectorAll(".vit-chap"));
+    if (window.IntersectionObserver) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          var s = e.target, v = s._vitrine;
+          if (e.isIntersecting && e.intersectionRatio >= .3) {
+            s.classList.add("vu");
+            if (v && !v.joue) { v.joue = true; if (v.jouer) v.jouer(); }
+          } else if (!e.isIntersecting && v && v.joue) { v.joue = false; if (v.arreter) v.arreter(); }
+        });
+      }, { threshold: [0, .3] });
+      chapitres.forEach(function (s) { io.observe(s); });
+    } else chapitres.forEach(function (s) { s.classList.add("vu"); if (s._vitrine && s._vitrine.jouer) s._vitrine.jouer(); });
+    return page;
+  }
+
   function ouvrir() {
     ecranAcces([chargement()]);
     return appel("ap_moi").then(function (moi) {
@@ -3615,8 +4407,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       if (moi.doit_changer_mdp && api.mode !== "demo") { ecranMotDePasse(); return; }
       var charteAjour = moi.charte_le && (!moi.charte || !moi.charte.maj_le || new Date(moi.charte_le) >= new Date(moi.charte.maj_le));
       if (moi.role === "apporteur" && !charteAjour) { ecranCharte(!!moi.charte_le); return; }
+      if (api.mode !== "demo") ecrire("hiranali-connu", "1");
       monterCoquille();
-      if (!location.hash || location.hash === "#") location.replace("#" + ACCUEILS[moi.role]);
+      if (!location.hash || location.hash === "#" || /^#\/(connexion|decouvrir)$/.test(location.hash)) location.replace("#" + ACCUEILS[moi.role]);
       rendre();
     }).catch(function (e) {
       if (e && (e.code === "session" || e.statut === 401)) { allerConnexion(e.code === "session" ? e.message : ""); return; }
@@ -4599,30 +5392,11 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       // retenue. À chaque tour, les points retenus s'avivent sous le faisceau. Le même radar sert d'une recherche à l'autre.
       function radarRecherche() {
         var TOUR = 2 * Math.PI, VITESSE = TOUR / 2800, r = null;
-        var bloc = h("div", { class: "radar-bloc" }), disque = h("div", { class: "radar", role: "img" });
-        var anneaux = "", graduations = "";
-        [.25, .5, .75, 1].forEach(function (f, i) {
-          var t = tresse(500, 500, 468 * f, 3 + i * .8, Math.round(34 + 34 * f), 3, 7);
-          anneaux += '<path d="' + t.d + '" opacity="' + (.22 + .12 * i).toFixed(2) + '" stroke-width="' + (i === 3 ? 1.5 : 1) + '"/>';
-        });
-        for (var a = 0; a < 360; a += 10) {
-          var rad = a * Math.PI / 180, l = a % 90 === 0 ? 22 : a % 30 === 0 ? 14 : 7;
-          graduations += '<path d="M' + (500 + Math.sin(rad) * 490).toFixed(1) + " " + (500 - Math.cos(rad) * 490).toFixed(1) + "L" + (500 + Math.sin(rad) * (490 - l)).toFixed(1) + " " + (500 - Math.cos(rad) * (490 - l)).toFixed(1) + '"/>';
-        }
-        var svg = svgEl({ viewBox: "0 0 1000 1000", "aria-hidden": "true", class: "radar-fond" },
-          '<circle cx="500" cy="500" r="494" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>' +
-          '<g fill="none" stroke="currentColor">' + anneaux + '</g>' +
-          '<g stroke="currentColor" stroke-width="1.4" opacity=".5">' + graduations + '</g>' +
-          '<path d="M500 40V960M40 500H960" stroke="currentColor" stroke-width="1" opacity=".14"/>');
-        var balayage = h("div", { class: "radar-balayage", "aria-hidden": "true" });
-        var points = h("canvas", { class: "radar-points", "aria-hidden": "true" }), ondes = h("canvas", { class: "radar-ondes", "aria-hidden": "true" });
-        var echelle = [.25, .5, .75, 1].map(function (f) { return h("span", { style: { top: (50 + 46.8 * f) + "%" } }); });
+        var bloc = h("div", { class: "radar-bloc" }), cad = cadranRadar(), disque = cad.disque, balayage = cad.balayage, points = cad.points, ondes = cad.ondes, echelle = cad.echelle;
         var lieuNom = h("strong"), lieuSous = h("span");
         var num = h("strong", null, "0"), mot = h("span", null, "retenue"), sous = h("small");
         var compteur = h("div", { class: "radar-compte", "aria-hidden": "true" }, h("div", { class: "radar-nb" }, num, mot), sous);
         var bulle = h("div", { class: "radar-bulle", hidden: true });
-        ajouter(disque, [svg, balayage, points, ondes, h("span", { class: "radar-centre", "aria-hidden": "true" }),
-          h("div", { class: "radar-etiquettes", "aria-hidden": "true" }, echelle, h("b", { class: "radar-nord" }, "N"))]);
         ajouter(bloc, [h("div", { class: "radar-tete" }, h("div", { class: "radar-lieu" }, lieuNom, lieuSous), compteur), disque, bulle]);
 
         var dpr = Math.min(2, window.devicePixelRatio || 1), taille = 0, raf = 0, tPrec = 0, angle = 0, balaie = false;
@@ -6632,10 +7406,10 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   var veutDemo = /[?&]demo\b/.test(location.search);
   if (CONFIG.supabaseUrl && CONFIG.clePublique && !veutDemo) {
     api = apiReelle(CONFIG.supabaseUrl.replace(/\/+$/, ""), CONFIG.clePublique);
-    if (api.aSession()) ouvrir(); else allerConnexion();
+    if (api.aSession()) ouvrir(); else accueillirVisiteur();
   } else {
     api = { mode: "demo" };
-    ecranDemo();
+    if (veutDemo) ecranDemo(); else accueillirVisiteur();
   }
 })();
 </script>

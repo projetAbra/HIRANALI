@@ -37,7 +37,7 @@ def capture(page, nom):
 
 
 def choisir_role(page, libelle):
-    page.goto(URL)
+    page.goto(URL + "#/connexion")
     expect(page.get_by_role("button", name="Découvrir Hiranali en vidéo")).to_be_visible()
     page.get_by_role("button", name=libelle).click()
     expect(page.locator(".bandeau-demo")).to_be_visible()
@@ -153,6 +153,52 @@ def parcours_apporteur(page, suffixe):
     capture(page, f"14-accueil-clair-{suffixe}")
     page.get_by_role("link", name="Mon compte").click()
     page.get_by_role("tab", name="Sombre").click()
+
+
+def parcours_vitrine(page, suffixe):
+    """La page publique : radar, chapitres, simulateur, chemin vers la démo."""
+    page.goto(URL)
+    expect(page.get_by_role("heading", name="Juste des adultes qui parlent d’affaires.", level=1)).to_be_visible()
+    radar = page.locator("figure.vit-radar .radar")
+    expect(radar).to_be_visible()
+    expect(radar).to_have_attribute("aria-label", re.compile(r"entreprises retenues sur \d+ examinées autour de Caen"))
+    page.wait_for_function("document.querySelector('.vit-radar .radar-nb strong').textContent !== '0'")
+    capture(page, f"00-vitrine-{suffixe}")
+    page.get_by_role("button", name="Arrêter le radar").click()
+    expect(page.get_by_role("button", name="Relancer le radar")).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("button", name="Relancer le radar").click()
+    expect(page.get_by_role("button", name="Arrêter le radar")).to_have_attribute("aria-pressed", "false")
+
+    # Chaque chapitre joue son interface quand il arrive à l'écran.
+    page.locator("#vit-trouver").scroll_into_view_if_needed()
+    expect(page.locator("#vit-trouver .vit-ajouter.fait")).to_have_count(1, timeout=6000)
+    page.locator("#vit-transmettre").scroll_into_view_if_needed()
+    expect(page.locator("#vit-transmettre .vit-sceau-titre")).to_have_text(re.compile(r"Lead n°\s128"))
+    expect(page.locator("#vit-transmettre .vit-sceau-detail")).to_have_text(re.compile(r"Atelier Vasseur, transmis le .+ à\s\d\d:\d\d:\d\d\."))
+    page.locator("#vit-encaisser").scroll_into_view_if_needed()
+    expect(page.locator("#vit-encaisser .chemin-projection")).to_have_text(re.compile(r"jusqu’à 750\s€ de plus"))
+
+    # Le simulateur : le montant suit les réglages, en chiffres et en lettres.
+    def regler(nom, v):
+        page.evaluate("([i, v]) => { const c = document.getElementById(i); c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); }", ["vit-" + nom, str(v)])
+    page.locator("#vit-simuler").scroll_into_view_if_needed()
+    expect(page.locator(".vit-bon-lettres")).to_have_text("Quatre cent dix euros par mois")
+    regler("appels", 200)
+    expect(page.locator(".vit-bon-lettres")).to_have_text("Huit cent dix euros par mois")
+    expect(page.locator(".vit-bon-n")).to_have_text("810")
+    expect(page.locator(".vit-bon-detail")).to_have_text(re.compile(r"Environ 22\sleads par mois, dont 5 signés\. Soit près de 9\s700\s€ sur un an\."))
+    regler("appels", 50); regler("commission", 60)
+    expect(page.locator(".vit-bon-lettres")).to_have_text("Quatre-vingts euros par mois")
+    regler("appels", 400); regler("ratio", 10); regler("taux", 60); regler("commission", 400)
+    expect(page.locator(".vit-bon-lettres")).to_have_text("Quarante et un mille six cents euros par mois")
+    expect(page.locator("#vit-appels")).to_have_attribute("aria-valuetext", "400\u00a0appels par semaine")
+    capture(page, f"00-vitrine-simulateur-{suffixe}")
+
+    # De la vitrine à la démo, et retour.
+    page.locator(".vit-heros").get_by_role("link", name="Essayer la démo").click()
+    expect(page.get_by_role("heading", name="Découvrir la plateforme")).to_be_visible()
+    page.get_by_role("link", name="Revenir à la présentation").click()
+    expect(page.get_by_role("heading", name="Juste des adultes qui parlent d’affaires.", level=1)).to_be_visible()
 
 
 def parcours_admin(page, suffixe):
@@ -554,7 +600,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits):
+        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()

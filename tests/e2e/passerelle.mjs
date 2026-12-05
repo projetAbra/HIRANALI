@@ -40,6 +40,7 @@ await db.exec(readFileSync(new URL('../../supabase/migrations/0004_droits.sql', 
 await db.exec(readFileSync(new URL('../../supabase/migrations/0005_suppressions.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0006_doublons_carnet.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0007_rappel_engagement.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0008_vitrine.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.

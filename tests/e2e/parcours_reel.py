@@ -33,7 +33,7 @@ def mois_dans(k):
 
 
 def connexion(page, email, mdp):
-    page.goto(SITE)
+    page.goto(SITE + "#/connexion")
     page.get_by_label("Adresse mail").fill(email)
     page.get_by_label("Mot de passe", exact=True).fill(mdp)
     page.get_by_role("button", name="Se connecter").click()
