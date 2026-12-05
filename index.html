@@ -1768,6 +1768,20 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-pied .vit-marque { margin-bottom: 4px; }
 .vit-pied .vit-marque .marque-signe { width: 22px; height: 22px; }
 .vit-pied .vit-marque .marque-nom { font-size: 21px; }
+
+/* ---------- Hors réseau, installation ---------- */
+.reseau-puce { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px 0 9px; flex: none; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ambre) 45%, transparent); background: var(--teinte-ambre); color: var(--ambre); font-size: 13px; font-weight: 620; }
+.reseau-puce svg { width: 16px; height: 16px; }
+.reseau-puce .n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: var(--ambre); color: var(--fond); font-size: 11px; font-variant-numeric: tabular-nums; }
+.reseau-puce.envoi { color: var(--laiton); border-color: color-mix(in srgb, var(--laiton) 45%, transparent); background: var(--teinte-laiton); }
+.reseau-puce.envoi .n { background: var(--laiton); }
+@media (max-width: 559px) { .reseau-puce .lib { display: none; } .reseau-puce { padding: 0 9px; } }
+@media (max-width: 559px) { .barre:has(.reseau-puce:not([hidden])) .marque-nom { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .reseau-puce.envoi svg { animation: respire 1200ms var(--ease-standard) infinite; } }
+.install { display: grid; gap: 12px; justify-items: start; }
+.etapes-install { margin: 0; padding: 0 0 0 22px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.45; color: var(--texte-2); }
+.etapes-install li::marker { color: var(--laiton); font-family: var(--serif); font-size: 17px; }
 </style>
 </head>
 <body>
@@ -1835,6 +1849,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   var ICONES = {
     lecture: '<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',
     pause: '<path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"/>',
+    nuage: '<path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .7-7.7A5.8 5.8 0 0 0 6.6 9.6a4.5 4.5 0 0 0 .6 8.9z"/><path d="m4 4 16 16"/>',
     cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/>',
     crayon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     flamme: '<path d="M12 2.8c.4 2.9 1.9 4.8 3.5 6.6 1.6 1.8 3 3.6 3 6.1a6.5 6.5 0 0 1-13 0c0-2.1.9-3.700 2.2-5.100.4 1.400 1.100 2.300 2.100 2.900-.3-3.600.500-7.100 2.200-10.500z"/>',
@@ -2741,13 +2756,93 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       if (session.expires_at - 60 > Date.now() / 1000) return Promise.resolve();
       if (!rafraichissement) {
         rafraichissement = requete("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) }, false)
-          .then(function (s) { garder(s); }, function (e) { garder(null); throw new ErreurApi("Votre session a expiré. Reconnectez-vous.", "session", 401); })
+          .then(function (s) { garder(s); }, function (e) {
+            if (e.code === "reseau") throw e;
+            garder(null); throw new ErreurApi("Votre session a expiré. Reconnectez-vous.", "session", 401);
+          })
           .finally(function () { rafraichissement = null; });
       }
       return rafraichissement;
     }
+    function brut(nom, args) {
+      var essai = function () { return requete("/rest/v1/rpc/" + nom, { method: "POST", body: JSON.stringify(args || {}) }, true); };
+      return jetonFrais().then(essai).catch(function (e) {
+        if (e.statut === 401 && session) { session.expires_at = 0; return jetonFrais().then(essai); }
+        throw e;
+      });
+    }
+    // Hors réseau : les lectures de l'apporteur reprennent la dernière réponse gardée sur l'appareil ;
+    // une fiche notée attend le retour du réseau, dans l'ordre, et l'écran la montre déjà à jour.
+    var LECTURES = ["ap_moi", "ap_missions", "ap_carnet", "ap_mes_depots", "ap_progression"], DIFFERABLES = ["ap_carnet_enregistrer"];
+    function qui() { return session && session.user ? session.user.id : ""; }
+    function cleCache(nom) { return "hiranali-cache:" + qui() + ":" + nom; }
+    function garderCache(nom, v) { if (qui()) ecrire(cleCache(nom), JSON.stringify({ t: new Date().toISOString(), v: v })); }
+    function relireCache(nom) { try { var c = JSON.parse(lire(cleCache(nom)) || "null"); return c && c.t ? c : null; } catch (e) { return null; } }
+    function cleAttente() { return "hiranali-attente:" + qui(); }
+    function attente() { try { var a = JSON.parse(lire(cleAttente()) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function poserAttente(a) { ecrire(cleAttente(), a.length ? JSON.stringify(a) : null); reseau.attente = a.length; majReseau(); }
+    function differer(nom, args) {
+      var p = Object.assign({}, args && args.p), a = attente(), t = new Date().toISOString();
+      delete p.en_attente;
+      if (!p.id) p.id = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      a.push({ nom: nom, p: p, t: t });
+      poserAttente(a);
+      return Promise.resolve(Object.assign({}, p, { maj_le: t, en_attente: true }));
+    }
+    function avecAttente(nom, v) {
+      if (nom !== "ap_carnet" || !Array.isArray(v)) return v;
+      var a = attente();
+      if (!a.length) return v;
+      var liste = v.slice();
+      a.forEach(function (op) {
+        if (op.nom !== "ap_carnet_enregistrer") return;
+        var i = -1;
+        for (var k = 0; k < liste.length; k++) if (liste[k].id === op.p.id) { i = k; break; }
+        var f = Object.assign({}, i >= 0 ? liste[i] : { cree_le: op.t, tentatives: 0 }, op.p, { maj_le: op.t, en_attente: true });
+        if (i >= 0) liste[i] = f; else liste.unshift(f);
+      });
+      return liste;
+    }
+    var envoi = null;
+    function joint() {
+      if (reseau.horsLigne) { reseau.horsLigne = false; reseau.depuis = null; majReseau(); }
+      if (!envoi && attente().length) envoyerAttente();
+    }
+    function perdu(t) { reseau.horsLigne = true; if (t) reseau.depuis = t; majReseau(); }
+    function envoyerAttente() {
+      if (envoi) return envoi;
+      if (!session || !attente().length) return Promise.resolve(0);
+      var faits = 0, echecs = [];
+      reseau.envoi = true; majReseau();
+      function suivant() {
+        var a = attente();
+        if (!a.length) return Promise.resolve();
+        var op = a[0], p = Object.assign({}, op.p), local = /^local-/.test(String(p.id || "")) ? p.id : null;
+        if (local) delete p.id;
+        return brut(op.nom, { p: p }).then(function (r) {
+          var reste = attente().slice(1);
+          if (local && r && r.id) reste.forEach(function (o) { if (o.p && o.p.id === local) o.p.id = r.id; });
+          poserAttente(reste); faits++;
+          return suivant();
+        }, function (e) {
+          if (e.code === "reseau" || e.code === "session") throw e;
+          echecs.push(e); poserAttente(attente().slice(1));
+          return suivant();
+        });
+      }
+      envoi = suivant().then(function () { return true; }, function (e) { if (e && e.code === "reseau") perdu(); return false; }).then(function (fini) {
+        envoi = null; reseau.envoi = false;
+        if (fini && reseau.horsLigne) { reseau.horsLigne = false; reseau.depuis = null; }
+        majReseau();
+        if (faits || echecs.length) surEnvoi(faits, echecs);
+        return faits;
+      });
+      return envoi;
+    }
     return {
       mode: "reel",
+      enAttente: function () { return attente().length; },
+      envoyerAttente: envoyerAttente,
       aSession: function () { return !!session; },
       email: function () { return session && session.user ? session.user.email : ""; },
       connexion: function (email, mdp) {
@@ -2759,7 +2854,14 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           });
       },
       deconnexion: function () {
-        var s = session;
+        var s = session, id = qui();
+        // Ce que l'appareil gardait pour ce compte part avec lui.
+        if (id) {
+          try {
+            Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf("hiranali-cache:" + id + ":") === 0 || k === "hiranali-attente:" + id) window.localStorage.removeItem(k); });
+          } catch (e) { /* stockage indisponible */ }
+        }
+        reseau.attente = 0; reseau.horsLigne = false; majReseau();
         garder(null);
         if (!s) return Promise.resolve();
         return fetch(url + "/auth/v1/logout", { method: "POST", headers: { apikey: cle, Authorization: "Bearer " + s.access_token } }).then(function () {}, function () {});
@@ -2773,11 +2875,22 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           });
       },
       rpc: function (nom, args) {
-        var essai = function () { return requete("/rest/v1/rpc/" + nom, { method: "POST", body: JSON.stringify(args || {}) }, true); };
-        return jetonFrais().then(essai).catch(function (e) {
-          if (e.statut === 401 && session) { session.expires_at = 0; return jetonFrais().then(essai); }
-          throw e;
+        if (LECTURES.indexOf(nom) >= 0) return brut(nom, args).then(function (r) { garderCache(nom, r); joint(); return avecAttente(nom, r); }, function (e) {
+          var c = e.code === "reseau" ? relireCache(nom) : null;
+          if (!c) { if (e.code === "reseau") perdu(); throw e; }
+          perdu(c.t);
+          return avecAttente(nom, c.v);
         });
+        if (DIFFERABLES.indexOf(nom) >= 0) {
+          // Des fiches attendent déjà : celle-ci passe derrière elles, pour garder l'ordre.
+          if (attente().length) { var r0 = differer(nom, args); envoyerAttente(); return r0; }
+          return brut(nom, args).then(function (r) { joint(); return r; }, function (e) {
+            if (e.code !== "reseau") throw e;
+            perdu();
+            return differer(nom, args);
+          });
+        }
+        return brut(nom, args).then(function (r) { joint(); return r; }, function (e) { if (e.code === "reseau") perdu(); throw e; });
       },
       fonction: function (nom, corps) {
         return jetonFrais().then(function () { return requete("/functions/v1/" + nom, { method: "POST", body: JSON.stringify(corps || {}) }, true); });
@@ -3445,10 +3558,11 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     document.body.classList.add("avec-onglets");
     var role = etat.moi.role;
     var titre = h("div", { class: "barre-titre" });
+    var puceReseau = h("button", { class: "reseau-puce", type: "button", hidden: true, onclick: function () { toast(texteReseau()); } }, icone("nuage"), h("span", { class: "lib" }, "Hors réseau"), h("span", { class: "n", hidden: true }, "0"));
     var puceJeu = role === "apporteur" ? h("a", { class: "jeu-puce eteinte", href: "#/progression", "aria-label": "Ma progression" }, icone("flamme"), h("span", { class: "serie" }, "0"), h("span", { class: "sep" }), h("span", { class: "niv" }, "Niv. 1")) : null;
     var barre = h("header", { class: "barre" },
       h("a", { class: "marque", href: "#" + ACCUEILS[role], "aria-label": nomPlateforme() + ", accueil" }, signe(), h("span", { class: "marque-nom" }, nomPlateforme())),
-      titre, puceJeu,
+      titre, puceReseau, puceJeu,
       h("button", { class: "pastille", type: "button", "aria-label": "Recherche rapide", title: "Recherche rapide (Ctrl K)", onclick: function () { ouvrirPalette(); } }, icone("loupe")),
       h("a", { class: "pastille", href: "#/compte", "aria-label": "Mon compte", title: etat.moi.nom || etat.moi.email }, initiales(etat.moi.nom, etat.moi.email))
     );
@@ -3467,7 +3581,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     var indic = h("span", { class: "nav-indic", "aria-hidden": "true" });
     nav.appendChild(indic);
     racine.appendChild(nav);
-    coquille = { titre: titre, page: page, nav: nav, indic: indic, jeu: puceJeu };
+    coquille = { titre: titre, page: page, nav: nav, indic: indic, jeu: puceJeu, reseau: puceReseau };
+    majReseau();
   }
   function marquerNav(chemin) {
     if (!coquille) return;
@@ -3779,6 +3894,15 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   }
 
   function deconnecter() {
+    var n = api && api.enAttente ? api.enAttente() : 0;
+    if (n) {
+      return confirmer(n > 1 ? n + " fiches notées hors réseau n'ont pas été envoyées" : "Une fiche notée hors réseau n'a pas été envoyée",
+        "Elles partiront d'elles-mêmes dès que le réseau revient. Si vous vous déconnectez maintenant, elles seront perdues.", "Se déconnecter quand même", true)
+        .then(function (oui) { if (oui) return deconnecterVraiment(); });
+    }
+    return deconnecterVraiment();
+  }
+  function deconnecterVraiment() {
     var etaitDemo = api && api.mode === "demo";
     return Promise.resolve(api && api.deconnexion && api.deconnexion()).then(function () {
       viderEtat();
@@ -3786,6 +3910,101 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       location.hash = "";
       allerConnexion();
     });
+  }
+
+  /* =================================================================
+     Hors réseau et installation.
+     Le service worker garde la page sur l'appareil. L'application garde, compte par compte,
+     les dernières données lues et les fiches notées sans réseau, qui partent dès son retour.
+     ================================================================= */
+
+  var reseau = { horsLigne: false, depuis: null, attente: 0, envoi: false };
+  function texteReseau() {
+    if (reseau.horsLigne) return "Hors réseau" + (reseau.depuis ? ". Données du " + jourHeure(reseau.depuis) : "") + "." +
+      (reseau.attente ? " " + pluriel(reseau.attente, "fiche notée partira", "fiches notées partiront") + " au retour du réseau." : " Ce que vous notez partira au retour du réseau.");
+    if (reseau.attente) return reseau.envoi ? "Envoi des fiches notées hors réseau." : pluriel(reseau.attente, "fiche notée hors réseau attend", "fiches notées hors réseau attendent") + " l'envoi.";
+    return "";
+  }
+  function majReseau() {
+    document.documentElement.classList.toggle("hors-reseau", reseau.horsLigne);
+    var p = coquille && coquille.reseau;
+    if (!p) return;
+    var t = texteReseau();
+    p.hidden = !t;
+    if (!t) return;
+    p.classList.toggle("envoi", reseau.envoi && !reseau.horsLigne);
+    p.setAttribute("aria-label", fr(t));
+    p.setAttribute("title", fr(t));
+    p.querySelector(".lib").textContent = reseau.horsLigne ? "Hors réseau" : "Envoi";
+    var n = p.querySelector(".n");
+    n.textContent = String(reseau.attente);
+    n.hidden = !reseau.attente;
+  }
+  function surEnvoi(faits, echecs) {
+    if (faits) {
+      etat.carnet = null; etat.progression = null;
+      toast(pluriel(faits, "fiche notée hors réseau envoyée", "fiches notées hors réseau envoyées") + ".");
+    }
+    echecs.forEach(function (e) { toast("Une fiche notée hors réseau n'a pas pu être enregistrée : " + messageErreur(e), "erreur"); });
+  }
+  window.addEventListener("online", function () { if (api && api.envoyerAttente) api.envoyerAttente(); });
+  setInterval(function () { if (api && api.envoyerAttente && reseau.attente && navigator.onLine !== false && !document.hidden) api.envoyerAttente(); }, 25000);
+
+  // Le service worker : en https, là où la page est vraiment servie, et en local pour les essais.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* sans service worker, tout marche en ligne */ });
+    });
+    // Une notification touchée alors que l'application est ouverte : elle va à la bonne page.
+    navigator.serviceWorker.addEventListener("message", function (e) {
+      var d = e.data || {};
+      if (d.type !== "aller" || typeof d.lien !== "string" || !/^#\/[\w\/-]*$/.test(d.lien)) return;
+      if (location.hash === d.lien) rendre(); else location.hash = d.lien;
+    });
+  }
+
+  // L'installation : l'invitation du navigateur quand il en propose une, le mode d'emploi sur iPhone.
+  var invitationInstall = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    invitationInstall = e;
+    document.dispatchEvent(new Event("hiranali-installable"));
+  });
+  window.addEventListener("appinstalled", function () {
+    invitationInstall = null;
+    document.dispatchEvent(new Event("hiranali-installable"));
+    toast("Hiranali est installée : ouvrez-la depuis son icône.");
+  });
+  function surIos() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function blocInstallation() {
+    var zone = h("div", { class: "install" });
+    function dessiner() {
+      vider(zone);
+      if (estInstallee()) {
+        zone.appendChild(h("p", { class: "attenue petit" }, "Hiranali est installée sur cet appareil. Sans réseau, elle s'ouvre sur vos dernières données, et les fiches notées partent dès que le réseau revient."));
+        return;
+      }
+      zone.appendChild(h("p", { class: "attenue petit" }, "Installée, Hiranali s'ouvre depuis son icône comme une application, même sans réseau, et peut vous prévenir de vos rappels."));
+      if (invitationInstall) {
+        zone.appendChild(h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+          var inv = invitationInstall;
+          if (!inv) return;
+          inv.prompt();
+          (inv.userChoice || Promise.resolve()).then(function () { invitationInstall = null; dessiner(); });
+        } }, icone("telecharger"), "Installer Hiranali"));
+      } else if (surIos()) {
+        zone.appendChild(h("ol", { class: "etapes-install" },
+          h("li", null, "Dans Safari, touchez Partager. Sur iOS 26, il est sous les trois points, à droite de l'adresse."),
+          h("li", null, "Choisissez « Sur l'écran d'accueil », gardez l'ouverture en app web, puis Ajouter."),
+          h("li", null, "Ouvrez Hiranali depuis sa nouvelle icône.")));
+      } else {
+        zone.appendChild(h("p", { class: "attenue petit" }, "Ce navigateur ne propose pas l'installation. Sur téléphone, ouvrez Hiranali dans Safari ou Chrome pour l'ajouter à l'écran d'accueil."));
+      }
+    }
+    function surChangement() { if (zone.isConnected) dessiner(); else document.removeEventListener("hiranali-installable", surChangement); }
+    document.addEventListener("hiranali-installable", surChangement);
+    dessiner();
+    return zone;
   }
 
   /* =================================================================
@@ -6530,6 +6749,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         carteVideo("Revoir la présentation, " + VIDEO.duree + "."),
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages" }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
+        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation()),
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
         moi.plateforme && (moi.plateforme.email_contact || moi.plateforme.tel_contact) ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Contact"),
           h("p", null, moi.plateforme.email_contact ? h("a", { href: "mailto:" + moi.plateforme.email_contact }, moi.plateforme.email_contact) : null, moi.plateforme.email_contact && moi.plateforme.tel_contact ? ", " : null, moi.plateforme.tel_contact ? h("a", { href: telLien(moi.plateforme.tel_contact) }, moi.plateforme.tel_contact) : null)) : null,
@@ -7406,6 +7626,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   var veutDemo = /[?&]demo\b/.test(location.search);
   if (CONFIG.supabaseUrl && CONFIG.clePublique && !veutDemo) {
     api = apiReelle(CONFIG.supabaseUrl.replace(/\/+$/, ""), CONFIG.clePublique);
+    reseau.attente = api.enAttente();
     if (api.aSession()) ouvrir(); else accueillirVisiteur();
   } else {
     api = { mode: "demo" };

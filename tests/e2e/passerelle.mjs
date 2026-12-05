@@ -225,7 +225,18 @@ const page = readFileSync(new URL('../../index.html', ici), 'utf8')
   .replace('supabaseUrl: ""', `supabaseUrl: "${BASE}"`)
   .replace('clePublique: ""', `clePublique: "${PUBLIQUE}"`);
 if (!page.includes(BASE)) throw new Error('configuration de la page introuvable');
+// Le service worker, le manifeste et les icônes sont servis tels quels ; tout le reste est la page.
+const TYPES = { js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg' };
 http.createServer((req, res) => {
+  const chemin = new URL(req.url, 'http://localhost').pathname;
+  const m = chemin.match(/^\/(sw\.js|manifest\.webmanifest|marque\/[\w.-]+)$/);
+  if (m) {
+    try {
+      const corps = readFileSync(new URL('../../' + m[1], ici));
+      res.writeHead(200, { 'Content-Type': TYPES[m[1].split('.').pop()] || 'application/octet-stream' });
+      res.end(corps); return;
+    } catch (_) { res.writeHead(404); res.end(); return; }
+  }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(page);
 }).listen(PORT_SITE, () => console.log(`page prête sur http://localhost:${PORT_SITE}/`));

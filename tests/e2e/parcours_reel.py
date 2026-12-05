@@ -68,7 +68,8 @@ with sync_playwright() as p:
     ctx.set_default_timeout(10000)
     page = ctx.new_page()
     page.on("pageerror", lambda e: erreurs.append(f"pageerror: {e}"))
-    page.on("console", lambda m: erreurs.append(f"console.error: {m.text}") if m.type == "error" and "403" not in m.text and "400" not in m.text and "422" not in m.text else None)
+    # Hors réseau, le navigateur signale chaque requête coupée : c'est attendu.
+    page.on("console", lambda m: erreurs.append(f"console.error: {m.text}") if m.type == "error" and "403" not in m.text and "400" not in m.text and "422" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text else None)
     try:
         # Mauvais mot de passe
         connexion(page, "admin@societe.fr", "faux")
@@ -176,6 +177,43 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Voir mes leads").click()
         expect(page.get_by_text("Reçu, en vérification")).to_be_visible()
 
+        # Hors réseau : la session tient, les dernières données restent, la fiche notée attend puis part.
+        page.locator(".onglets").get_by_text("Missions").click()
+        page.get_by_role("link", name=re.compile("Mission test")).click()
+        page.get_by_role("link", name="Prospecter pour cette mission").click()
+        page.get_by_label("Entreprise", exact=True).fill("Garage Hors Réseau")
+        page.get_by_label("Contact", exact=True).fill("Paul Test")
+        page.get_by_label("Téléphone", exact=True).fill("06 11 22 33 44")
+        page.get_by_role("button", name="Enregistrer").click()
+        expect(page.get_by_role("heading", name="Garage Hors Réseau", level=1)).to_be_visible()
+        page.get_by_role("link", name="Guide d’appel").click()
+        expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
+        ctx.set_offline(True)
+        page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('apporteurs-session')); s.expires_at = 0; localStorage.setItem('apporteurs-session', JSON.stringify(s)); }""")
+        page.get_by_role("button", name="Noter l’issue de l’appel").click()
+        page.get_by_role("button", name=re.compile("^Pas de réponse")).click()
+        expect(page.get_by_text("Essai noté.").first).to_be_visible()
+        puce = page.locator(".reseau-puce")
+        expect(puce).to_be_visible()
+        expect(puce.locator(".n")).to_have_text("1")
+        page.locator(".onglets").get_by_text("Carnet").click()
+        expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
+        expect(page.get_by_role("link", name=re.compile("Garage Hors Réseau"))).to_be_visible()
+        page.screenshot(path=str(CAPTURES / "reel-02b-hors-reseau.png"), full_page=True)
+        ctx.set_offline(False)
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        expect(page.get_by_text(re.compile(r"1\sfiche notée hors réseau envoyée"))).to_be_visible()
+        expect(puce).to_be_hidden()
+        tentatives = page.evaluate("""async () => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          const c = await (await fetch('http://localhost:54321/rest/v1/rpc/ap_carnet', { method: 'POST', headers: h, body: '{}' })).json();
+          return (c.find((f) => f.societe === 'Garage Hors Réseau') || {}).tentatives;
+        }""")
+        assert tentatives == 1, f"l’essai noté hors réseau aurait dû arriver en base, tentatives = {tentatives}"
+        page.get_by_role("link", name=re.compile("Mes leads")).first.click() if page.get_by_role("link", name=re.compile("Mes leads")).count() else page.goto(SITE + "#/leads")
+        expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
+
         # Session expirée : la page se rafraîchit seule
         avant = stats()["rafraichissements"]
         page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('apporteurs-session')); s.expires_at = 0; localStorage.setItem('apporteurs-session', JSON.stringify(s)); }""")
@@ -211,13 +249,13 @@ with sync_playwright() as p:
 
         # Apporteur : la commission apparaît
         connexion(page, "apporteur@test.fr", "Apporteur-Essai-2026")
-        # La signature a fait passer deux paliers : fiche 5, appel 10, lead 20, recevable 100, rendez-vous 100, signature 300.
+        # La signature a fait passer deux paliers : deux fiches 10, deux appels 20, lead 20, recevable 100, rendez-vous 100, signature 300.
         sacre = page.locator("dialog.sacre")
         expect(sacre.get_by_text("Niveau 3 atteint")).to_be_visible()
         expect(sacre.get_by_role("heading", name="Dénicheur")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-06-niveau.png"))
         sacre.get_by_role("button", name="Continuer").click()
-        expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 535 XP"))).to_be_visible()
+        expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 550 XP"))).to_be_visible()
         page.locator(".onglets").get_by_text("Mes leads").click()
         expect(page.get_by_text("150,00 € due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
