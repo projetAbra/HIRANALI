@@ -20,6 +20,63 @@ CAPTURES.mkdir(parents=True, exist_ok=True)
 erreurs = []
 
 
+def api(chemin, corps=None):
+    """Un appel direct à la passerelle, avec la clé publiable."""
+    donnees = json.dumps(corps).encode() if corps is not None else None
+    req = urllib.request.Request(API + chemin, data=donnees, method="POST" if donnees is not None else "GET",
+                                 headers={"apikey": "sb_publishable_test", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as r:
+        return json.loads(r.read())
+
+
+# Un faux PushManager : le navigateur d'essai ne joint aucun vrai service de notifications. L'abonnement a une
+# vraie paire de clés, pour que les messages reçus par le faux service puissent être déchiffrés.
+FAUX_PUSH = """() => {
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  let abo = null;
+  PushManager.prototype.getSubscription = async function () { return abo; };
+  PushManager.prototype.subscribe = async function (options) {
+    const paire = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const pub = b64(await crypto.subtle.exportKey('raw', paire.publicKey));
+    const auth = b64(crypto.getRandomValues(new Uint8Array(16)));
+    window.__push = { pub, auth, prive: await crypto.subtle.exportKey('jwk', paire.privateKey) };
+    abo = { endpoint: 'https://push.test/appareil-1', options: { applicationServerKey: options.applicationServerKey },
+      toJSON() { return { endpoint: this.endpoint, keys: { p256dh: pub, auth } }; },
+      unsubscribe: async () => { abo = null; return true; } };
+    return abo;
+  };
+}"""
+
+# Le déchiffrement côté appareil (RFC 8291) et la vérification de la signature VAPID (RFC 8292).
+DECHIFFRER = """async (messages) => {
+  const sub = crypto.subtle, enc = new TextEncoder();
+  const deb = (t) => { t = t.replace(/-/g, '+').replace(/_/g, '/'); const b = atob(t + '==='.slice((t.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+  const cat = (...p) => { const o = new Uint8Array(p.reduce((t, x) => t + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+  const hmac = async (k, d) => new Uint8Array(await sub.sign('HMAC', await sub.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), d));
+  const { pub, auth, prive } = window.__push;
+  const ua = await sub.importKey('jwk', prive, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const sortie = [];
+  for (const m of messages) {
+    const c = deb(m.corps), sel = c.slice(0, 16), n = c[20], as = c.slice(21, 21 + n), donnees = c.slice(21 + n);
+    const asCle = await sub.importKey('raw', as, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const secret = new Uint8Array(await sub.deriveBits({ name: 'ECDH', public: asCle }, ua, 256));
+    const ikm = await hmac(await hmac(deb(auth), secret), cat(enc.encode('WebPush: info\\0'), deb(pub), as, new Uint8Array([1])));
+    const prk = await hmac(sel, ikm);
+    const cek = (await hmac(prk, cat(enc.encode('Content-Encoding: aes128gcm\\0'), new Uint8Array([1])))).slice(0, 16);
+    const nonce = (await hmac(prk, cat(enc.encode('Content-Encoding: nonce\\0'), new Uint8Array([1])))).slice(0, 12);
+    const clair = new Uint8Array(await sub.decrypt({ name: 'AES-GCM', iv: nonce }, await sub.importKey('raw', cek, { name: 'AES-GCM' }, false, ['decrypt']), donnees));
+    const json = JSON.parse(new TextDecoder().decode(clair.slice(0, -1)));
+    const [, t, k] = /^vapid t=([^,]+), k=(.+)$/.exec(m.autorisation);
+    const [h64, p64, s64] = t.split('.');
+    const cleV = await sub.importKey('raw', deb(k), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const signee = await sub.verify({ name: 'ECDSA', hash: 'SHA-256' }, cleV, deb(s64), enc.encode(h64 + '.' + p64));
+    const charge = JSON.parse(new TextDecoder().decode(deb(p64)));
+    sortie.push({ titre: json.notification.title, corps: json.notification.body, lien: json.notification.navigate, signee, aud: charge.aud, encodage: m.encodage, dernier: clair[clair.length - 1] });
+  }
+  return sortie;
+}"""
+
+
 def stats():
     req = urllib.request.Request(API + "/__stats", headers={"apikey": "sb_publishable_test"})
     with urllib.request.urlopen(req) as r:
@@ -214,6 +271,40 @@ with sync_playwright() as p:
         page.get_by_role("link", name=re.compile("Mes leads")).first.click() if page.get_by_role("link", name=re.compile("Mes leads")).count() else page.goto(SITE + "#/leads")
         expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
 
+        # Notifications : l'appareil s'abonne d'un geste ; l'essai puis un rappel arrivent chiffrés au service de
+        # notifications, signés VAPID, et se déchiffrent avec la clé de l'appareil.
+        ctx.grant_permissions(["notifications"], origin=SITE.rstrip("/"))
+        page.evaluate(FAUX_PUSH)
+        page.goto(SITE + "#/compte")
+        bloc = page.locator(".notif")
+        expect(bloc.get_by_role("button", name="Activer les notifications")).to_be_visible()
+        # Un clic pendant la transition entre deux écrans tombe sur la transition, pas sur le bouton.
+        page.wait_for_function("!document.documentElement.matches(':active-view-transition')")
+        bloc.get_by_role("button", name="Activer les notifications").click()
+        expect(bloc.get_by_text("Activées sur cet appareil.")).to_be_visible()
+        bloc.get_by_role("button", name="Envoyer un essai").click()
+        expect(page.get_by_text(re.compile(r"Notification d’essai envoyée à\s1\sappareil"))).to_be_visible()
+        page.evaluate("""async () => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          const c = await (await fetch('http://localhost:54321/rest/v1/rpc/ap_carnet', { method: 'POST', headers: h, body: '{}' })).json();
+          const f = c.find((x) => x.societe === 'Garage Hors Réseau');
+          const p = { ...f, etape: 'a_rappeler', rappel_le: new Date(Date.now() - 60000).toISOString() };
+          await fetch('http://localhost:54321/rest/v1/rpc/ap_carnet_enregistrer', { method: 'POST', headers: h, body: JSON.stringify({ p }) });
+        }""")
+        assert api("/__preparer", {})["n"] == 1, "le rappel dû aurait dû entrer dans la file"
+        envoi = api("/functions/v1/push", {"action": "envoyer"})
+        assert envoi == {"envoyes": 1, "echecs": 0, "morts": 0}, envoi
+        recus = page.evaluate(DECHIFFRER, api("/__push")["messages"])
+        assert [r["titre"] for r in recus] == ["Notifications actives", "Rappel : Garage Hors Réseau"], recus
+        assert all(r["signee"] and r["aud"] == "https://push.test" and r["encodage"] == "aes128gcm" for r in recus), recus
+        assert recus[1]["corps"].startswith("Paul Test. Prévu à ") and re.search(r"^https://projetabra\.github\.io/HIRANALI/#/appel/[0-9a-f-]{36}$", recus[1]["lien"]), recus[1]
+        assert all(r["dernier"] == 2 for r in recus), "chaque message se termine par le délimiteur du dernier enregistrement"
+        assert api("/functions/v1/push", {"action": "envoyer"}) == {"envoyes": 0, "echecs": 0, "morts": 0}, "un rappel ne part qu’une fois"
+        page.screenshot(path=str(CAPTURES / "reel-02c-notifications.png"), full_page=True)
+        page.goto(SITE + "#/leads")
+        expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
+
         # Session expirée : la page se rafraîchit seule
         avant = stats()["rafraichissements"]
         page.evaluate("""() => { const s = JSON.parse(localStorage.getItem('apporteurs-session')); s.expires_at = 0; localStorage.setItem('apporteurs-session', JSON.stringify(s)); }""")
@@ -302,10 +393,14 @@ with sync_playwright() as p:
         expect(page.get_by_text("Adresse ou mot de passe incorrect.")).to_be_visible()
     except Exception as e:
         page.screenshot(path=str(CAPTURES / "reel-ECHEC.png"), full_page=True)
+        try:
+            print("ÉCHEC à", page.url, "| toasts :", page.locator(".toasts").inner_text(timeout=1000).replace("\n", " / "))
+        except Exception:
+            pass
         erreurs.append(f"parcours réel : {e}")
     nav.close()
 
 if erreurs:
     print("\n".join(erreurs))
     sys.exit(1)
-print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, client, admin, commission, refus serveur, rafraîchissement, droits).")
+print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, hors réseau, notifications chiffrées, client, admin, commission, refus serveur, rafraîchissement, droits).")

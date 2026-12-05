@@ -1,7 +1,8 @@
 // Banc d'essai de bout en bout, sans réseau : une fausse passerelle Supabase en local.
 //  * l'authentification (mot de passe, jeton de rafraîchissement, changement de mot de passe, API admin) ;
 //  * les appels /rest/v1/rpc/ exécutés sur la vraie base (PGlite + migration), avec les rôles de Supabase ;
-//  * /functions/v1/comptes servi par le vrai code de la fonction ;
+//  * /functions/v1/comptes et /functions/v1/push servis par le vrai code des fonctions ;
+//  * un faux service de notifications (https://push.test/) qui garde chaque message reçu, lisible sur /__push ;
 //  * la page elle-même, configurée pour viser cette passerelle.
 // Lancer : node passerelle.mjs (ports 54321 et 8080)
 import http from 'node:http';
@@ -41,6 +42,7 @@ await db.exec(readFileSync(new URL('../../supabase/migrations/0005_suppressions.
 await db.exec(readFileSync(new URL('../../supabase/migrations/0006_doublons_carnet.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0007_rappel_engagement.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0008_vitrine.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0009_notifications.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.
@@ -114,13 +116,32 @@ async function rpc(nom, args, role, uid) {
 }
 
 // --- Fonction comptes : le vrai code, avec un environnement Deno simulé ---------------
+// Une paire VAPID d'essai, comme celle que l'administrateur génère dans Réglages.
+const b64u = (o) => Buffer.from(o).toString('base64url');
+const vapidPaire = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+// SANS_VAPID=1 : la plateforme n'a pas encore sa clé (pour voir l'écran de réglage).
+const VAPID_CLES = process.env.SANS_VAPID ? '' : b64u(new Uint8Array(await crypto.subtle.exportKey('raw', vapidPaire.publicKey))) + '.' + (await crypto.subtle.exportKey('jwk', vapidPaire.privateKey)).d;
 globalThis.Deno = {
-  env: { get: (k) => ({ SUPABASE_URL: BASE, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRETE }), SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLIQUE }) })[k] },
+  env: { get: (k) => ({ SUPABASE_URL: BASE, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRETE }), SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLIQUE }), VAPID_CLES })[k] },
   serve: () => {},
+};
+// Le faux service de notifications : ce que la fonction push y envoie est gardé tel quel.
+const pousses = [];
+const fetchReel = globalThis.fetch;
+globalThis.fetch = async (cible, options) => {
+  const u = typeof cible === 'string' ? cible : cible.url;
+  if (u.startsWith('https://push.test/')) {
+    const h = new Headers(options && options.headers);
+    pousses.push({ endpoint: u, autorisation: h.get('authorization'), encodage: h.get('content-encoding'), ttl: h.get('ttl'), urgence: h.get('urgency'), corps: b64u(new Uint8Array(options.body)) });
+    return new Response(null, { status: u.includes('/mort') ? 410 : 201 });
+  }
+  return fetchReel(cible, options);
 };
 const dossier = mkdtempSync(join(tmpdir(), 'fonction-'));
 writeFileSync(join(dossier, 'comptes.mjs'), readFileSync(new URL('../../supabase/functions/comptes/index.ts', ici), 'utf8'));
 const { traiter } = await import(join(dossier, 'comptes.mjs'));
+writeFileSync(join(dossier, 'push.mjs'), readFileSync(new URL('../../supabase/functions/push/index.ts', ici), 'utf8'));
+const { traiter: traiterPush } = await import(join(dossier, 'push.mjs'));
 
 // --- Serveur API ----------------------------------------------------------------------
 const CORS = {
@@ -209,10 +230,13 @@ http.createServer(async (req, res) => {
     const [s, r] = await rpc(nom, corps, role, uid);
     envoyer(res, s, r); return;
   }
-  if (chemin === '/functions/v1/comptes') {
+  if (chemin === '/__push') { envoyer(res, 200, { messages: pousses, vapid: VAPID_CLES.split('.')[0] }); return; }
+  // Ce que fait la planification chaque minute en production : préparer les rappels dus.
+  if (chemin === '/__preparer') { const r = await enFile(() => db.query('select app.push_preparer() as n')); envoyer(res, 200, { n: r.rows[0].n }); return; }
+  if (chemin === '/functions/v1/comptes' || chemin === '/functions/v1/push') {
     const entetes = new Headers();
     Object.entries(req.headers).forEach(([k, v]) => entetes.set(k, Array.isArray(v) ? v.join(',') : v));
-    const r = await traiter(new Request(BASE + chemin, { method: req.method, headers: entetes, body: brut || undefined }));
+    const r = await (chemin.endsWith('/push') ? traiterPush : traiter)(new Request(BASE + chemin, { method: req.method, headers: entetes, body: req.method === 'GET' ? undefined : (brut || undefined) }));
     const t = await r.text();
     res.writeHead(r.status, { ...CORS, 'Content-Type': 'application/json' });
     res.end(t); return;

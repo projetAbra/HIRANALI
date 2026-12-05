@@ -1782,6 +1782,17 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .install { display: grid; gap: 12px; justify-items: start; }
 .etapes-install { margin: 0; padding: 0 0 0 22px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.45; color: var(--texte-2); }
 .etapes-install li::marker { color: var(--laiton); font-family: var(--serif); font-size: 17px; }
+
+/* ---------- Notifications ---------- */
+.notif { display: grid; gap: 10px; justify-items: start; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--filet); }
+.notif h3 { font-size: 15px; }
+.notif .actions { margin: 0; }
+.notif-etat { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--vert); }
+.notif-etat svg { width: 17px; height: 17px; }
+.notif-cle { display: grid; gap: 12px; }
+.notif-cle .actions { margin: 0; }
+.notif-cle-resultat { display: grid; gap: 12px; }
+.notif-cle-resultat .saisie { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -1849,6 +1860,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   var ICONES = {
     lecture: '<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',
     pause: '<path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"/>',
+    cloche: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.6 2.1H4.9z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/>',
     nuage: '<path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .7-7.7A5.8 5.8 0 0 0 6.6 9.6a4.5 4.5 0 0 0 .6 8.9z"/><path d="m4 4 16 16"/>',
     cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.4 12.6 9.1-9.1M16 6l2.5 2.5M13.5 8.5 16 11"/>',
     crayon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
@@ -3904,7 +3916,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   }
   function deconnecterVraiment() {
     var etaitDemo = api && api.mode === "demo";
-    return Promise.resolve(api && api.deconnexion && api.deconnexion()).then(function () {
+    return Promise.resolve(oublierNotifications()).then(function () { return api && api.deconnexion && api.deconnexion(); }).then(function () {
       viderEtat();
       if (etaitDemo) { quitterDemo(); return; }
       location.hash = "";
@@ -4005,6 +4017,188 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     document.addEventListener("hiranali-installable", surChangement);
     dessiner();
     return zone;
+  }
+
+  /* =================================================================
+     Les notifications sur l'écran verrouillé.
+     La fonction « push » donne sa clé publique ; l'appareil s'abonne d'un geste,
+     la base le retient. Les envois partent de la base, à l'heure dite.
+     ================================================================= */
+
+  var promesseClePush = null;
+  function urlFonctions() { return CONFIG.supabaseUrl ? CONFIG.supabaseUrl.replace(/\/+$/, "") + "/functions/v1/" : ""; }
+  function lireClePush(force) {
+    if (!api || api.mode !== "reel" || !urlFonctions()) return Promise.resolve(null);
+    if (force) promesseClePush = null;
+    if (!promesseClePush) {
+      promesseClePush = fetch(urlFonctions() + "push", { headers: { apikey: CONFIG.clePublique } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return (j && j.cle) || null; }, function () { promesseClePush = null; return null; });
+    }
+    return promesseClePush;
+  }
+  function pushPossible() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function octets64(t) {
+    var s = String(t).replace(/-/g, "+").replace(/_/g, "/"), b = atob(s + "===".slice((s.length + 3) % 4)), o = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
+    return o;
+  }
+  function texte64(buf) {
+    var o = new Uint8Array(buf), b = "";
+    for (var i = 0; i < o.length; i++) b += String.fromCharCode(o[i]);
+    return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function inscription() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+    return navigator.serviceWorker.getRegistration().then(function (r) { return r || null; }, function () { return null; });
+  }
+  function nomAppareil() {
+    var u = navigator.userAgent;
+    var m = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Macintosh/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "Navigateur";
+    return m + (estInstallee() ? ", application" : ", navigateur");
+  }
+  // Ce que chacun reçoit.
+  function promessePush(role) {
+    return role === "apporteur" ? "Vos rappels à l'heure prévue, chaque changement de statut de vos leads et les commissions payées."
+      : role === "client" ? "Chaque nouveau lead de vos missions, dès qu'il arrive."
+      : "Chaque nouveau lead, dès qu'il arrive.";
+  }
+
+  function blocNotifications() {
+    var zone = h("div", { class: "notif" }), role = etat.moi ? etat.moi.role : "apporteur";
+    var cle = null, reg = null, abo = null;
+    function ligne(t, cls) { return h("p", { class: "attenue petit" + (cls ? " " + cls : "") }, t); }
+    function dessiner() {
+      vider(zone);
+      zone.appendChild(h("h3", null, "Notifications"));
+      if (api.mode === "demo") { zone.appendChild(ligne("En démonstration, aucune notification ne part.")); return; }
+      if (!pushPossible()) {
+        zone.appendChild(ligne(surIos() && !estInstallee() ? "Sur iPhone, les notifications arrivent une fois Hiranali installée sur l'écran d'accueil, comme indiqué ci-dessus." : "Ce navigateur ne reçoit pas les notifications."));
+        return;
+      }
+      if (!cle) {
+        zone.appendChild(ligne(role === "admin" ? "Pas encore activées pour la plateforme : la clé se règle dans Réglages." : "La plateforme ne les a pas encore activées."));
+        if (role === "admin" && peut("reglages")) zone.appendChild(h("a", { class: "btn btn-petit", href: "#/a/reglages" }, icone("reglages"), "Ouvrir les réglages"));
+        return;
+      }
+      if (Notification.permission === "denied") {
+        zone.appendChild(ligne("Les notifications sont bloquées pour Hiranali sur cet appareil. Autorisez-les dans les réglages du téléphone, puis revenez ici."));
+        return;
+      }
+      if (!reg) { zone.appendChild(ligne("Ouvrez Hiranali depuis son adresse habituelle pour activer les notifications.")); return; }
+      if (abo) {
+        zone.appendChild(h("p", { class: "notif-etat" }, icone("coche"), "Activées sur cet appareil."));
+        zone.appendChild(ligne(promessePush(role)));
+        var bEssai = h("button", { class: "btn btn-petit", type: "button", onclick: function () {
+          enCours(bEssai, true);
+          api.fonction("push", { action: "essai" }).then(function (r) {
+            enCours(bEssai, false);
+            toast(r && r.reussis ? "Notification d'essai envoyée à " + pluriel(r.reussis, "appareil") + "." : "L'essai n'est arrivé sur aucun appareil. Désactivez puis réactivez les notifications.", r && r.reussis ? null : "erreur");
+          }, function (e) { enCours(bEssai, false); surErreur(e); });
+        } }, icone("envoi"), "Envoyer un essai");
+        var bCouper = h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function () {
+          enCours(bCouper, true);
+          var fin = abo.endpoint;
+          abo.unsubscribe().catch(function () {}).then(function () { return appel("ap_push_desabonner", { p_endpoint: fin }); }).then(function () {
+            abo = null; dessiner(); toast("Notifications désactivées sur cet appareil.");
+          }, function (e) { enCours(bCouper, false); surErreur(e); });
+        } }, "Désactiver");
+        zone.appendChild(h("div", { class: "actions" }, bEssai, bCouper));
+        return;
+      }
+      zone.appendChild(ligne(promessePush(role)));
+      // L'abonnement part directement du geste : Safari ne demande la permission qu'à ce moment-là.
+      var bActiver = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+        enCours(bActiver, true);
+        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets64(cle) }).then(function (a) {
+          var j = a.toJSON();
+          return appel("ap_push_abonner", { p: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, appareil: nomAppareil() } }).then(function () { return a; }, function (e) {
+            a.unsubscribe().catch(function () {});
+            throw e;
+          });
+        }).then(function (a) {
+          abo = a; dessiner(); toast("Notifications activées sur cet appareil.");
+        }, function (e) {
+          enCours(bActiver, false);
+          if (e && e.name === "NotAllowedError") { dessiner(); toast("Notifications refusées. Vous pourrez les autoriser plus tard dans les réglages du téléphone."); return; }
+          surErreur(e && e.message ? e : new ErreurApi("Activation impossible sur cet appareil.", "push"));
+        });
+      } }, icone("cloche"), "Activer les notifications");
+      zone.appendChild(bActiver);
+    }
+    zone.appendChild(h("h3", null, "Notifications"));
+    zone.appendChild(ligne("Vérification de cet appareil…"));
+    Promise.all([lireClePush(), inscription()]).then(function (r) {
+      cle = r[0]; reg = r[1];
+      return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
+    }).then(function (a) {
+      // Un abonnement fait avec une autre clé ne reçoit plus rien : on le défait, il se refera d'un geste.
+      if (a && cle && a.options && a.options.applicationServerKey && texte64(a.options.applicationServerKey) !== cle) {
+        var fin = a.endpoint;
+        return a.unsubscribe().catch(function () {}).then(function () { appel("ap_push_desabonner", { p_endpoint: fin }).catch(function () {}); return null; });
+      }
+      return a;
+    }).then(function (a) {
+      abo = a;
+      // Toujours rattaché à la bonne personne : un appareil prêté puis repris change de main.
+      if (abo && api.mode === "reel") { var j = abo.toJSON(); appel("ap_push_abonner", { p: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, appareil: nomAppareil() } }).catch(function () {}); }
+      dessiner();
+    }, function () { dessiner(); });
+    return zone;
+  }
+
+  // À la déconnexion, l'appareil cesse de recevoir les notifications de ce compte.
+  function oublierNotifications() {
+    if (!api || api.mode !== "reel" || !pushPossible()) return Promise.resolve();
+    var travail = inscription().then(function (reg) { return reg && reg.pushManager ? reg.pushManager.getSubscription() : null; }).then(function (a) {
+      if (!a) return;
+      var fin = a.endpoint;
+      return appel("ap_push_desabonner", { p_endpoint: fin }).catch(function () {}).then(function () { return a.unsubscribe(); });
+    }).catch(function () {});
+    return Promise.race([travail, new Promise(function (ok) { setTimeout(ok, 2500); })]);
+  }
+
+  // Réglages : la clé de la plateforme. Générée ici, dans le navigateur ; l'administrateur la pose lui-même dans Supabase.
+  function carteClePush() {
+    var corps = h("div", { class: "notif-cle" });
+    var lienSecrets = "https://supabase.com/dashboard/project/" + (/^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(CONFIG.supabaseUrl || "") || [])[1] + "/functions/secrets";
+    function dessiner(cle) {
+      vider(corps);
+      if (cle) {
+        ajouter(corps, [h("p", { class: "notif-etat" }, icone("coche"), "Les notifications sont actives pour la plateforme."),
+          h("p", { class: "attenue petit" }, "Chacun les active sur son téléphone, depuis Mon compte. Changer de clé obligerait chaque appareil à se réabonner.")]);
+        return;
+      }
+      var champCle = h("input", { class: "saisie mono", readonly: true, "aria-label": "Valeur du secret VAPID_CLES" });
+      var resultat = h("div", { class: "notif-cle-resultat", hidden: true },
+        h("div", { class: "saisie-groupe" }, champCle, h("button", { class: "btn", type: "button", onclick: function () { copier(champCle.value).then(function (ok) { toast(ok ? "Valeur copiée." : "Copie impossible : sélectionnez la valeur."); }); } }, icone("copier"), "Copier")),
+        h("ol", { class: "etapes-install" },
+          h("li", null, "Ouvrez ", h("a", { href: lienSecrets, target: "_blank", rel: "noopener noreferrer" }, "les secrets des fonctions dans Supabase"), "."),
+          h("li", null, "Ajoutez un secret nommé VAPID_CLES, collez la valeur, enregistrez."),
+          h("li", null, "Revenez ici et touchez Vérifier.")),
+        h("p", { class: "tres-petit discret" }, "Cette valeur contient la clé privée de la plateforme. Elle ne quitte pas cet écran tant que vous ne la posez pas dans Supabase : ne la gardez nulle part ailleurs."));
+      var rangee = h("div", { class: "actions" });
+      var bGenerer = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+        enCours(bGenerer, true);
+        crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]).then(function (p) {
+          return Promise.all([crypto.subtle.exportKey("raw", p.publicKey), crypto.subtle.exportKey("jwk", p.privateKey)]);
+        }).then(function (k) {
+          champCle.value = texte64(k[0]) + "." + k[1].d;
+          resultat.hidden = false; rangee.hidden = true;
+          resultat.appendChild(h("div", { class: "actions" }, bVerifier));
+          champCle.focus(); champCle.select();
+        }, function () { enCours(bGenerer, false); toast("Ce navigateur ne sait pas générer la clé.", "erreur"); });
+      } }, icone("cle"), "Générer la clé");
+      var bVerifier = h("button", { class: "btn", type: "button", onclick: function () {
+        enCours(bVerifier, true);
+        lireClePush(true).then(function (c) { enCours(bVerifier, false); if (c) { dessiner(c); toast("Clé trouvée : les notifications sont actives."); } else toast("La clé n'est pas encore visible. Vérifiez le nom du secret, VAPID_CLES."); });
+      } }, "Vérifier");
+      ajouter(corps, [h("p", { class: "attenue petit" }, "Pour que les téléphones reçoivent les rappels et les nouveaux leads, la plateforme a besoin de sa clé. Elle se génère ici, une seule fois."),
+        ajouter(rangee, [bGenerer, bVerifier]), resultat]);
+    }
+    vider(corps).appendChild(h("p", { class: "attenue petit" }, "Lecture de l'état…"));
+    lireClePush().then(dessiner);
+    return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), corps);
   }
 
   /* =================================================================
@@ -6749,7 +6943,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         carteVideo("Revoir la présentation, " + VIDEO.duree + "."),
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages" }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
-        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation()),
+        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications()),
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
         moi.plateforme && (moi.plateforme.email_contact || moi.plateforme.tel_contact) ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Contact"),
           h("p", null, moi.plateforme.email_contact ? h("a", { href: "mailto:" + moi.plateforme.email_contact }, moi.plateforme.email_contact) : null, moi.plateforme.email_contact && moi.plateforme.tel_contact ? ", " : null, moi.plateforme.tel_contact ? h("a", { href: telLien(moi.plateforme.tel_contact) }, moi.plateforme.tel_contact) : null)) : null,
@@ -7604,7 +7798,9 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           c.charte,
           h("div", { class: "note", style: { marginTop: "12px" } }, icone("info"), "Faites relire la charte et le contrat d'apporteur par un avocat : ce texte rappelle les règles, il ne remplace pas le contrat.")),
         h("div", { class: "actions", style: { marginTop: "16px" } }, bouton));
-      return { titre: "Réglages", etroit: true, contenu: [entete("Réglages"), form] };
+      return { titre: "Réglages", etroit: true, contenu: [entete("Réglages"), form, api.mode === "demo"
+        ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), h("p", { class: "attenue petit" }, "En démonstration, aucune notification ne part."))
+        : carteClePush()] };
     });
   });
 
