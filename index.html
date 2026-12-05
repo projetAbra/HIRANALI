@@ -276,9 +276,9 @@ button.pastille { color: var(--texte-2); }
   position: fixed; z-index: 30;
   left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: var(--onglets);
   padding: 7px; display: flex; justify-content: space-around; align-items: stretch;
-  border-radius: 24px; border: 1px solid var(--filet-fort);
-  background: color-mix(in srgb, var(--fond-2) 74%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6);
+  border-radius: 24px; border: 1px solid var(--filet);
+  background: color-mix(in srgb, var(--fond-2) 64%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
   box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .6), var(--reflet);
   view-transition-name: onglets;
 }
@@ -302,7 +302,6 @@ button.pastille { color: var(--texte-2); }
   transition: opacity var(--dur-micro) var(--ease-standard);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nav-indic { transition: transform 420ms var(--ressort), width 420ms var(--ressort), height 420ms var(--ressort), opacity var(--dur-micro) var(--ease-standard); }
 }
 .seul-bureau { display: none; }
 @media (min-width: 960px) {
@@ -783,7 +782,7 @@ dialog.video-dlg::backdrop { background: rgba(3, 5, 10, .94); }
 /* =====================================================================
    Accueil de l'apporteur
    ===================================================================== */
-.accueil { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "salut" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
+.accueil { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "salut" "action" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
 .accueil > * { min-width: 0; }
 .z-guide-pile { display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); }
 .z-guide-pile > .carte { margin: 0; }
@@ -798,11 +797,12 @@ dialog.video-dlg::backdrop { background: rgba(3, 5, 10, .94); }
 .z-salut .sous { margin: 10px 0 0; color: var(--texte-2); font-size: 16.5px; line-height: 1.45; max-width: 34ch; }
 .z-heros { grid-area: heros; } .z-racc { grid-area: racc; } .z-defis { grid-area: defis; } .z-rappels { grid-area: rappels; }
 .z-gains { grid-area: gains; } .z-succes { grid-area: succes; } .z-missions { grid-area: missions; } .z-guide { grid-area: guide; }
-.accueil.avec-video { grid-template-areas: "salut" "video" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
+.accueil.avec-video { grid-template-areas: "salut" "action" "video" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
 .z-video { grid-area: video; }
 @media (min-width: 1100px) {
-  .accueil { gap: 18px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "salut salut" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
-  .accueil.avec-video { grid-template-areas: "salut salut" "video video" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
+  .accueil { gap: 18px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "salut action" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
+  .accueil.avec-video { grid-template-areas: "salut action" "video video" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
+  .z-salut { align-self: center; }
   .z-guide-pile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .z-salut h1 { font-size: 58px; }
 }
@@ -1811,6 +1811,26 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 }
 .interrupteur-ligne { display: flex; gap: 12px; align-items: flex-start; max-width: 46ch; color: var(--texte-2); font-size: 14.5px; line-height: 1.45; cursor: pointer; }
 .interrupteur-ligne input { flex: none; margin: 2px 0 0; accent-color: var(--laiton); }
+
+/* ---------- L'action du moment, le verre de la barre ---------- */
+.z-action { grid-area: action; }
+/* Sur la page du registre, l'action du moment s'écrit sous un filet doré. */
+.accueil > .carte.action-une:not(.heros) { padding: 16px 0 4px; border-top-color: color-mix(in srgb, var(--laiton) 55%, transparent); }
+.action-sur { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--laiton); font-size: 13.5px; font-weight: 600; }
+.action-sur::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.action-une.ton-retard .action-sur { color: var(--ambre); }
+.action-titre { margin-top: 8px; font-size: 30px; line-height: 1.1; }
+.action-sous { margin: 6px 0 0; max-width: 46ch; color: var(--texte-2); font-size: 15px; line-height: 1.45; }
+.action-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.action-boutons .btn { flex: 1 1 auto; }
+@media (min-width: 700px) { .action-boutons .btn { flex: 0 1 auto; } }
+.onglets::before {
+  content: ""; position: absolute; inset: -1px; z-index: 2; pointer-events: none; border-radius: inherit; padding: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .05) 34%, transparent 58%, rgba(255, 255, 255, .07));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (min-width: 960px) { .onglets::before { display: none; } }
 </style>
 </head>
 <body>
@@ -4007,14 +4027,23 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   document.addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k") { e.preventDefault(); ouvrirPalette(); }
   });
-  function placerIndic() {
+  var indicPrec = null;
+  function placerIndic(sansElan) {
     if (!coquille || !coquille.indic) return;
     var a = coquille.nav.querySelector('.onglet[aria-current="page"]'), ind = coquille.indic;
-    if (!a || !a.offsetWidth) { ind.style.opacity = "0"; return; }
-    ind.style.opacity = "1"; ind.style.width = a.offsetWidth + "px"; ind.style.height = a.offsetHeight + "px";
-    ind.style.transform = "translate(" + a.offsetLeft + "px, " + a.offsetTop + "px)";
+    if (!a || !a.offsetWidth) { ind.style.opacity = "0"; indicPrec = null; return; }
+    var r = { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight }, p = indicPrec;
+    function pose(q) { return { transform: "translate(" + q.x + "px, " + q.y + "px)", width: q.w + "px", height: q.h + "px" }; }
+    ind.style.opacity = "1";
+    Object.assign(ind.style, pose(r));
+    indicPrec = r;
+    if (sansElan === true || reduit || !p || !ind.animate || (p.x === r.x && p.y === r.y && p.w === r.w && p.h === r.h)) return;
+    // D'un onglet à l'autre, la lentille couvre d'abord les deux, puis se resserre sur le nouveau.
+    var u = { x: Math.min(p.x, r.x), y: Math.min(p.y, r.y) };
+    u.w = Math.max(p.x + p.w, r.x + r.w) - u.x; u.h = Math.max(p.y + p.h, r.y + r.h) - u.y;
+    ind.animate([pose(p), Object.assign(pose(u), { offset: .4 }), pose(r)], { duration: 520, easing: "cubic-bezier(.3, .7, .15, 1)" });
   }
-  window.addEventListener("resize", debounce(placerIndic, 80));
+  window.addEventListener("resize", debounce(function () { placerIndic(true); }, 80));
   function vitrine() {
     function p(ico, fort, texte) { return h("li", null, icone(ico), h("span", null, h("strong", null, fort), " " + texte)); }
     var rv = rosaceGrande(), cv = h("div", { class: "acces-rosace" }, rv);
@@ -5925,12 +5954,45 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           lus > 0 && lus < 5 ? h("div", { style: { marginTop: "8px", maxWidth: "220px" } }, jauge(lus / 5)) : null),
         icone("chevron", "chevron"));
 
+      // La prochaine chose à faire, calculée : un rappel à l'heure, sinon la session en cours, sinon la file, sinon chercher.
+      function heureParlee(d) { var p = fmtHeure.format(d).split(":"); return Number(p[0]) + " h" + (p[1] !== "00" ? " " + p[1] : ""); }
+      function blocAction() {
+        var maint = Date.now(), r0 = rappels[0], s = sessionActive(), a = null;
+        var suivant = rappels.filter(function (f) { return new Date(f.rappel_le).getTime() > maint + 30 * 6e4; })[0];
+        var ensuite = suivant ? "Prochain rappel à " + heureParlee(new Date(suivant.rappel_le)) + " : " + (suivant.societe || suivant.contact) + "." : null;
+        if (r0 && new Date(r0.rappel_le).getTime() <= maint + 30 * 6e4) {
+          var quand = new Date(r0.rappel_le), retard = quand.getTime() < maint - 5 * 6e4, autres = rappels.length - 1;
+          a = { ton: retard ? "retard" : "", sur: (retard ? "En retard, rappel prévu à " : "Rappel prévu à ") + heureParlee(quand), titre: "Rappeler " + (r0.societe || r0.contact),
+            sous: [r0.contact !== r0.societe ? r0.contact : null, r0.ville].filter(Boolean).join(", ") + (autres > 0 ? ". Puis " + pluriel(autres, "autre rappel", "autres rappels") + " aujourd'hui." : ""),
+            bouton: h("a", { class: "btn btn-primaire btn-grand", href: "#/appel/" + r0.id }, icone("telephone"), "Ouvrir le guide d'appel") };
+        } else if (s) {
+          var par = {};
+          carnet.forEach(function (f) { par[f.id] = f; });
+          var reste = s.file.filter(function (id) { var f = par[id]; return f && !s.faits[id] && (f.etape === "a_appeler" || f.etape === "a_rappeler"); }).length;
+          a = { sur: "Session n° " + s.n + " en cours", titre: "Reprendre la session",
+            sous: pluriel(s.appels.length, "appel passé", "appels passés") + ", " + pluriel(reste, "fiche restante", "fiches restantes") + "." + (ensuite ? " " + ensuite : ""),
+            bouton: h("button", { class: "btn btn-primaire btn-grand", type: "button", onclick: reprendreSession }, icone("telephone"), "Reprendre") };
+        } else if (nFile) {
+          var dus = fileSession(carnet, null).filter(function (f) { return f.etape === "a_rappeler"; }).length;
+          a = { sur: "Session d'appels", titre: pluriel(nFile, "fiche à appeler", "fiches à appeler"),
+            sous: (dus ? "Dont " + pluriel(dus, "rappel en attente", "rappels en attente") + ". " : "") + "Une fiche après l'autre, le guide sous les yeux." + (ensuite ? " " + ensuite : ""),
+            bouton: h("a", { class: "btn btn-primaire btn-grand", href: "#/session" }, icone("telephone"), "Lancer la session") };
+        } else {
+          a = { sur: "Carnet à jour", titre: "Trouver des entreprises à appeler", sous: "Par ville, rayon, date de création et secteur." + (ensuite ? " " + ensuite : ""),
+            bouton: h("a", { class: "btn btn-primaire btn-grand", href: "#/recherche" }, icone("loupe"), "Chercher") };
+        }
+        return h("section", { class: "carte action-une z-action" + (a.ton ? " ton-" + a.ton : ""), "aria-labelledby": "action-titre" },
+          h("p", { class: "action-sur" }, a.sur), h("h2", { class: "action-titre", id: "action-titre" }, a.titre),
+          a.sous ? h("p", { class: "action-sous" }, a.sous) : null, h("div", { class: "action-boutons" }, a.bouton));
+      }
+
       var neuve = !videoVue();
       if (!neuve) { blocGuide.classList.remove("z-guide"); blocGuide = h("div", { class: "z-guide z-guide-pile" }, blocGuide, carteVideo("Revoir la présentation, " + VIDEO.duree + ".")); }
       return {
         titre: "Accueil",
         contenu: h("div", { class: "accueil" + (neuve ? " avec-video" : "") },
           h("div", { class: "z-salut" }, h("p", { class: "surtitre" }, jourLong), h("h1", null, salut), h("p", { class: "sous" }, phrase)),
+          blocAction(),
           neuve ? h("div", { class: "z-video" }, carteVideo()) : null,
           blocHeros(jeu, true), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
         apres: function () { feter(jeu); }

@@ -30,7 +30,14 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0005_suppressions.sql` | Suppression d'une mission sans lead et d'un client sans mission ni accès, par l'administrateur. |
 | `supabase/migrations/0006_doublons_carnet.sql` | Une entreprise (même SIREN) n'entre qu'une fois dans le carnet d'un apporteur : un second ajout renvoie la fiche existante, complétée là où elle était vide. |
 | `supabase/migrations/0007_rappel_engagement.sql` | Chaque lead devient un rappel au moment choisi par le prospect, avec une échéance (délai réglable par mission, 72 heures par défaut) ; règle d'engagement restant chez un concurrent, par mission. Se rejoue sans risque. |
+| `supabase/migrations/0008_vitrine.sql` | La page publique : le nom de la plateforme et ses coordonnées de contact, lisibles sans compte. Rien d'autre ne sort. |
+| `supabase/migrations/0009_notifications.sql` | Les appareils abonnés et la file d'envoi des notifications : rappels à l'heure prévue, changement de statut d'un lead, commission payée, nouveau lead. |
+| `supabase/migrations/0010_planification.sql` | Chaque minute, la base prépare les rappels dus et n'appelle la fonction `push` que s'il y a quelque chose à envoyer (pg_cron, pg_net). L'adresse du projet y est écrite : à adapter pour un autre projet. |
+| `supabase/migrations/0011_temps_reel.sql` | Le temps réel : à chaque changement d'un lead, un message sur des canaux privés (l'apporteur, la société, le client de la mission), ouverts par la base à qui y a droit. |
+| `supabase/migrations/0012_sessions.sql` | La session d'appels en cours et les trente derniers bilans, gardés côté serveur pour passer d'un appareil à l'autre. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
+| `supabase/functions/push/index.ts` | L'envoi des notifications, chiffrées de bout en bout (Web Push, RFC 8291 et 8292), sans bibliothèque. |
+| `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
 | `outils/marque/fabriquer.py` | Refait les éléments de marque (logos SVG vectorisés, icônes, aperçu de lien, planche) à partir des polices embarquées. |
@@ -39,14 +46,16 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0007` (SQL Editor, ou `supabase db push`).
-2. **Fonction.** Déployer `comptes` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`. La fonction fait le contrôle elle-même.
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0012` (SQL Editor, ou `supabase db push`).
+2. **Fonctions.** Déployer `comptes` et `push` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour `push`. Chaque fonction fait le contrôle elle-même.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
    update app.reglages set valeur = '["prenom.nom@exemple.fr"]'::jsonb where cle = 'admins_amorce';
    ```
 4. **Interface.** Renseigner `supabaseUrl` et `clePublique` (clé `sb_publishable_…`) en tête de `index.html`, puis publier (GitHub Pages, branche `main`, dossier racine).
-5. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
+5. **Notifications.** Connecté en administrateur, Réglages, « Clé des notifications » : la clé se fabrique dans le navigateur. La copier, puis la coller comme secret `VAPID_CLES` dans Supabase (Edge Functions, Secrets), et « Vérifier ». Elle ne passe par aucun autre serveur. Sur iPhone, une personne reçoit les notifications une fois Hiranali installée sur l'écran d'accueil (iOS 16.4 et plus).
+6. **Temps réel.** Rien à régler : les canaux sont privés, et la politique posée par `0011` ne les ouvre qu'à qui y a droit.
+7. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
 
 Aucun mail n'est envoyé : la société transmet elle-même les identifiants et le mot de passe provisoire, que chacun remplace à la première connexion.
 
@@ -56,9 +65,11 @@ Aucun mail n'est envoyé : la société transmet elle-même les identifiants et 
 cd tests && npm install
 node base.test.mjs          # règles d'accès et fonctions, sur un Postgres local
 node comptes.test.mjs       # fonction comptes, réseau simulé
+node notifications.test.mjs # file d'envoi, chiffrement Web Push (vecteur de la RFC 8291), signature VAPID
+node temps_reel.test.mjs    # canaux privés du temps réel, sessions partagées
 python3 interface_demo.py ../index.html /tmp/captures      # parcours en démo, mobile et ordinateur
 cd e2e && ln -s ../node_modules node_modules && node passerelle.mjs &   # Supabase simulé en local
-python3 parcours_reel.py    # parcours complet en mode réel
+python3 parcours_reel.py    # parcours complet en mode réel : hors réseau, notifications, temps réel, session sur deux appareils
 ```
 
 ## À faire valider
@@ -73,12 +84,23 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - Polices Instrument Serif et Instrument Sans embarquées (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.
 - Présentation vidéo de 1 min 18 (voix off, musique, sous-titres incrustés) : en tête de l'accueil de l'apporteur tant qu'elle n'a pas été vue, puis à côté de la prise en main ; aussi dans la prise en main, le compte, la page d'arrivée de la société et du client (tant qu'elle n'a pas été vue), l'écran de connexion et la démo. La voix est une voix de synthèse générée hors ligne (Kokoro, voix française « ff_siwis », licence Apache 2.0) ; la musique et les bruitages sont synthétisés, sans banque de sons. Les écrans filmés sont ceux de la démo, avec des données fictives, et le film le dit à l'écran. Le film reprend le dessin du Registre (nuit, ivoire, laiton, rosace guillochée) ; le radar, le chronomètre de session, le sceau d'un lead, le chemin de l'argent et le bilan scellé y sont filmés dans la plateforme elle-même, image par image. Tout se refait avec `outils/video` (voir son LISEZMOI).
 
+## Ajouts de décembre 2026, suite
+
+- **La vitrine.** La page publique, avant toute connexion : un radar qui trouve des entreprises, un appel simulé, un sceau frappé à l'heure, le chemin de l'argent, un simulateur de gains, et l'engagement pris envers les entreprises. Elle s'efface pour qui a déjà un compte sur l'appareil, ou ouvre l'application installée ; `#/decouvrir` la montre toujours, `#/connexion` mène droit au formulaire.
+- **Installation et hors réseau.** Hiranali s'installe sur l'écran d'accueil. Sans réseau, elle s'ouvre sur les dernières données lues ; les fiches notées et les appels attendent dans une file et partent seuls au retour du réseau. Une pastille en tête dit ce qui attend.
+- **Notifications sur l'écran verrouillé.** L'apporteur reçoit ses rappels à l'heure prévue, chaque changement d'étape de ses leads et ses commissions payées ; la société et le client reçoivent les nouveaux leads. Chacun les active, les essaie ou les coupe dans son compte, appareil par appareil.
+- **Temps réel.** Un lead qui change d'étape, une commission payée : l'écran de l'apporteur, de la société et du client concerné se met à jour sans recharger, et le jeton glisse sur le chemin de l'argent. Le message ne dit que quel lead a changé ; chacun relit ensuite ce qu'il a le droit de voir. Un apporteur ne peut pas écouter le canal d'un autre (vérifié de bout en bout).
+- **Le sceau en relief.** Le sceau d'un lead, celui du bilan de session et la médaille d'une montée de rang sont rendus en WebGL, sans bibliothèque : le dessin du sceau devient une carte de hauteurs, et chaque pixel lance un rayon sur une pièce mince. Finition « belle épreuve » : champ poli miroir qui reflète le noir du studio, guilloché et inscriptions dépolis qui ramassent la lumière, tranche moletée. La pièce se pose au moment de la frappe, avec une bande de lumière, puis s'incline au doigt, à la souris ou avec le téléphone (sur iPhone, toucher le sceau demande l'autorisation). Elle balance au plus cinq secondes d'elle-même, puis se tient immobile et ne consomme plus rien. Sans WebGL ou si le contexte se perd, le sceau dessiné reste en place.
+- **Vibrations.** Une vibration brève quand on note un appel, quand un lead est scellé, à une montée de rang et quand une commission est payée. Android vibre ; sur iPhone, seules les versions 17.4 à 26.4 d'iOS le permettent à une page web (Apple a fermé ce passage à partir d'iOS 26.5). Interrupteur dans le compte.
+- **L'action du moment.** L'accueil de l'apporteur s'ouvre sur une seule chose à faire, calculée : le rappel dont c'est l'heure (ou en retard), sinon la session en cours, sinon la file à appeler, sinon chercher des entreprises. Le prochain rappel de la journée est rappelé en dessous.
+- **La barre en verre.** La barre d'onglets du téléphone est un verre dépoli plus transparent, avec un liseré de lumière sur l'arête haute. D'un onglet à l'autre, la lentille couvre d'abord les deux puis se resserre sur le nouveau, aux positions mesurées dans la page.
+
 ## Le dessin de l'interface : le Registre
 
 L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'interface en a pris l'esthétique, celle d'un registre et des papiers de valeur.
 
 - **Gravure.** Les fonds, le cadran du jour, les sceaux des leads et les boutons dorés portent un guilloché calculé (des courbes r(θ) = R + A·sin(k(θ + iΔ)) qui se croisent), comme sur un billet ou un acte. Rien n'est une image : tout se dessine à la taille de l'écran.
-- **Le sceau.** Chaque lead transmis reçoit un sceau numéroté et horodaté à la seconde. La transmission se termine sur ce sceau, pas sur des confettis.
+- **Le sceau.** Chaque lead transmis reçoit un sceau numéroté et horodaté à la seconde. La transmission se termine sur ce sceau, pas sur des confettis. Là où WebGL existe, le sceau devient une pièce d'or en relief (voir plus bas) ; sinon, le sceau dessiné.
 - **Typographie.** Instrument Serif pour les titres et les chiffres, Instrument Sans pour le reste. Typographie française appliquée à tout texte affiché : apostrophe typographique, espaces insécables avant ? ! : ; et entre un nombre et son unité, guillemets « ».
 - **Mouvement.** Une transition native entre deux écrans : le fond, la barre et le dock restent immobiles, le contenu glisse dans le sens du trajet (de droite quand on avance, de gauche quand on revient, simple fondu entre deux onglets). La chorégraphie d'arrivée d'un écran ne se joue qu'à la première visite. Un retour en arrière retrouve la position de lecture. Tout respecte la réduction des animations.
 - **Graphiques.** Des colonnes pour les totaux par période, la valeur écrite sur le record et la période en cours, le reste au survol, au toucher ou au clavier, et le tableau des chiffres sous chaque graphique.
@@ -89,7 +111,7 @@ L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'int
 ## Ce que la plateforme fait pour l'apporteur
 
 - **Le radar.** Pendant que la recherche lit l'annuaire, un radar gravé tourne autour de la ville : chaque entreprise examinée apparaît à sa place au passage du faisceau, en gris, ou en laiton avec une onde si elle est retenue, et les points retenus s'avivent à chaque tour. Toucher un point ouvre une bulle avec l'entreprise et « Voir sa ligne ». Sur grand écran, le radar reste à côté de la liste et survoler une ligne fait signe sur le radar. Les coordonnées sont celles de l'annuaire (siège ou établissement).
-- **La session d'appels** (`#/session`). Une file prête : d'abord les rappels dont l'heure est passée, puis les fiches à appeler, la plus ancienne d'abord, toutes missions ou une seule. Pendant la session, une barre donne la fiche en cours, le chronomètre de la session et celui de l'appel lancé depuis Hiranali ; « Pas de réponse » se note en un geste et la fiche suivante s'ouvre seule ; après un lead transmis, « Reprendre la session » ramène dans la file. À la fin, un bilan scellé : appels, personnes jointes et taux, intéressés, rappels notés, temps au téléphone, XP gagnés, et le fil de la session. Après quelques sessions, la page dit à quelle heure la personne joint le plus de monde. La session et son historique (30 sessions) restent sur l'appareil ; chaque appel, lui, est noté dans le carnet.
+- **La session d'appels** (`#/session`). Une file prête : d'abord les rappels dont l'heure est passée, puis les fiches à appeler, la plus ancienne d'abord, toutes missions ou une seule. Pendant la session, une barre donne la fiche en cours, le chronomètre de la session et celui de l'appel lancé depuis Hiranali ; « Pas de réponse » se note en un geste et la fiche suivante s'ouvre seule ; après un lead transmis, « Reprendre la session » ramène dans la file. À la fin, un bilan scellé : appels, personnes jointes et taux, intéressés, rappels notés, temps au téléphone, XP gagnés, et le fil de la session. Après quelques sessions, la page dit à quelle heure la personne joint le plus de monde. La session en cours et les 30 derniers bilans suivent l'apporteur d'un appareil à l'autre : commencée sur le téléphone, elle se reprend sur l'ordinateur. Ils sont gardés côté serveur, pour lui seul ; chaque appel, lui, est noté dans le carnet.
 - **Le chemin de l'argent** (en tête de « Mes leads », résumé sur l'accueil). Chaque lead est un jeton posé à son étape : transmis, validé, rendez-vous tenu, signé, payé, avec les montants à recevoir et payés. Dessous, ce que les leads en route peuvent rapporter : au plus, si tous se signent, à la commission moyenne de leur mission ; et, quand trois leads au moins sont tranchés, au rythme réel de la personne. Un doublon ne compte pas comme un lead perdu.
 
 ## Marque Hiranali
