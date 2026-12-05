@@ -1,10 +1,10 @@
 import os
 import re
 import json
-"""Parcours complet de l'interface en mode démonstration, sur mobile et sur ordinateur.
+"""Parcours complet de l’interface en mode démonstration, sur mobile et sur ordinateur.
 
 Lancer : python3 tests/interface_demo.py [chemin/vers/index.html] [dossier_captures]
-Échoue si la page lève une erreur JavaScript ou si une étape du parcours ne s'affiche pas.
+Échoue si la page lève une erreur JavaScript ou si une étape du parcours ne s’affiche pas.
 """
 import sys
 import pathlib
@@ -44,8 +44,8 @@ def choisir_role(page, libelle):
 
 
 def parcours_apporteur(page, suffixe):
-    choisir_role(page, "Apporteur d'affaires")
-    expect(page.get_by_role("heading", name="À rappeler aujourd'hui")).to_be_visible()
+    choisir_role(page, "Apporteur d’affaires")
+    expect(page.get_by_role("heading", name="À rappeler aujourd’hui")).to_be_visible()
     capture(page, f"01-accueil-{suffixe}")
     # La présentation vidéo : en tête de l'accueil, elle s'ouvre dans une fenêtre et se ferme.
     carte_video = page.get_by_role("button", name=re.compile("Hiranali en vidéo"))
@@ -65,7 +65,7 @@ def parcours_apporteur(page, suffixe):
     expect(page.get_by_role("heading", name="Boulangerie Martin", level=1)).to_be_visible()
     capture(page, f"03-fiche-{suffixe}")
 
-    page.get_by_role("link", name="Guide d'appel").click()
+    page.get_by_role("link", name="Guide d’appel").click()
     expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
     capture(page, f"04-appel-trame-{suffixe}")
     page.get_by_text("Selon sa réponse").first.wait_for()
@@ -78,24 +78,24 @@ def parcours_apporteur(page, suffixe):
     page.locator("textarea").first.fill("La gérante, Sophie Martin")
     capture(page, f"05-appel-questions-{suffixe}")
     page.get_by_role("tab", name="Objections").click()
-    page.get_by_text("Je n'ai pas le temps.").click()
+    page.get_by_text("Je n’ai pas le temps.").click()
     capture(page, f"06-appel-objections-{suffixe}")
 
-    page.get_by_role("button", name="Noter l'issue de l'appel").click()
-    expect(page.get_by_role("heading", name="Comment s'est passé l'appel ?")).to_be_visible()
+    page.get_by_role("button", name="Noter l’issue de l’appel").click()
+    expect(page.get_by_role("heading", name="Comment s’est passé l’appel ?")).to_be_visible()
     capture(page, f"07-appel-issue-{suffixe}")
     page.get_by_role("button", name="Intéressé : je transmets").click()
     expect(page.get_by_role("heading", name="Transmettre un lead", level=1)).to_be_visible()
 
     # Plus de date de rendez-vous : on note le moment du rappel, promis sous 72 heures
     expect(page.locator('input[type="datetime-local"]')).to_have_count(0)
-    expect(page.get_by_text("s'engage à rappeler sous 72 heures")).to_be_visible()
+    expect(page.get_by_text("s’engage à rappeler sous 72 heures")).to_be_visible()
     page.get_by_role("button", name="Demain matin", exact=True).click()
     expect(page.get_by_label("Quand le rappeler ?")).to_have_value("Demain matin")
     # Engagé chez un concurrent : huit mois restants, le lead est bloqué et proposé en rappel
     page.get_by_role("tab", name="Oui", exact=True).click()
     page.get_by_label("Fin de son engagement").fill(mois_dans(8))
-    expect(page.get_by_text("Il lui reste 8 mois d'engagement")).to_be_visible()
+    expect(page.get_by_text("Il lui reste 8 mois d’engagement")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile("^Le rappeler en "))).to_be_visible()
     page.get_by_label("Le besoin").fill("Deux lignes fixes et une box qui coupe souvent le samedi.")
     page.locator('label.case input[type="checkbox"]').check()
@@ -117,7 +117,7 @@ def parcours_apporteur(page, suffixe):
 
     page.locator(".onglets").get_by_text("Missions").click()
     page.get_by_role("link", name="Jeunes entreprises : télécoms et internet").first.click()
-    expect(page.get_by_role("heading", name="La trame d'appel")).to_be_visible()
+    expect(page.get_by_role("heading", name="La trame d’appel")).to_be_visible()
     capture(page, f"12-mission-{suffixe}")
     # Le délai de rappel remplace bien le jeton {delai}, dans la trame comme dans les règles
     contenu = page.locator("main").text_content()
@@ -131,8 +131,8 @@ def parcours_apporteur(page, suffixe):
     page.get_by_role("button", name="Enregistrer").click()
     expect(page.get_by_role("heading", name="Cave du Marché", level=1)).to_be_visible()
     # Engagé trop longtemps : la fiche est notée à rappeler six mois avant la fin
-    page.get_by_role("link", name="Guide d'appel").click()
-    page.get_by_role("button", name="Noter l'issue de l'appel").click()
+    page.get_by_role("link", name="Guide d’appel").click()
+    page.get_by_role("button", name="Noter l’issue de l’appel").click()
     page.get_by_role("button", name=re.compile("^Engagé trop longtemps")).click()
     page.get_by_label("Fin de son engagement").fill(mois_dans(10))
     expect(page.get_by_text("Il lui reste 10 mois.")).to_be_visible()
@@ -144,7 +144,7 @@ def parcours_apporteur(page, suffixe):
     capture(page, f"13-compte-{suffixe}")
     page.get_by_role("tab", name="Clair").click()
     page.locator(".onglets").get_by_text("Accueil").click()
-    expect(page.get_by_role("heading", name="À rappeler aujourd'hui")).to_be_visible()
+    expect(page.get_by_role("heading", name="À rappeler aujourd’hui")).to_be_visible()
     # L'appel compté plus haut fait passer le niveau 6 : la célébration s'affiche à l'accueil
     sacre = page.locator("dialog.sacre")
     expect(sacre.get_by_text("Niveau 6 atteint")).to_be_visible()
@@ -170,8 +170,8 @@ def parcours_admin(page, suffixe):
 
     page.locator(".onglets").get_by_text("Missions").click()
     page.get_by_role("link", name="Nouvelle mission").first.click()
-    expect(page.get_by_role("heading", name="Trame d'appel")).to_be_visible()
-    page.get_by_label("Titre").fill("Mission d'essai")
+    expect(page.get_by_role("heading", name="Trame d’appel")).to_be_visible()
+    page.get_by_label("Titre").fill("Mission d’essai")
     capture(page, f"22-admin-mission-{suffixe}")
     page.get_by_role("button", name="Enregistrer la mission").click()
     expect(page.get_by_text("Mission enregistrée.")).to_be_visible()
@@ -182,7 +182,7 @@ def parcours_admin(page, suffixe):
     page.get_by_role("button", name="Inviter un apporteur").click()
     page.get_by_label("Adresse mail").fill("nouvel.apporteur@example.com")
     page.get_by_label("Prénom et nom").fill("Léa Fontaine")
-    page.get_by_role("button", name="Créer l'accès").click()
+    page.get_by_role("button", name="Créer l’accès").click()
     expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
     capture(page, f"24-admin-acces-{suffixe}")
     page.get_by_role("button", name="Fermer", exact=True).last.click()
@@ -194,7 +194,7 @@ def parcours_admin(page, suffixe):
 
     page.locator(".onglets").get_by_text("Finances").click()
     expect(page.get_by_role("heading", name="Commissions à payer")).to_be_visible()
-    page.get_by_role("tab", name="Depuis le début").click()
+    page.get_by_role("tab", name="Au total").click()
     capture(page, f"26-admin-finances-{suffixe}")
 
     page.goto(URL + "#/a/reglages")
@@ -211,9 +211,9 @@ def parcours_client(page, suffixe):
     page.get_by_role("link", name="Pharmacie du Port").click()
     expect(page.get_by_role("heading", name="Où en est ce lead ?")).to_be_visible()
     expect(page.get_by_text("Rappel promis")).to_be_visible()
-    expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu'en "))).to_be_visible()
+    expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu’en "))).to_be_visible()
     corps = page.locator("main").inner_text()
-    assert "Camille" not in corps, "le client ne doit pas voir le nom de l'apporteur"
+    assert "Camille" not in corps, "le client ne doit pas voir le nom de l’apporteur"
     assert "€" not in corps, "le client ne doit voir aucun montant"
     page.get_by_role("button", name="RDV tenu").click()
     expect(page.get_by_text("Statut enregistré : RDV tenu.")).to_be_visible()
@@ -241,8 +241,8 @@ def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, dif
             "nombre_etablissements_ouverts": nb if etat == "A" else 0, "section_activite_principale": "F", "statut_diffusion": diffusion, "siege": etab,
             "matching_etablissements": etabs or [etab], "dirigeants": [{"nom": "MARTIN", "prenoms": "CHLOE ANNE", "qualite": "Gérant", "type_dirigeant": "personne physique"}]}
 def rayon_simule():
-    """Même ordre que l'API (code source search-api, es_search_runner.py) : actives d'abord, nombre d'établissements
-    ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d'un seul site, 30 fermées."""
+    """Même ordre que l’API (code source search-api, es_search_runner.py) : actives d’abord, nombre d’établissements
+    ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d’un seul site, 30 fermées."""
     jours = lambda n: (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
     tete = []
     for i in range(300):
@@ -296,7 +296,7 @@ def brancher_annuaire(contexte):
 
 
 def parcours_recherche(page, suffixe):
-    choisir_role(page, "Apporteur d'affaires")
+    choisir_role(page, "Apporteur d’affaires")
     page.locator(".onglets").get_by_text("Recherche").click()
     expect(page.get_by_role("heading", name="Trouver des entreprises", level=1)).to_be_visible()
     # La ville tapée en entier suffit, sans cliquer sur la proposition.
@@ -304,7 +304,7 @@ def parcours_recherche(page, suffixe):
     page.get_by_role("textbox", name="Ville").fill("caen")
     page.get_by_role("button", name="Lancer la recherche").click()
     bilan = page.locator("#bilan-recherche")
-    expect(bilan).to_have_text("L'annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 3 retenues. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 3 retenues. Tout le rayon a été lu.")
     for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST"):
         expect(page.get_by_text(nom, exact=True)).to_be_visible()
     for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST"):
@@ -331,7 +331,7 @@ def parcours_recherche(page, suffixe):
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
     assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
     page.get_by_role("button", name="Reprendre la recherche").click()
-    expect(bilan).to_have_text("L'annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 4 retenues dont 1 déjà dans votre carnet. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 4 retenues dont 1 déjà dans votre carnet. Tout le rayon a été lu.")
     expect(page.locator("li", has_text="RESEAU RECENT TEST")).to_contain_text("3 établissements")
     assert sorted(set(PAGES_ANNUAIRE))[:15] == list(range(1, 16)), PAGES_ANNUAIRE
     assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
@@ -355,7 +355,7 @@ def parcours_recherche(page, suffixe):
     expect(page.get_by_text("Ce numéro ne passe pas le contrôle")).to_be_visible()
     # Diffusion partielle : on prévient, et rien de masqué n'entre dans la fiche.
     page.get_by_label("SIREN ou SIRET").fill(SIREN_OPPOSE)
-    expect(page.get_by_text("SOCIETE DISCRETE TEST s'est opposée à la prospection commerciale. Ne l'appelez pas.")).to_be_visible()
+    expect(page.get_by_text("SOCIETE DISCRETE TEST s’est opposée à la prospection commerciale. Ne l’appelez pas.")).to_be_visible()
     expect(page.get_by_label("Ville")).to_have_value("")
     expect(page.get_by_label("Entreprise", exact=True)).to_have_value("")
     page.get_by_label("SIREN ou SIRET").fill(SIRET_JEUNE)
@@ -382,7 +382,7 @@ def parcours_recherche(page, suffixe):
 
 
 def parcours_jeu(page, suffixe):
-    choisir_role(page, "Apporteur d'affaires")
+    choisir_role(page, "Apporteur d’affaires")
     heros = page.get_by_role("link", name=re.compile("Ma progression : niveau 5, Apporteur confirmé. 3 975 XP"))
     expect(heros).to_be_visible()
     expect(page.get_by_role("heading", name="Défis du jour")).to_be_visible()
@@ -411,11 +411,11 @@ def parcours_jeu(page, suffixe):
     expect(page.locator(".xp-vol")).to_contain_text("+5 XP")
     page.locator(".onglets").get_by_text("Carnet").click()
     page.get_by_role("link", name="Cabinet Lefèvre").click()
-    page.get_by_role("link", name="Guide d'appel").click()
+    page.get_by_role("link", name="Guide d’appel").click()
     for ici, suivante in (("Cabinet Lefèvre", "Chaîne Test"), ("Chaîne Test", "Cabinet Lefèvre"), ("Cabinet Lefèvre", "Chaîne Test")):
         expect(page.get_by_role("heading", name=ici, level=1)).to_be_visible()
         expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
-        page.get_by_role("button", name="Noter l'issue de l'appel").click()
+        page.get_by_role("button", name="Noter l’issue de l’appel").click()
         page.get_by_role("button", name=re.compile("Pas de réponse")).click()
         expect(page.get_by_text("Essai noté. Fiche suivante : " + suivante + ".").last).to_be_visible()
         expect(page.get_by_role("heading", name=suivante, level=1)).to_be_visible()
@@ -423,7 +423,7 @@ def parcours_jeu(page, suffixe):
     page.locator(".onglets").get_by_text("Accueil").click()
     sacre = page.locator("dialog.sacre")
     expect(sacre.get_by_text("Niveau 6 atteint")).to_be_visible()
-    expect(sacre.get_by_role("heading", name="Faiseur d'affaires")).to_be_visible()
+    expect(sacre.get_by_role("heading", name="Faiseur d’affaires")).to_be_visible()
     page.wait_for_timeout(1300)
     page.screenshot(path=str(CAPTURES / f"51-niveau-{suffixe}.png"))
     sacre.get_by_role("button", name="Continuer").click()
@@ -438,7 +438,7 @@ def parcours_jeu(page, suffixe):
     page.get_by_label("Téléphone", exact=True).fill("06 39 98 55 44")
     page.get_by_label("Quand le rappeler ?").fill("Jeudi vers 14 h")
     page.get_by_role("tab", name="Non", exact=True).click()
-    page.get_by_label("Le besoin").fill("Une ligne fixe et la fibre pour l'ouverture de l'atelier.")
+    page.get_by_label("Le besoin").fill("Une ligne fixe et la fibre pour l’ouverture de l’atelier.")
     page.locator('label.case input[type="checkbox"]').check()
     page.get_by_role("button", name="Transmettre le lead").click()
     expect(page.get_by_role("heading", name="Lead transmis")).to_be_visible()
@@ -460,7 +460,7 @@ def parcours_droits(page, suffixe):
     expect(page.get_by_role("heading", name="Qui peut faire quoi")).to_be_visible()
     lina = page.locator(".acces-ligne", has_text="Lina Moreau")
     expect(lina).to_contain_text("Mot de passe provisoire")
-    expect(lina).to_contain_text("Aucune connexion pour l'instant")
+    expect(lina).to_contain_text("Aucune connexion pour l’instant")
     capture(page, f"60-acces-{suffixe}")
 
     # Un droit se change sur place ; tout donner demande confirmation.
@@ -481,23 +481,23 @@ def parcours_droits(page, suffixe):
     expect(page.get_by_text("Missions de Julien Morel : Toutes les missions.")).to_be_visible()
 
     # Couper un accès en deux temps, puis le rétablir.
-    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Couper l'accès").click()
+    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Couper l’accès").click()
     page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Confirmer la coupure").click()
     expect(page.get_by_text("Accès coupé : Sarah Haddad")).to_be_visible()
     expect(page.locator(".acces-ligne", has_text="Sarah Haddad")).to_contain_text("Accès coupé")
-    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Rétablir l'accès").click()
+    page.locator(".acces-ligne", has_text="Sarah Haddad").get_by_role("button", name="Rétablir l’accès").click()
     expect(page.get_by_text("Accès rétabli pour Sarah Haddad.")).to_be_visible()
 
     # Donner l'accès : Gestion par défaut pour la société, un mot de passe provisoire, aucun mail.
-    page.get_by_role("button", name="Donner l'accès").click()
+    page.get_by_role("button", name="Donner l’accès").click()
     dlg = page.locator("dialog")
     dlg.get_by_label("Rôle").select_option("admin")
     expect(dlg.get_by_label("Droit")).to_have_value("gestion")
-    expect(dlg.get_by_text("Ne voit pas l'argent")).to_be_visible()
+    expect(dlg.get_by_text("Ne voit pas l’argent")).to_be_visible()
     dlg.get_by_label("Adresse mail").fill("paul@example.com")
     dlg.get_by_label("Prénom et nom").fill("Paul Renard")
     capture(page, f"62-donner-acces-{suffixe}")
-    dlg.get_by_role("button", name="Créer l'accès").click()
+    dlg.get_by_role("button", name="Créer l’accès").click()
     expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
     message = page.get_by_label("Message à transmettre").input_value()
     assert "Mot de passe provisoire" in message and "code" not in message.lower(), message
@@ -518,7 +518,7 @@ def parcours_droits(page, suffixe):
     page.locator(".onglets").get_by_text("Missions").click()
     expect(page.get_by_text("Télécoms Exemple Ouest").first).to_be_visible()
     page.get_by_role("link", name=re.compile("Assurance des artisans du bâtiment")).click()
-    expect(page.get_by_text("Elle n'a reçu aucun lead")).to_be_visible()
+    expect(page.get_by_text("Elle n’a reçu aucun lead")).to_be_visible()
     page.get_by_role("button", name="Supprimer la mission").click()
     page.locator("dialog").get_by_role("button", name="Supprimer la mission").click()
     expect(page.get_by_text("Mission supprimée.")).to_be_visible()
@@ -526,7 +526,7 @@ def parcours_droits(page, suffixe):
     page.locator(".onglets").get_by_text("Réseau").click()
     page.get_by_role("tab", name="Clients").click()
     page.get_by_role("link", name=re.compile("Assurance Exemple")).click()
-    expect(page.get_by_text("Il n'a ni mission ni accès")).to_be_visible()
+    expect(page.get_by_text("Il n’a ni mission ni accès")).to_be_visible()
     page.get_by_role("button", name="Supprimer le client").click()
     page.locator("dialog").get_by_role("button", name="Supprimer le client").click()
     expect(page.get_by_text("Client supprimé.")).to_be_visible()

@@ -33,6 +33,8 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
+| `outils/marque/fabriquer.py` | Refait les éléments de marque (logos SVG vectorisés, icônes, aperçu de lien, planche) à partir des polices embarquées. |
+| `outils/apostrophes_tests.py` | Passe les textes cherchés par les tests en apostrophe typographique, comme l'interface. |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
 ## Mise en service
@@ -68,14 +70,25 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - Recherche d'entreprises par ville, rayon, date de création, secteur et effectif, à partir de l'annuaire public (recherche-entreprises.api.gouv.fr) et du référentiel des communes (geo.api.gouv.fr). L'annuaire range les entreprises d'un rayon par nombre d'établissements ouverts (du plus grand au plus petit, les fermées en dernier), n'en ouvre que 10 000 par recherche et ne filtre ni la date de création ni l'effectif. La page saute donc d'abord, par dichotomie, les enseignes et réseaux (sauf case cochée), puis lit tout le reste en parallèle, sous la limite de 7 appels par seconde, jusqu'au bout ou jusqu'à « Arrêter la recherche ». Une erreur passagère est relancée trois fois. Les entreprises opposées à la prospection ne sortent jamais de cette recherche (filtre de l'annuaire). Une fois ajoutée, chaque entreprise a un bouton Google (nouvel onglet) pour trouver son numéro, sa fiche Google ou son site ; la fiche du carnet l'a aussi.
 - Contrôle du SIREN ou du SIRET saisi (clé de contrôle, puis annuaire) et remplissage des champs.
 - Trame d'appel avec relances « selon sa réponse », et modèle de mission pour les entreprises de moins de deux ans.
-- Police Inter Tight embarquée (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.
+- Polices Instrument Serif et Instrument Sans embarquées (licence SIL OFL 1.1), libellés NAF de l'INSEE embarqués.
 - Présentation vidéo de 1 min 18 (voix off, musique, sous-titres incrustés) : en tête de l'accueil de l'apporteur tant qu'elle n'a pas été vue, puis à côté de la prise en main ; aussi dans la prise en main, le compte, la page d'arrivée de la société et du client (tant qu'elle n'a pas été vue), l'écran de connexion et la démo. La voix est une voix de synthèse générée hors ligne (Kokoro, voix française « ff_siwis », licence Apache 2.0) ; la musique et les bruitages sont synthétisés, sans banque de sons. Les écrans filmés sont ceux de la démo, avec des données fictives, et le film le dit à l'écran.
+
+## Le dessin de l'interface : le Registre
+
+L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'interface en a pris l'esthétique, celle d'un registre et des papiers de valeur.
+
+- **Gravure.** Les fonds, le cadran du jour, les sceaux des leads et les boutons dorés portent un guilloché calculé (des courbes r(θ) = R + A·sin(k(θ + iΔ)) qui se croisent), comme sur un billet ou un acte. Rien n'est une image : tout se dessine à la taille de l'écran.
+- **Le sceau.** Chaque lead transmis reçoit un sceau numéroté et horodaté à la seconde. La transmission se termine sur ce sceau, pas sur des confettis.
+- **Typographie.** Instrument Serif pour les titres et les chiffres, Instrument Sans pour le reste. Typographie française appliquée à tout texte affiché : apostrophe typographique, espaces insécables avant ? ! : ; et entre un nombre et son unité, guillemets « ».
+- **Mouvement.** Une transition native entre deux écrans : le fond, la barre et le dock restent immobiles, le contenu glisse dans le sens du trajet (de droite quand on avance, de gauche quand on revient, simple fondu entre deux onglets). La chorégraphie d'arrivée d'un écran ne se joue qu'à la première visite. Un retour en arrière retrouve la position de lecture. Tout respecte la réduction des animations.
+- **Graphiques.** Des colonnes pour les totaux par période, la valeur écrite sur le record et la période en cours, le reste au survol, au toucher ou au clavier, et le tableau des chiffres sous chaque graphique.
+- **Accessibilité.** Tous les couples texte et fond passent 4,5:1 dans les deux thèmes, focus visible partout, aucun débordement de 320 à 1920 pixels de large.
 
 ## Marque Hiranali
 
 - Slogan : « Juste des adultes qui parlent d'affaires. » Logo avec signature : `marque/hiranali-logo-slogan-clair.svg` et `-sombre.svg`.
-- `marque/` : signe, logo clair et sombre (SVG), icônes d'application, aperçu de lien.
-- Couleurs : nuit #06070B, surfaces #0E1016 et #151821, texte #F3F5F9, or #E3B341. Thème sombre par défaut ; le clair (fond #F2F4F8, cartes blanches) se choisit dans Mon compte. Or des graphiques : #BE8F24 en sombre, #B8860B en clair, vérifiés avec l'outil de contrôle des palettes. Tous les couples texte et fond passent 4,5:1.
+- `marque/` : signe, logo clair et sombre (SVG vectorisés, sans police à installer), icônes d'application, aperçu de lien (`apercu.jpg`), planche de marque. Tout se refait avec `python3 outils/marque/fabriquer.py`.
+- Couleurs : nuit #0B111D, ardoise #17223A, ivoire #EFE7D6, laiton #D9B86E et laiton clair #F3E2AE. Thème nuit par défaut ; le thème jour (papier #F3F1EB, encre #101827, laiton #7A5B1A) se choisit dans Mon compte.
 - `manifest.webmanifest` : la plateforme s'installe sur l'écran d'accueil du téléphone avec l'icône Hiranali.
 - `supabase/migrations/0002_suppression_carnet.sql` : deux fonctions à coller une fois dans l'éditeur SQL de Supabase.
 

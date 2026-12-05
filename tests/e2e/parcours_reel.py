@@ -90,7 +90,7 @@ with sync_playwright() as p:
         dlg = page.locator("dialog")
         dlg.get_by_label("Adresse mail").fill("client@test.fr")
         dlg.get_by_label("Prénom et nom").fill("Claire Client")
-        dlg.get_by_role("button", name="Créer l'accès").click()
+        dlg.get_by_role("button", name="Créer l’accès").click()
         mdp_client = secret_affiche(page)
 
         page.locator(".onglets").get_by_text("Missions").click()
@@ -107,7 +107,7 @@ with sync_playwright() as p:
         dlg = page.locator("dialog")
         dlg.get_by_label("Adresse mail").fill("apporteur@test.fr")
         dlg.get_by_label("Prénom et nom").fill("Alice Martin")
-        dlg.get_by_role("button", name="Créer l'accès").click()
+        dlg.get_by_role("button", name="Créer l’accès").click()
         mdp_apporteur = secret_affiche(page)
         assert re.fullmatch(r"[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}", mdp_apporteur), mdp_apporteur
         expect(page.get_by_text("Invité", exact=True)).to_be_visible()
@@ -117,7 +117,7 @@ with sync_playwright() as p:
         # Apporteur : première connexion, charte, fiche, appel, transmission
         premiere_connexion(page, "apporteur@test.fr", mdp_apporteur, "Apporteur-Essai-2026")
         expect(page.get_by_role("heading", name="Avant de commencer")).to_be_visible()
-        page.get_by_text("J'ai lu la charte et je m'engage à la respecter.").click()
+        page.get_by_text("J’ai lu la charte et je m’engage à la respecter.").click()
         page.get_by_role("button", name="Continuer").click()
         expect(page.get_by_role("heading", name="Bonjour Alice")).to_be_visible()
 
@@ -140,21 +140,21 @@ with sync_playwright() as p:
         page.get_by_label("Téléphone", exact=True).fill("06 12 34 56 78")
         page.get_by_role("button", name="Enregistrer").click()
         expect(page.get_by_role("heading", name="Boulangerie Test", level=1)).to_be_visible()
-        page.get_by_role("link", name="Guide d'appel").click()
+        page.get_by_role("link", name="Guide d’appel").click()
         expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
         etape = page.get_by_role("heading", name="Se présenter").locator("xpath=..")
         expect(etape.locator(".script mark", has_text="Alice")).to_be_visible()
-        page.get_by_role("button", name="Noter l'issue de l'appel").click()
+        page.get_by_role("button", name="Noter l’issue de l’appel").click()
         page.get_by_role("button", name="Intéressé : je transmets").click()
         expect(page.get_by_role("heading", name="Transmettre un lead", level=1)).to_be_visible()
         expect(page.get_by_text("Aucune transmission antérieure pour cette mission.")).to_be_visible()
         # Pas d'heure de rendez-vous : le moment du rappel, promis sous 48 heures pour cette mission
         expect(page.locator('input[type="datetime-local"]')).to_have_count(0)
-        expect(page.get_by_text("s'engage à rappeler sous 48 heures")).to_be_visible()
+        expect(page.get_by_text("s’engage à rappeler sous 48 heures")).to_be_visible()
         page.get_by_label("Quand le rappeler ?").fill("Jeudi vers 14 h")
         page.get_by_role("tab", name="Oui", exact=True).click()
         page.get_by_label("Fin de son engagement").fill(mois_dans(8))
-        expect(page.get_by_text("Il lui reste 8 mois d'engagement")).to_be_visible()
+        expect(page.get_by_text("Il lui reste 8 mois d’engagement")).to_be_visible()
         # Le serveur refuse lui aussi un prospect engagé huit mois de plus
         refus_eng = page.evaluate("""async (fin) => {
           const s = JSON.parse(localStorage.getItem('apporteurs-session'));
@@ -190,9 +190,9 @@ with sync_playwright() as p:
         expect(page.get_by_text(re.compile("À rappeler avant"))).to_be_visible()
         page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
         expect(page.get_by_text("Jeudi vers 14 h")).to_be_visible()
-        expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu'en "))).to_be_visible()
+        expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu’en "))).to_be_visible()
         texte = page.locator("main").inner_text()
-        assert "Alice" not in texte and "€" not in texte, "le client voit l'apporteur ou un montant"
+        assert "Alice" not in texte and "€" not in texte, "le client voit l’apporteur ou un montant"
         page.get_by_role("button", name="Valider").click()
         expect(page.get_by_text("Statut enregistré : Validé.")).to_be_visible()
         deconnexion(page)
@@ -202,7 +202,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name=re.compile("En cours")).click()
         page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
         page.get_by_label("Statut", exact=True).select_option("signe")
-        page.get_by_label("Commission de l'apporteur").fill("150")
+        page.get_by_label("Commission de l’apporteur").fill("150")
         page.get_by_label("Statut de la commission").select_option("due")
         page.get_by_role("button", name="Enregistrer").click()
         expect(page.get_by_text("Lead mis à jour.")).to_be_visible()
@@ -219,7 +219,7 @@ with sync_playwright() as p:
         sacre.get_by_role("button", name="Continuer").click()
         expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 535 XP"))).to_be_visible()
         page.locator(".onglets").get_by_text("Mes leads").click()
-        expect(page.get_by_text("150,00 € · Due")).to_be_visible()
+        expect(page.get_by_text("150,00 € due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
 
         # --- Droits : un membre de la société en gestion, sans argent ni accès ---
@@ -229,13 +229,13 @@ with sync_playwright() as p:
         page.locator(".onglets").get_by_text("Accès").click()
         expect(page.get_by_role("heading", name="Accès et droits", level=1)).to_be_visible()
         expect(page.get_by_text("Dernière connexion").first).to_be_visible()
-        page.get_by_role("button", name="Donner l'accès").click()
+        page.get_by_role("button", name="Donner l’accès").click()
         dlg = page.locator("dialog")
         dlg.get_by_label("Rôle").select_option("admin")
         expect(dlg.get_by_label("Droit")).to_have_value("gestion")
         dlg.get_by_label("Adresse mail").fill("gestion@societe.fr")
         dlg.get_by_label("Prénom et nom").fill("Gaëlle Gestion")
-        dlg.get_by_role("button", name="Créer l'accès").click()
+        dlg.get_by_role("button", name="Créer l’accès").click()
         expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
         message = page.get_by_label("Message à transmettre").input_value()
         assert "Mot de passe provisoire" in message and "code" not in message.lower(), message
@@ -250,7 +250,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name=re.compile("Signés")).click()
         page.get_by_role("link", name=re.compile("Boulangerie Test")).first.click()
         expect(page.get_by_label("Statut", exact=True)).to_be_visible()
-        expect(page.get_by_label("Commission de l'apporteur")).to_have_count(0)
+        expect(page.get_by_label("Commission de l’apporteur")).to_have_count(0)
         assert "150,00" not in page.locator("main").inner_text(), "la gestion voit un montant"
         page.get_by_label("Motif").fill("Relu par la gestion")
         page.get_by_role("button", name="Enregistrer").click()

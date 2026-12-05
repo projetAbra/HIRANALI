@@ -1,25 +1,37 @@
 {
   "name": "Hiranali",
   "short_name": "Hiranali",
-  "description": "Juste des adultes qui parlent d'affaires. L'espace des apporteurs d'affaires indépendants.",
+  "description": "Juste des adultes qui parlent d’affaires. L’espace des apporteurs d’affaires indépendants.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#06070B",
-  "theme_color": "#06070B",
+  "background_color": "#0B111D",
+  "theme_color": "#0B111D",
   "icons": [
     {
       "src": "marque/icone-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "marque/icone-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "marque/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "marque/hiranali-icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
