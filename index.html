@@ -1799,6 +1799,18 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   .jeton-arrive { animation: jeton-arrive 1800ms var(--ease-standard); }
   @keyframes jeton-arrive { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--laiton) 30%, transparent), 0 0 22px color-mix(in srgb, var(--laiton) 60%, transparent); } }
 }
+
+/* ---------- Le sceau en relief, les vibrations ---------- */
+.relief { position: absolute; left: -9.54%; top: -9.54%; width: 119.08%; height: 119.08%; display: block; pointer-events: none; }
+.relief-attente > svg, .relief-attente > .lustre, .sacre-sceau.relief-attente > span { opacity: 0 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .enregistre .sceau .relief { animation: tamponne 820ms cubic-bezier(.2, .7, .2, 1) 120ms both; }
+  .frais .bilan-sceau .sceau .relief { animation: tamponne 820ms cubic-bezier(.2, .7, .2, 1) 160ms both; }
+  .frais .entete-lead .sceau .relief { animation: tamponne 760ms cubic-bezier(.2, .7, .2, 1) 120ms both; }
+  dialog.sacre[open] .sacre-sceau .relief { animation: tamponne 900ms cubic-bezier(.2, .7, .2, 1) 180ms both; }
+}
+.interrupteur-ligne { display: flex; gap: 12px; align-items: flex-start; max-width: 46ch; color: var(--texte-2); font-size: 14.5px; line-height: 1.45; cursor: pointer; }
+.interrupteur-ligne input { flex: none; margin: 2px 0 0; accent-color: var(--laiton); }
 </style>
 </head>
 <body>
@@ -2003,6 +2015,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       '</g>');
     var el = h("span", { class: "sceau" + (gris ? " sceau-gris" : "") }, svg, h("span", { class: "sceau-encre", "aria-hidden": "true" }), h("span", { class: "sceau-encre", "aria-hidden": "true" }));
     if (!gris) poserReflet(el, svg, { classe: "lustre-sceau", sansTexte: true });
+    if (!gris && opts.relief !== false) relief(el, { genre: "sceau", n: n, mot: opts.mot || "ENREGISTRÉ", date: dt ? fmtSceauDate.format(dt) : "", heure: dt ? fmtSceauHeure.format(dt) : "", angle: -6 * Math.PI / 180 });
     return el;
   }
 
@@ -2082,6 +2095,337 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   });
   window.addEventListener("scroll", relancerReflets, { passive: true });
   document.addEventListener("visibilitychange", relancerReflets);
+
+  /* --- Le sceau en relief (WebGL, sans bibliothèque).
+     Le dessin du sceau devient une carte de hauteurs : listel, guilloché, inscriptions. Pour chaque pixel, un
+     rayon descend sur une pièce mince : la parallaxe donne le relief, la tranche est moletée, et le métal
+     reflète une lumière de studio. La pièce s'incline avec le téléphone, le doigt ou la souris ; au repos,
+     elle balance. Sans WebGL, ou si le contexte se perd, le sceau dessiné reste à sa place. --- */
+  var reliefs = [], rafRelief = 0, mouvementDemande = false;
+  // Le rayon de la pièce dans son cadre : le cadre déborde du sceau pour laisser la place à l'inclinaison.
+  var RAYON_RELIEF = .82;
+  var SOMMETS_RELIEF = "attribute vec2 aP;varying vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,0.,1.);}";
+  var NUANCEUR_RELIEF = [
+    "precision highp float;",
+    "varying vec2 vP;",
+    "uniform sampler2D uC;",
+    "uniform mat3 uM, uMi;",
+    "uniform float uK, uTx, uPx, uB, uClair;",
+    "uniform vec3 uF0;",
+    // Demi-épaisseur, profondeur du relief, hauteur du listel au bord (sommet de la tranche).
+    "const float E = .055, P = .05, HB = .62;",
+    "float hauteur(vec2 q) { return texture2D(uC, vec2(.5 + q.x * .5, .5 - q.y * .5)).r; }",
+    // La salle : sol noir, plafond gris, deux boîtes à lumière et une lumière au-dessus de l'objectif.
+    // Le métal poli miroir y reflète surtout le noir ; le dépoli élargit chaque lumière et en ramasse partout.
+    "vec3 studio(vec3 r, float poli) {",
+    "  float a = 1. - poli;",
+    "  vec3 c = mix(vec3(.02, .025, .035), vec3(.3, .29, .27), smoothstep(-.3 - a * .4, .85 + a * .1, r.y));",
+    "  float k1 = dot(r, normalize(vec3(-.5, .68, .53))), k2 = dot(r, normalize(vec3(.82, .1, .56))), k3 = dot(r, normalize(vec3(0., .5, .87)));",
+    "  c += vec3(3.2, 2.95, 2.5) * smoothstep(.92 - a * .55, .99 - a * .35, k1) * (1. - a * .55);",
+    "  c += vec3(1.3, 1.15, .95) * smoothstep(.94 - a * .55, .995 - a * .35, k2) * (1. - a * .5);",
+    "  c += vec3(.9, .85, .75) * smoothstep(.93 - a * .6, .995 - a * .4, k3) * (1. - a * .4);",
+    "  c += vec3(.38, .35, .3) * a;",
+    "  return c * (1. + uClair * .15);",
+    "}",
+    "void main() {",
+    "  vec2 s = vP / uK;",
+    "  vec3 cam = vec3(0., 0., 4.), dw = normalize(vec3(s, 0.) - cam);",
+    "  vec3 o = uM * cam, d = uM * dw;",
+    // La silhouette : l'union des deux faces, adoucie sur un pixel.
+    "  float zH = E + P * HB;",
+    "  vec2 qh = (o + d * ((zH - o.z) / d.z)).xy, qb = (o + d * ((-E - o.z) / d.z)).xy;",
+    "  float cov = max(1. - smoothstep(1. - uPx, 1. + uPx, length(qh)), 1. - smoothstep(1. - uPx, 1. + uPx, length(qb)));",
+    "  if (cov <= 0.) { gl_FragColor = vec4(0.); return; }",
+    // Le relief : le rayon descend jusqu'à rencontrer la surface, puis on affine entre les deux derniers pas.
+    "  float t0 = (E + P - o.z) / d.z, t1 = (E - o.z) / d.z, pas = (t1 - t0) / 18.;",
+    "  float t = t0, tp = t0, ep = 1.;",
+    "  vec3 q = o + d * t0;",
+    "  bool face = false;",
+    "  for (int i = 0; i < 19; i++) {",
+    "    q = o + d * t;",
+    "    float ec = q.z - (E + P * hauteur(q.xy));",
+    "    if (ec <= 0.) { t = mix(tp, t, ep / max(ep - ec, 1e-5)); q = o + d * t; face = true; break; }",
+    "    tp = t; ep = ec; t += pas;",
+    "  }",
+    "  vec3 N; float poli, cav;",
+    "  if (face && dot(q.xy, q.xy) <= 1.) {",
+    "    vec2 uv = vec2(.5 + q.x * .5, .5 - q.y * .5);",
+    "    float e = uTx * 1.5;",
+    "    vec2 g = vec2(texture2D(uC, uv + vec2(e, 0.)).r - texture2D(uC, uv - vec2(e, 0.)).r,",
+    "                  texture2D(uC, uv - vec2(0., e)).r - texture2D(uC, uv + vec2(0., e)).r) * (P / (4. * e));",
+    "    N = normalize(vec3(-g * 1.2, 1.));",
+    "    vec4 c = texture2D(uC, uv);",
+    "    poli = c.g; cav = mix(.5, 1., smoothstep(.15, .85, c.r));",
+    "  } else {",
+    // La tranche, moletée.
+    "    float A = dot(d.xy, d.xy), B = 2. * dot(o.xy, d.xy), C = dot(o.xy, o.xy) - 1., D = B * B - 4. * A * C;",
+    "    if (A > 1e-6 && D > 0.) q = o + d * ((-B - sqrt(D)) / (2. * A));",
+    "    vec2 rad = normalize(q.xy + vec2(1e-6));",
+    "    N = normalize(vec3(rad + vec2(-rad.y, rad.x) * sin(atan(q.y, q.x) * 160.) * .22, 0.));",
+    "    poli = .55; cav = .8;",
+    "  }",
+    "  vec3 Nw = normalize(uMi * N);",
+    "  vec3 R = reflect(dw, Nw);",
+    "  vec3 F = uF0 + (1. - uF0) * pow(1. - clamp(dot(Nw, -dw), 0., 1.), 5.);",
+    "  vec3 col = F * studio(R, poli) * cav;",
+    // La bande de lumière qui passe quand le sceau se pose.
+    "  col += F * exp(-pow((s.x * .8 + s.y * .6 - uB) * 3.2, 2.)) * (.5 + 1.2 * poli);",
+    "  col = 1. - exp(-col * 1.4);",
+    "  col = pow(col, vec3(1. / 2.2));",
+    "  gl_FragColor = vec4(col * cov, cov);",
+    "}"
+  ].join("\n");
+
+  function themeClair() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t === "light" || (t === "auto" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+  }
+  // La pièce tourne autour de x puis de y. Les deux matrices, en colonnes comme les veut WebGL.
+  function matricesPiece(ax, ay) {
+    var cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
+    var m = [cy, sy * sx, sy * cx, 0, cx, -sx, -sy, cy * sx, cy * cx];   // pièce vers monde, ligne par ligne
+    return { mi: new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]), m: new Float32Array(m) };
+  }
+
+  // La carte de hauteurs d'un sceau ou d'une médaille : le rouge porte la hauteur, le vert le poli.
+  function carteRelief(spec, S) {
+    var c = document.createElement("canvas");
+    c.width = c.height = S;
+    var g = c.getContext("2d");
+    if (!g) return null;
+    function ton(v, p) { return "rgb(" + Math.round(v * 255) + "," + Math.round(p * 255) + ",0)"; }
+    var st = getComputedStyle(document.documentElement);
+    var sans = st.getPropertyValue("--sans").trim() || "sans-serif", serif = st.getPropertyValue("--serif").trim() || "serif";
+    g.setTransform(S / 200, 0, 0, S / 200, 0, 0);
+    // Le champ, puis le listel : un bord poli qui monte et retombe vers la tranche.
+    var gr = g.createRadialGradient(100, 100, 0, 100, 100, 100);
+    gr.addColorStop(0, ton(.42, 1)); gr.addColorStop(.885, ton(.42, 1)); gr.addColorStop(.925, ton(.93, .4));
+    gr.addColorStop(.962, ton(1, .35)); gr.addColorStop(1, ton(.62, .5));
+    g.fillStyle = gr; g.beginPath(); g.arc(100, 100, 100, 0, 2 * Math.PI); g.fill();
+    g.translate(100, 100); g.rotate(spec.angle || 0); g.translate(-100, -100);
+    g.lineJoin = "round";
+    function cercle(r, l, v, p) { g.strokeStyle = ton(v, p); g.lineWidth = l; g.beginPath(); g.arc(100, 100, r, 0, 2 * Math.PI); g.stroke(); }
+    // Un trait en relief : une base large et douce, une arête fine et dépolie.
+    function guilloche(d, l) {
+      var p = new Path2D(d);
+      g.strokeStyle = ton(.56, .5); g.lineWidth = l * 2.2; g.stroke(p);
+      g.strokeStyle = ton(.74, .2); g.lineWidth = l; g.stroke(p);
+    }
+    function texte(t, y, taille, police, poids, espace, v) {
+      g.font = poids + " " + taille + "px " + police;
+      g.letterSpacing = espace ? (espace * taille).toFixed(2) + "px" : "0px";
+      g.textAlign = "center"; g.textBaseline = "alphabetic";
+      // Un pied flou sous chaque lettre, puis la lettre : une arête nette sur une pente douce.
+      g.save();
+      g.shadowColor = ton(.6, .4); g.shadowBlur = Math.min(taille * .16, 3.2) * S / 200;
+      g.fillStyle = ton(.6, .4); g.fillText(t, 100, y);
+      g.restore();
+      g.fillStyle = ton(v || .92, .15); g.fillText(t, 100, y);
+    }
+    cercle(89.6, .7, .3, 1);                  // le filet gravé au pied du listel
+    if (spec.genre === "medaille") {
+      var a = tresse(100, 100, 84, 7, 48, 6, 8), b = tresse(100, 100, 62, 6, 24, 5, 10);
+      guilloche(a.d + b.d, .8);
+      // Le cabochon : un dôme poli au centre, sous le rang.
+      var dome = g.createRadialGradient(92, 90, 2, 100, 100, 47);
+      dome.addColorStop(0, ton(.66, 1)); dome.addColorStop(1, ton(.44, 1));
+      g.fillStyle = dome; g.beginPath(); g.arc(100, 100, 47, 0, 2 * Math.PI); g.fill();
+      cercle(50.5, 2.4, .82, .25); cercle(46.5, .7, .6, .4);
+      var rang = String(spec.rang);
+      texte(rang, rang.length > 1 ? 124 : 128.5, rang.length > 1 ? 68 : 82, serif, 400, 0, .98);
+    } else {
+      var a2 = tresse(100, 100, 85, 5.2, 56, 5, 8), b2 = tresse(100, 100, 66.5, 6.4, 28, 4, 10);
+      guilloche(a2.d + b2.d, .72);
+      // Le cartouche, un peu plus bas que le champ.
+      g.fillStyle = ton(.37, 1); g.beginPath(); g.arc(100, 100, 52.6, 0, 2 * Math.PI); g.fill();
+      cercle(56.5, 2.2, .82, .25); cercle(53, .6, .62, .4);
+      texte(spec.mot, 77, 7.6, sans, 600, .12);
+      texte("N°", 91, 7.2, sans, 600, .12, .8);
+      texte(spec.n, 124, spec.n.length > 3 ? 32 : 40, serif, 400, 0, .98);
+      if (spec.date) { texte(spec.date, 139, 7.4, sans, 600, .12); texte(spec.heure, 149, 7.4, sans, 600, .12, .84); }
+    }
+    // Un léger flou : des arêtes arrondies, comme à la frappe.
+    var f = document.createElement("canvas");
+    f.width = f.height = S;
+    var gf = f.getContext("2d"), dec = S >= 512 ? .75 : .5;
+    [[0, 0], [dec, dec / 3], [-dec / 3, dec], [-dec, -dec / 3], [dec / 3, -dec]].forEach(function (o, i) { gf.globalAlpha = 1 / (i + 1); gf.drawImage(c, o[0], o[1]); });
+    return f;
+  }
+
+  // Pose un relief dans un sceau (ou une médaille). Le dessin à plat reste dessous, prêt à reprendre la main.
+  function relief(hote, spec) {
+    var cv = h("canvas", { class: "relief", "aria-hidden": "true" });
+    hote.appendChild(cv);
+    hote.classList.add("relief-attente");
+    var r = { hote: hote, cv: cv, spec: spec, ne: performance.now(), ax: 0, ay: 0 };
+    reliefs.push(r);
+    // Sur iPhone, l'inclinaison du téléphone demande une autorisation, qui ne se demande qu'au toucher.
+    hote.addEventListener("click", demanderMouvement);
+    relancerReliefs();
+    return r;
+  }
+  function demanderMouvement() {
+    var D = window.DeviceOrientationEvent;
+    if (mouvementDemande || !D || typeof D.requestPermission !== "function") return;
+    mouvementDemande = true;
+    D.requestPermission().catch(function () { /* refusée : le doigt suffit */ });
+  }
+  function abandonnerRelief(r) {
+    r.mort = true;
+    if (r.cv.parentNode) r.cv.remove();
+    r.hote.classList.remove("relief-attente");
+    return false;
+  }
+  function libererRelief(r) {
+    r.mort = true;
+    try { var x = r.gl && r.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) { /* déjà perdu */ }
+    r.gl = null;
+  }
+  function initRelief(r, px) {
+    var gl = null;
+    try { gl = r.cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }) || r.cv.getContext("experimental-webgl"); } catch (e) { gl = null; }
+    if (!gl) return abandonnerRelief(r);
+    function nuanceur(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
+    var vs = nuanceur(gl.VERTEX_SHADER, SOMMETS_RELIEF), fs = nuanceur(gl.FRAGMENT_SHADER, NUANCEUR_RELIEF);
+    if (!vs || !fs) return abandonnerRelief(r);
+    var pr = gl.createProgram();
+    gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return abandonnerRelief(r);
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var aP = gl.getAttribLocation(pr, "aP");
+    gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+    // Une carte plus fine pour un grand sceau ; plus douce pour un petit, sans moirage.
+    var S = px >= 300 ? 512 : 256, carte = carteRelief(r.spec, S);
+    if (!carte) return abandonnerRelief(r);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, carte);
+    var u = {};
+    ["uC", "uM", "uMi", "uK", "uTx", "uPx", "uB", "uClair", "uF0"].forEach(function (n) { u[n] = gl.getUniformLocation(pr, n); });
+    gl.uniform1i(u.uC, 0); gl.uniform1f(u.uK, RAYON_RELIEF); gl.uniform1f(u.uTx, 1 / S); gl.uniform3f(u.uF0, 1, .71, .29);
+    r.gl = gl; r.u = u;
+    r.cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); abandonnerRelief(r); });
+    // L'entrée du sceau, s'il en a une, donne le tempo de la frappe.
+    var an = !reduit && r.cv.getAnimations ? r.cv.getAnimations()[0] : null;
+    if (an) { var ti = an.effect.getComputedTiming(); r.frappe = { debut: performance.now() - (Number(an.currentTime) || 0) + (ti.delay || 0), duree: Number(ti.duration) || 800 }; }
+    return true;
+  }
+  // La pose de la pièce : la frappe, puis le doigt, la souris ou le téléphone ; sinon un balancement qui
+  // s'éteint en cinq secondes, puis le repos de trois quarts. Rend vrai tant que la pièce bouge.
+  function poserPiece(r, t) {
+    var k = r.frappe ? (t - r.frappe.debut) / r.frappe.duree : 9;
+    r.bande = -9;
+    if (k < 1.3) {
+      var a = Math.max(0, k), amorti = Math.exp(-a * 4.2) * Math.cos(a * 9.5);
+      r.ax = .5 * amorti; r.ay = -.4 * amorti;
+      if (k > .45) r.bande = -2.6 + (k - .45) * 7;
+      return true;
+    }
+    var cx = .1, cy = -.16;
+    if (reduit) { r.ax = cx; r.ay = cy; return false; }
+    var vie = t - (r.frappe ? r.frappe.debut + r.frappe.duree * 1.3 : r.premier);
+    if (t - lum.vu < 2600) { cx = lum.ty * .36; cy = lum.tx * .36; }
+    else if (vie < 5000) { var am = Math.exp(-vie / 1800); cx += Math.sin(vie / 800) * .14 * am; cy += Math.sin(vie / 620 + 1) * .18 * am; }
+    var dx = cx - r.ax, dy = cy - r.ay;
+    r.ax += dx * .12; r.ay += dy * .12;
+    return vie < 5000 || Math.abs(dx) + Math.abs(dy) > 4e-4;
+  }
+  function dessinerRelief(r, px, clair) {
+    var gl = r.gl, m = matricesPiece(r.ax, r.ay);
+    if (r.cv.width !== px) r.cv.width = r.cv.height = px;
+    gl.viewport(0, 0, px, px);
+    gl.uniformMatrix3fv(r.u.uM, false, m.m); gl.uniformMatrix3fv(r.u.uMi, false, m.mi);
+    gl.uniform1f(r.u.uPx, 2 / (px * RAYON_RELIEF)); gl.uniform1f(r.u.uB, r.bande); gl.uniform1f(r.u.uClair, clair ? 1 : 0);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    r.dessine = px; r.clair = clair;
+  }
+  function relancerReliefs() { if (!rafRelief && !document.hidden) rafRelief = requestAnimationFrame(boucleReliefs); }
+  function boucleReliefs(t) {
+    rafRelief = 0;
+    var vh = window.innerHeight, encore = false;
+    reliefs = reliefs.filter(function (r) {
+      if (r.mort) return false;
+      if (r.hote.isConnected) return true;
+      // Un sceau pas encore posé dans la page attend un peu ; un sceau retiré rend son contexte.
+      if (r.gl || t - r.ne > 5000) { libererRelief(r); return false; }
+      encore = true;
+      return true;
+    });
+    var clair = themeClair();
+    reliefs.forEach(function (r) {
+      if (!r.hote.isConnected || r.attend) return;
+      var b = r.cv.getBoundingClientRect();
+      if (!b.width || b.bottom < -20 || b.top > vh + 20) { if (!r.gl) encore = true; return; }
+      var px = Math.round(b.width * Math.min(2, window.devicePixelRatio || 1));
+      if (!r.gl) {
+        // Les polices d'abord : les inscriptions se gravent avec elles.
+        if (document.fonts && document.fonts.status !== "loaded" && !r.polices) {
+          r.attend = r.polices = true;
+          document.fonts.ready.then(function () { r.attend = false; relancerReliefs(); });
+          return;
+        }
+        if (!initRelief(r, px)) return;
+        r.premier = t;
+      }
+      var bouge = poserPiece(r, t);
+      // Une pièce immobile, à la même taille et dans le même thème, n'est pas redessinée.
+      if (bouge || r.dessine !== px || r.clair !== clair) dessinerRelief(r, px, clair);
+      if (bouge) encore = true;
+      if (!r.pret) { r.pret = true; r.hote.classList.add("relief-pret"); }
+    });
+    if (encore && !document.hidden) rafRelief = requestAnimationFrame(boucleReliefs);
+  }
+  window.addEventListener("pointermove", relancerReliefs, { passive: true });
+  window.addEventListener("deviceorientation", relancerReliefs);
+  window.addEventListener("resize", relancerReliefs);
+  window.addEventListener("scroll", relancerReliefs, { passive: true });
+  document.addEventListener("visibilitychange", relancerReliefs);
+
+  // La médaille d'une montée de rang.
+  function medailleRang(rang) {
+    var m = h("div", { class: "sacre-sceau", "aria-hidden": "true" }, rosaceRang(), h("span", null, String(rang)));
+    relief(m, { genre: "medaille", rang: rang });
+    return m;
+  }
+
+  /* --- Le retour haptique. Sur Android, une vibration brève. Sur iPhone, le déclic d'un commutateur caché :
+     iOS 17.4 à 26.4 le jouent quand le geste vient d'un toucher ; Apple l'a fermé à partir d'iOS 26.5. --- */
+  var MOTIFS_VIBRATION = { leger: 8, net: 14, succes: [10, 60, 14], argent: [8, 50, 8, 50, 16] };
+  function vibrationsVoulues() { return lire("hiranali-vibrations") !== "0"; }
+  function declic() {
+    var l = document.createElement("label"), c = document.createElement("input");
+    c.type = "checkbox"; c.setAttribute("switch", ""); c.tabIndex = -1;
+    l.setAttribute("aria-hidden", "true"); l.style.display = "none";
+    l.appendChild(c);
+    l.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.head.appendChild(l);
+    try { l.click(); } finally { l.remove(); }
+  }
+  function vibrer(genre) {
+    if (!vibrationsVoulues()) return;
+    var m = MOTIFS_VIBRATION[genre] || MOTIFS_VIBRATION.leger;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(m); return; }
+      if (!surIos()) return;
+      declic();
+      if (Array.isArray(m)) for (var i = 2, att = 0; i < m.length; i += 2) { att += m[i - 2] + m[i - 1]; setTimeout(declic, att); }
+    } catch (e) { /* sans retour haptique */ }
+  }
+  function blocVibrations() {
+    if (!navigator.vibrate && !surIos()) return null;
+    var c = h("input", { type: "checkbox", switch: true, id: "c-vibrations" });
+    c.checked = vibrationsVoulues();
+    c.addEventListener("change", function () { ecrire("hiranali-vibrations", c.checked ? null : "0"); if (c.checked) vibrer("leger"); });
+    return h("div", { class: "notif" }, h("h3", null, "Vibrations"),
+      h("label", { class: "interrupteur-ligne", for: "c-vibrations" }, c,
+        h("span", null, "Une vibration brève quand vous notez un appel, quand un lead est scellé et quand une commission est payée.")),
+      surIos() ? h("p", { class: "tres-petit discret" }, "Sur iPhone, iOS 26.5 et les versions suivantes ne laissent plus une page web vibrer.") : null);
+  }
+
 
   /* --- Graphiques du registre --- */
   var nGraphe = 0, fmtMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: TZ }), fmtMoisLong = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: TZ });
@@ -4362,6 +4706,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         var d = depots.filter(function (x) { return x.id === p.id; })[0];
         if (!d) return;
         toast(texteLeadDirect(d, p));
+        if (p.commission_statut === "payee" && d.commission_statut === "payee") vibrer("argent");
         majPuceJeu(true);
         if (chemin === "/" || chemin === "/leads" || chemin === "/lead/" + d.id) { apresRendu = function () { animerJeton(avant, d.id); }; rendre(); }
       }, function () { /* relu au prochain affichage */ });
@@ -5320,7 +5665,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       function fermer() { try { d.close(); } catch (e) { /* déjà fermée */ } d.remove(); }
       d.appendChild(h("div", { class: "sacre-carte" },
         h("div", { class: "sacre-rayons", "aria-hidden": "true" }, rosaceGrande()),
-        h("div", { class: "sacre-sceau", "aria-hidden": "true" }, rosaceRang(), h("span", null, String(jeu.niveau.rang))),
+        medailleRang(jeu.niveau.rang),
         h("p", { class: "surtitre" }, "Niveau " + jeu.niveau.rang + " atteint"),
         h("h2", { id: "sacre-titre" }, jeu.niveau.nom),
         h("p", null, jeu.niveau.suivant === null ? "Vous êtes au sommet. Peu de gens tiennent ce rythme." : "Prochain palier : " + jeu.niveau.nomSuivant + ", à " + fmtNombre.format(jeu.niveau.suivant) + " XP."),
@@ -5328,7 +5673,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       d.addEventListener("cancel", function (e) { e.preventDefault(); fermer(); });
       document.body.appendChild(d);
       if (d.showModal) d.showModal(); else d.setAttribute("open", "");
-      if (navigator.vibrate && !reduit) try { navigator.vibrate([10, 60, 14]); } catch (e) { /* sans vibration */ }
+      vibrer("succes");
     } else if (neufs.length) {
       toast("Succès débloqué : " + neufs.map(function (s) { return s.nom; }).join(", "));
     }
@@ -6535,6 +6880,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       dessiner();
 
       function issue(maj, message, ensuite, quoi) {
+        vibrer("leger");
         var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString() }, maj), ici = location.hash;
         return appel("ap_carnet_enregistrer", { p: d }).then(function (x) {
           etat.carnet = null; f = x; gagner(BAREME.appel, "appels");
@@ -6923,7 +7269,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
               h("button", { class: "btn btn-primaire", type: "button", onclick: function () { reprise = true; fin.fermer(); } }, "Reprendre la session")]
               : [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
             { surFermeture: function () { if (reprise) reprendreSession(); else aller("/leads"); }, ceremonie: true });
-          if (!dbl && navigator.vibrate && !reduit) setTimeout(function () { try { navigator.vibrate(14); } catch (e) { /* sans vibration */ } }, 560);
+          if (!dbl) setTimeout(function () { vibrer("net"); }, 560);
         }, function (e2) { enCours(bouton, false); erreur.textContent = fr(messageErreur(e2)); });
       } },
         h("div", { class: "carte carte-corps" },
@@ -7175,7 +7521,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         carteVideo("Revoir la présentation, " + VIDEO.duree + "."),
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages" }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
-        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications()),
+        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications(), blocVibrations()),
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
         moi.plateforme && (moi.plateforme.email_contact || moi.plateforme.tel_contact) ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Contact"),
           h("p", null, moi.plateforme.email_contact ? h("a", { href: "mailto:" + moi.plateforme.email_contact }, moi.plateforme.email_contact) : null, moi.plateforme.email_contact && moi.plateforme.tel_contact ? ", " : null, moi.plateforme.tel_contact ? h("a", { href: telLien(moi.plateforme.tel_contact) }, moi.plateforme.tel_contact) : null)) : null,
