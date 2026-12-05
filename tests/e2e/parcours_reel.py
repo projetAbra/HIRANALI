@@ -187,7 +187,7 @@ with sync_playwright() as p:
         # Client : première connexion, validation, sans voir l'apporteur
         premiere_connexion(page, "client@test.fr", mdp_client, "Client-Essai-2026")
         expect(page.get_by_role("heading", name="Leads reçus", level=1)).to_be_visible()
-        expect(page.get_by_text(re.compile("À rappeler avant"))).to_be_visible()
+        expect(page.get_by_text(re.compile(r"À\srappeler avant"))).to_be_visible()
         page.get_by_role("link", name=re.compile("Boulangerie Test")).click()
         expect(page.get_by_text("Jeudi vers 14 h")).to_be_visible()
         expect(page.get_by_text(re.compile("^Chez un concurrent, jusqu’en "))).to_be_visible()

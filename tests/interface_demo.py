@@ -207,7 +207,7 @@ def parcours_client(page, suffixe):
     expect(page.get_by_role("heading", name="Leads reçus", level=1)).to_be_visible()
     page.get_by_role("button", name="Tous").click()
     capture(page, f"30-client-leads-{suffixe}")
-    expect(page.get_by_text(re.compile("À rappeler avant")).first).to_be_visible()
+    expect(page.get_by_text(re.compile(r"À\srappeler avant")).first).to_be_visible()
     page.get_by_role("link", name="Pharmacie du Port").click()
     expect(page.get_by_role("heading", name="Où en est ce lead ?")).to_be_visible()
     expect(page.get_by_text("Rappel promis")).to_be_visible()
@@ -234,9 +234,16 @@ SIREN_JEUNE = cle_luhn("91234567")
 SIRET_JEUNE = cle_luhn(SIREN_JEUNE + "0001")
 SIREN_OPPOSE = cle_luhn("88765432")
 PAGES_ANNUAIRE = []  # pages near_point demandées, dans l'ordre
+def place(siren):
+    """Une place stable dans le rayon de 10 km autour de Caen, tirée du SIREN : le radar a des points à montrer."""
+    import math
+    h = int(siren) * 2654435761 % 4294967296
+    r, a = .6 + (h % 89) / 10, (h >> 8) % 3600 / 10 * math.pi / 180
+    return "%.5f" % (49.1829 + r * math.cos(a) / 110.574), "%.5f" % (-0.3707 + r * math.sin(a) / (111.32 * math.cos(49.1829 * math.pi / 180)))
 def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, diffusion="O"):
+    lat, lon = place(siren)
     etab = {"siret": siret or siren + "00010", "adresse": "12 RUE DES ESSAIS 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN",
-            "activite_principale": "43.32A", "latitude": "49.19", "longitude": "-0.36", "etat_administratif": "A" if etat == "A" else "F"}
+            "activite_principale": "43.32A", "latitude": lat, "longitude": lon, "etat_administratif": "A" if etat == "A" else "F"}
     return {"siren": siren, "nom_complet": nom, "date_creation": creation, "etat_administratif": etat, "tranche_effectif_salarie": None,
             "nombre_etablissements_ouverts": nb if etat == "A" else 0, "section_activite_principale": "F", "statut_diffusion": diffusion, "siege": etab,
             "matching_etablissements": etabs or [etab], "dirigeants": [{"nom": "MARTIN", "prenoms": "CHLOE ANNE", "qualite": "Gérant", "type_dirigeant": "personne physique"}]}
@@ -327,7 +334,8 @@ def parcours_recherche(page, suffixe):
     PAGES_ANNUAIRE.clear()
     page.get_by_text("Inclure les enseignes et les entreprises à plusieurs établissements").click()
     page.get_by_role("button", name="Lancer la recherche").click()
-    page.get_by_role("button", name="Arrêter la recherche").click()
+    # L'arrêt doit tomber pendant la lecture : on n'attend pas la fin du défilement vers le radar, l'annuaire simulé répond trop vite.
+    page.get_by_role("button", name="Arrêter la recherche").dispatch_event("click")
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
     assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
     page.get_by_role("button", name="Reprendre la recherche").click()

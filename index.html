@@ -1231,6 +1231,151 @@ a.puce { display: inline-flex; align-items: center; text-decoration: none; }
 }
 @media (max-width: 559px) { .entete-page > .actions > .btn-plat { flex-basis: 100%; } .actions > .btn-primaire:only-child { flex: 1; } }
 
+/* La session d'appels : une barre d'instrument, une file numérotée, un procès-verbal scellé */
+.session-barre { display: grid; gap: 10px; margin: 0 0 14px; padding: 13px 16px 11px; border-radius: var(--rayon-moyen); background: var(--fond-2);
+  border: 1px solid color-mix(in srgb, var(--laiton) 30%, var(--filet)); box-shadow: var(--ombre); }
+.session-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.session-titre { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--texte); }
+.session-point { width: 8px; height: 8px; border-radius: 50%; background: var(--laiton); box-shadow: 0 0 0 4px color-mix(in srgb, var(--laiton) 18%, transparent); }
+.session-chrono { font: 400 27px/1 var(--serif); color: var(--laiton); font-variant-numeric: tabular-nums lining-nums; }
+.session-jauge { height: 3px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--texte) 10%, transparent); }
+.session-jauge span { display: block; height: 100%; background: var(--laiton); transform-origin: 0 50%; }
+.session-etat { min-width: 0; font-size: 13px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.session-etat.en-ligne { color: var(--vert); font-weight: 600; }
+.session-ligne .btn { margin-right: -8px; flex: none; }
+.pied-session { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.pied-session .btn { width: 100%; padding-left: 12px; padding-right: 12px; }
+.session-reprise h2 { font-size: 28px; margin: 4px 0 6px; }
+@media (max-width: 560px) { .session-reprise .actions .btn { flex: 1 1 100%; } }
+.file-carte { overflow: hidden; }
+.file-tete { display: grid; gap: 6px; padding: 20px 20px 14px; }
+.file-tete p { margin: 0; font-size: 14px; color: var(--texte-2); }
+.file-nombre { display: flex; align-items: baseline; gap: 10px; }
+.file-nombre strong { font: 400 46px/.9 var(--serif); color: var(--laiton); font-variant-numeric: lining-nums tabular-nums; }
+.file-nombre span { font-size: 15px; font-weight: 600; }
+.file-liste .ligne { gap: 14px; }
+.file-rang { flex: none; width: 26px; font: 400 22px/1 var(--serif); color: var(--texte-3); text-align: center; font-variant-numeric: lining-nums; }
+.file-reste { margin: 0; padding: 12px 20px 16px; font-size: 13.5px; color: var(--texte-3); border-top: 1px solid var(--filet); }
+.file-action { margin: 16px 0 22px; }
+.file-action .aide { text-align: center; margin-top: 10px; }
+.creneau { margin: 0; padding: 0 20px 14px; font-size: 14px; line-height: 1.5; color: var(--texte-2); }
+.page-session { max-width: 760px; }
+.page-bilan { max-width: 760px; margin: 0 auto; }
+.bilan-sceau { margin: 6px 0 18px; }
+.bilan-sceau h1 { font-size: 36px; margin-top: 2px; }
+.bilan-sceau .preuve::first-letter { text-transform: uppercase; }
+.bilan-registre { overflow: hidden; margin-bottom: 14px; }
+.bilan-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--filet); }
+.bilan-chiffre { display: grid; align-content: start; gap: 5px; padding: 20px 16px 18px; min-width: 0; }
+.bilan-chiffre + .bilan-chiffre { border-left: 1px solid var(--filet); }
+.bilan-chiffre strong { font: 400 44px/.9 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.bilan-chiffre strong.accent { color: var(--laiton); }
+.bilan-chiffre span { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+.bilan-chiffre small { font-size: 12.5px; color: var(--texte-3); line-height: 1.3; }
+.bilan-cles { padding: 18px 20px; }
+.bilan-actions { margin: 18px 0 8px; }
+@media (max-width: 560px) {
+  .bilan-chiffre { padding: 16px 12px 14px; }
+  .bilan-chiffre strong { font-size: 36px; }
+  .bilan-actions .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frais .bilan-sceau .sceau svg { animation: tamponne 820ms cubic-bezier(.2, .7, .2, 1) 160ms both; }
+  .frais .bilan-sceau .sceau-encre { animation: onde 1100ms var(--ease-standard) 600ms both; }
+  .frais .bilan-sceau .sceau-encre + .sceau-encre { animation-delay: 740ms; }
+  .frais .bilan-sceau h1, .frais .bilan-sceau .preuve { animation: monte 480ms var(--ease-enter) 640ms backwards; }
+  .frais .bilan-chiffre { animation: monte 420ms var(--ease-enter) backwards; }
+  .frais .bilan-chiffre:nth-child(1) { animation-delay: 820ms; }
+  .frais .bilan-chiffre:nth-child(2) { animation-delay: 900ms; }
+  .frais .bilan-chiffre:nth-child(3) { animation-delay: 980ms; }
+}
+
+/* Le chemin de l'argent : une voie à cinq étapes, des jetons numérotés posés dessus */
+.chemin { margin-bottom: 14px; overflow: hidden; }
+.chemin-voie { list-style: none; margin: 0; padding: 10px 8px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); container-type: inline-size; }
+.chemin-etape { position: relative; display: grid; grid-template-rows: 72px 20px auto; justify-items: center; min-width: 0; }
+.chemin-etape::before { content: ""; position: absolute; top: 81px; left: 0; right: 0; height: 2px; background: color-mix(in srgb, var(--laiton) 34%, transparent); }
+.chemin-etape:first-child::before { left: 50%; }
+.chemin-etape:last-child::before { right: 50%; }
+.chemin-jetons { align-self: end; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; gap: 5px; width: 57px; padding-bottom: 10px; }
+.chemin-noeud { position: relative; z-index: 1; align-self: center; width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--laiton) 70%, transparent); background: var(--fond-2); }
+.chemin-etape:not(.sans-lead) .chemin-noeud { background: var(--laiton); border-color: var(--laiton); }
+.etape-paye:not(.sans-lead) .chemin-noeud { box-shadow: 0 0 0 5px color-mix(in srgb, var(--laiton) 20%, transparent); }
+.chemin-legende { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 10px 2px 16px; min-width: 0; text-align: center; }
+.chemin-legende strong { font: 400 30px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.etape-signe .chemin-legende strong, .etape-paye .chemin-legende strong { color: var(--laiton); }
+.chemin-etape.sans-lead .chemin-legende strong { color: var(--texte-3); }
+.chemin-legende span { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+.chemin-legende small { font-size: 11.5px; line-height: 1.25; color: var(--texte-3); text-wrap: balance; }
+.jeton { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 650 9.5px/1 var(--sans); letter-spacing: .02em;
+  text-decoration: none; color: var(--texte); background: var(--fond-3); border: 1.5px solid color-mix(in srgb, var(--laiton) 50%, transparent);
+  transition: transform var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard); }
+.etape-signe .jeton { color: var(--laiton); border-color: var(--laiton); }
+.etape-paye .jeton { background: var(--metal); border-color: var(--metal-bord); color: var(--sur-laiton); }
+.jeton-plus { border-style: dashed; color: var(--texte-3); font-size: 10px; }
+a.jeton:hover { transform: translateY(-2px); border-color: var(--laiton); }
+@container (min-width: 620px) {
+  .chemin-etape { grid-template-rows: 84px 20px auto; }
+  .chemin-etape::before { top: 93px; }
+  .chemin-jetons { width: 150px; gap: 6px; }
+  .jeton { width: 32px; height: 32px; font-size: 11px; }
+}
+.chemin-projection { margin: 0; padding: 14px 20px 18px; border-top: 1px solid var(--filet); font-size: 14px; line-height: 1.5; color: var(--texte-2); }
+.vos-commissions .commissions-payees { border-top: 1px solid var(--filet); }
+.vos-commissions .commissions-payees .val { font-size: 30px; }
+.gains-route { margin: -8px 0 16px; padding: 0 20px; font-size: 13px; line-height: 1.4; color: var(--texte-3); }
+.accueil .gains-route { padding: 0; }
+.gains-route a { color: var(--laiton); font-weight: 600; text-decoration: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .frais .chemin-etape .jeton { animation: chemine 900ms var(--ease-enter) backwards; animation-delay: calc(180ms + var(--col, 0) * 110ms + var(--k, 0) * 60ms); }
+  @keyframes chemine { from { opacity: 0; transform: translateX(calc(var(--col, 0) * -20cqw)) scale(.7); } 35% { opacity: 1; } }
+}
+
+/* Le radar : un instrument de nuit, quel que soit le thème */
+.recherche-grille { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.recherche-radar, .recherche-zone { min-width: 0; scroll-margin-top: calc(var(--barre) + 20px + env(safe-area-inset-top)); }
+.en-demo .recherche-radar, .en-demo .recherche-zone { scroll-margin-top: calc(var(--barre) + 51px + env(safe-area-inset-top)); }
+.recherche-radar:empty { display: none; }
+@media (min-width: 1100px) {
+  .recherche-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; row-gap: 18px; }
+  .recherche-grille > form { grid-area: 1 / 1; }
+  .recherche-radar { grid-area: 1 / 2 / 3 / 3; position: sticky; top: calc(var(--barre) + 20px + env(safe-area-inset-top)); }
+  .en-demo .recherche-radar { top: calc(var(--barre) + 51px + env(safe-area-inset-top)); }
+  .recherche-zone { grid-area: 2 / 1; }
+}
+.radar-bloc { position: relative; width: 100%; max-width: 460px; margin: 0 auto; }
+.radar-bloc.au-repos { display: none; }
+@media (min-width: 1100px) { .radar-bloc.au-repos { display: block; } }
+.radar-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 2px 2px 14px; }
+.radar-lieu { display: grid; gap: 7px; min-width: 0; }
+.radar-lieu strong { font: 400 28px/1 var(--serif); color: var(--texte); overflow-wrap: anywhere; }
+.radar-lieu span { font-size: 12.5px; line-height: 1.3; color: var(--texte-3); }
+.radar-compte { display: grid; justify-items: end; gap: 7px; flex: none; text-align: right; }
+.radar-compte[hidden] { display: none; }
+.radar-nb { display: flex; align-items: baseline; gap: 7px; }
+.radar-nb strong { font: 400 31px/.78 var(--serif); color: var(--laiton); font-variant-numeric: tabular-nums; transform-origin: 100% 75%; }
+.radar-nb span { font-size: 13px; font-weight: 600; color: var(--texte); }
+.radar-compte small { font-size: 12px; line-height: 1.3; color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.radar { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; color: #DDBD75; isolation: isolate; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(closest-side, #16233A 0%, #0D1524 62%, #0A101B 100%);
+  box-shadow: 0 26px 50px -30px rgba(5, 9, 18, .8), inset 0 0 0 1px rgba(221, 189, 117, .22), inset 0 0 60px rgba(0, 0, 0, .55); }
+.radar-fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.radar-points, .radar-ondes { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.radar-balayage { position: absolute; inset: 3%; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 700ms var(--ease-standard);
+  background: conic-gradient(from 0deg, transparent 0deg 240deg, rgba(221, 189, 117, .025) 285deg, rgba(221, 189, 117, .08) 325deg, rgba(232, 201, 130, .2) 350deg, rgba(243, 226, 174, .42) 358.6deg, rgba(255, 244, 214, .8) 359.75deg, transparent 360deg); }
+.radar.balaie .radar-balayage { opacity: 1; }
+.radar-centre { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #EFE7D6; box-shadow: 0 0 0 4px rgba(239, 231, 214, .14), 0 0 18px rgba(243, 226, 174, .8); }
+.radar-etiquettes span { position: absolute; left: 50%; transform: translate(-50%, calc(-100% - 4px)); font: 600 10.5px/1 var(--sans); letter-spacing: .02em; color: rgba(174, 181, 194, .8);
+  white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 0 2px #0D1524, 0 0 3px #0D1524, 0 0 6px #0D1524; }
+.radar-nord { position: absolute; left: 50%; top: 5.2%; transform: translateX(-50%); font: 600 11px/1 var(--sans); color: rgba(221, 189, 117, .8); }
+.radar-bulle { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 14px)); display: grid; gap: 3px; width: max-content; min-width: 180px; max-width: min(250px, calc(100vw - 48px)); padding: 11px 13px 8px;
+  border-radius: 13px; background: rgba(17, 26, 42, .97); border: 1px solid rgba(221, 189, 117, .4); box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .9); color: #EFE7D6; text-align: left; }
+.radar-bulle.dessous { transform: translate(-50%, 14px); }
+.radar-bulle strong { font-size: 14px; line-height: 1.25; }
+.radar-bulle span { font-size: 12px; line-height: 1.35; color: #AEB5C2; }
+.radar-bulle .btn { justify-self: start; margin: 3px 0 0 -8px; color: #E8C982; }
+@media (prefers-reduced-motion: reduce) { .radar-balayage { display: none; } }
+
 /* Une pile de cartes à intervalle régulier */
 .pile { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .pile > * { margin: 0; }
@@ -1247,6 +1392,102 @@ a.puce { display: inline-flex; align-items: center; text-decoration: none; }
 }
 @keyframes fondus-bords { 0% { --fondu-g: 0px; --fondu-d: 34px; } 10%, 90% { --fondu-g: 34px; --fondu-d: 34px; } 100% { --fondu-g: 34px; --fondu-d: 0px; } }
 
+
+/* =====================================================================
+   La signature : reflets, billet, registre, ouverture
+   ===================================================================== */
+:root { --bande-reflet: linear-gradient(112deg, transparent 39%, rgba(246, 230, 186, .4) 45%, rgba(255, 246, 222, .88) 48.4%, rgba(208, 238, 226, .78) 50.4%, rgba(228, 214, 244, .68) 52.4%, rgba(243, 226, 174, .26) 55.5%, transparent 60%); }
+.lustre { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; mix-blend-mode: plus-lighter;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.lustre > i { position: absolute; left: -100%; top: -100%; width: 300%; height: 300%; background: var(--bande-reflet); will-change: transform; }
+.lustre-billet { opacity: .95; }
+.lustre-sceau { opacity: .9; }
+.lustre-cadran { opacity: .72; }
+.fond-reflet { position: fixed; left: 0; top: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: 0; mix-blend-mode: plus-lighter;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: opacity 1200ms var(--ease-standard); }
+.fond-reflet.pret { opacity: .34; }
+.fond-reflet > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; background: linear-gradient(118deg, transparent 42%, rgba(246, 234, 198, .55) 47.5%, rgba(255, 252, 240, .9) 49.4%, rgba(212, 240, 230, .6) 50.8%, rgba(230, 219, 246, .5) 52%, transparent 57%); will-change: transform; }
+:root[data-theme="light"] .fond-reflet { mix-blend-mode: multiply; }
+:root[data-theme="light"] .fond-reflet.pret { opacity: .3; }
+:root[data-theme="light"] .fond-reflet > i { background: linear-gradient(118deg, transparent 43%, rgba(122, 91, 26, .7) 49%, rgba(40, 96, 84, .45) 51%, transparent 56%); }
+:root[data-theme="light"] .lustre { display: none; }
+:root[data-theme="light"] .heros .lustre { display: block; }
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] .lustre { display: none; }
+  :root[data-theme="auto"] .heros .lustre { display: block; }
+  :root[data-theme="auto"] .fond-reflet { mix-blend-mode: multiply; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sceau .lustre { animation: fondu 900ms var(--ease-standard) 1150ms backwards; }
+  .embleme-rosace .lustre, .acces-rosace .lustre { animation: fondu 1400ms var(--ease-standard) 2300ms backwards; }
+}
+.sceau { position: relative; }
+
+/* Le billet du jour : un cadre double et une ligne de micro-impression, comme sur un papier de valeur */
+.heros-cadre { position: absolute; inset: 6px; border-radius: 23px; border: 1px solid rgba(221, 189, 117, .2); pointer-events: none; z-index: 0; }
+.heros-cadre::after { content: ""; position: absolute; inset: 3px; border-radius: 20px; border: 1px solid rgba(221, 189, 117, .08); }
+.heros-micro { position: absolute; left: 34px; right: 34px; top: 9px; height: 8px; overflow: hidden; white-space: nowrap; text-align: center; pointer-events: none;
+  font: 620 5.4px/8px var(--sans); letter-spacing: .34em; color: rgba(221, 189, 117, .4); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+
+/* L'accueil : une page de registre. Le billet du jour est posé dessus, le reste s'écrit sur la page, entre des filets. */
+.accueil > .carte:not(.heros):not(.carte-video), .accueil .z-guide-pile > .carte:not(.carte-video), .accueil > a.carte.ligne {
+  background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-top: 1px solid var(--filet-fort);
+}
+.accueil > .carte.lueur::after { display: none; }
+.accueil .carte-titre { padding: 16px 0 6px; }
+.accueil .carte-titre h2 { font-size: 26px; }
+.accueil .liste .ligne { padding-left: 0; padding-right: 0; }
+.accueil a.ligne:hover, .accueil button.ligne:hover { background: none; }
+.accueil a.ligne:hover .ligne-titre { color: var(--laiton); }
+.accueil a.ligne:hover .chevron { transform: translateX(3px); }
+.accueil .carte-corps { padding-left: 0; padding-right: 0; }
+.accueil .defi { padding-left: 0; padding-right: 0; }
+.accueil .defi .tuile { width: 30px; height: 30px; border-radius: 50%; background: none; border: 1px solid var(--filet-fort); }
+.accueil .defi .tuile svg { width: 15px; height: 15px; }
+.accueil .defis-pied { padding: 12px 0 4px; }
+.accueil .gains-tete { padding: 10px 0 20px; }
+.accueil .gains-tete .val { display: inline-block; padding-bottom: 8px; border-bottom: 3px double color-mix(in srgb, var(--laiton) 50%, transparent); }
+.accueil .gains-trio { border-top: 1px solid var(--filet); }
+.accueil .gains-trio > * { padding: 12px 14px 4px 14px; }
+.accueil .gains-trio > :first-child { padding-left: 0; }
+.accueil .gains-trio > a:hover { background: none; }
+.accueil .gains-trio > a:hover .val { color: var(--laiton); }
+.accueil .medailles { padding-left: 0; padding-right: 0; }
+.accueil .z-guide, .accueil .z-guide-pile > .carte.ligne { padding-left: 0; padding-right: 0; }
+.accueil > .z-salut + .heros, .accueil .heros { margin-bottom: 4px; }
+.ligne-agenda { gap: 16px; }
+.heure-agenda { flex: none; min-width: 58px; font-family: var(--serif); font-size: 27px; line-height: 1; letter-spacing: -0.01em; color: var(--texte); font-variant-numeric: tabular-nums; }
+.ligne-agenda.en-retard .heure-agenda { color: var(--ambre); }
+@media (min-width: 1100px) {
+  .accueil { column-gap: 44px; row-gap: 10px; }
+  .accueil > .z-salut { margin-bottom: 8px; }
+  .accueil > .raccourcis { margin: 8px 0 6px; }
+}
+
+/* L'ouverture : une fois, à la première visite */
+.ouverture { position: fixed; inset: 0; z-index: 300; pointer-events: none; color: #D9B86E; transition: opacity 600ms var(--ease-standard); }
+.ouverture-fond { position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 44%, #16233A, #0B111D 68%, #070B13); transition: opacity 620ms var(--ease-standard); }
+.ouverture.part { opacity: 0; }
+.ouverture.part.rejoint { opacity: 1; transition: none; }
+.ouverture.part.rejoint .ouverture-fond, .ouverture.part.rejoint .ouverture-rosace { opacity: 0; }
+.ouverture.part.rejoint .ouverture-signe, .ouverture.part.rejoint .ouverture-nom { animation: none; }
+.ouverture-rosace { position: absolute; left: 50%; top: 44%; width: min(118vw, 760px); aspect-ratio: 1; transform: translate(-50%, -50%); transition: transform 640ms var(--ease-standard), opacity 520ms var(--ease-standard); }
+.ouverture.part .ouverture-rosace { transform: translate(-50%, -50%) scale(1.18); }
+.ouverture-rosace svg { width: 100%; height: 100%; display: block; }
+.ouverture-rosace .trace { stroke-dasharray: var(--long, 4000); animation: grave 1700ms cubic-bezier(.3, .1, .2, 1) backwards; }
+.ouverture-rosace .trace:nth-child(2) { animation-delay: 90ms; } .ouverture-rosace .trace:nth-child(3) { animation-delay: 180ms; }
+.ouverture-rosace .trace:nth-child(4) { animation-delay: 270ms; } .ouverture-rosace .trace:nth-child(5) { animation-delay: 360ms; }
+.ouverture-signe { position: absolute; left: 50%; top: 44%; width: 92px; height: 92px; margin: -46px 0 0 -46px; color: #EFE7D6; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
+.ouverture-signe .marque-signe { width: 100%; height: 100%; }
+.ouverture-signe .s-g { animation-delay: 620ms !important; } .ouverture-signe .s-d { animation-delay: 710ms !important; }
+.ouverture-signe .s-b { animation-delay: 840ms !important; } .ouverture-signe .s-p { animation-delay: 1040ms !important; }
+.ouverture-nom { position: absolute; left: 0; right: 0; top: calc(44% + 150px); text-align: center; font: 400 44px/1 var(--serif); color: #EFE7D6; letter-spacing: -0.005em; animation: monte 700ms var(--ease-enter) 1150ms backwards; }
+@media (min-width: 700px) { .ouverture-nom { top: calc(44% + 230px); font-size: 56px; } .ouverture-signe { width: 120px; height: 120px; margin: -60px 0 0 -60px; } }
+
+/* Le titre qui passe d'un écran à l'autre */
+::view-transition-group(sujet) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(sujet), ::view-transition-new(sujet) { animation-duration: 460ms; }
 /* Transitions entre écrans (View Transitions) : la barre et le dock restent, la page glisse */
 /* Ancienne et nouvelle vue se fondent à la même cadence en mode « plus-lighter » : le fond, identique des deux côtés,
    reste parfaitement immobile. Le contenu neuf, lui, glisse dans le sens du trajet. */
@@ -1389,7 +1630,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   // Les polices embarquées n'ont pas l'espace fine (U+202F) : on la remplace par l'insécable, qu'elles dessinent.
   var LETTRE = "A-Za-zÀ-ÖØ-öø-ÿœŒ";
   var reApos = new RegExp("([" + LETTRE + "])'(?=[" + LETTRE + "0-9])", "g");
-  var reUnite = /(\d) (?=(?:XP|€|%|km|h|min|s|mois|jours?|ans?|semaines?|appels?|leads?|fiches?|affaires?|modules?|caractères|chiffres|établissements|salariés?)(?![A-Za-zÀ-ÿ]))/g;
+  var reUnite = /(\d) (?=(?:XP|€|%|km|h|min|s|mois|jours?|ans?|semaines?|appels?|leads?|fiches?|affaires?|modules?|caractères|chiffres|établissements|salariés?|personnes?|entreprises?|rappels?|essais?|intéressés?|retenues?|sessions?)(?![A-Za-zÀ-ÿ]))/g;
   // Un mot d'une lettre (à, a, y) ne reste jamais seul en fin de ligne.
   var reSeul = /(^|[\s\u00a0])([àÀaAyYôÔ]) /g;
   var reMois = /(\d) (?=(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)[a-zéû]*\.?(?![A-Za-zÀ-ÿ]))/g;
@@ -1518,31 +1759,36 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       '<mask id="' + id + '-m"><circle class="arc-masque" cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="27" stroke-dasharray="' + C.toFixed(1) + '" transform="rotate(-90 60 60)" style="--long:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - p)).toFixed(1) + '"/></mask></defs>' +
       '<g class="rosace-fond" fill="none" stroke-width=".5">' + motif + '</g>' +
       (p > 0 ? '<g class="rosace-or" fill="none" stroke="url(#' + id + '-d)" stroke-width=".85" mask="url(#' + id + '-m)">' + motif + '</g>' : ""));
-    return h("div", { class: "anneau" + (p >= 1 ? " plein" : "") }, svg,
+    var el = h("div", { class: "anneau" + (p >= 1 ? " plein" : "") }, svg,
       h("div", { class: "anneau-centre" }, h("div", { class: "anneau-val", "data-compte": String(valeur) }, valeur), h("div", { class: "anneau-sous" }, sous)));
+    if (p > 0) poserReflet(el, svg, { classe: "lustre-cadran" });
+    return el;
   }
 
   // Le sceau d'un lead : numéro du registre, date et heure à la seconde.
   var fmtSceauDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ });
   var fmtSceauHeure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TZ });
-  function sceau(numero, iso, gris) {
+  function sceau(numero, iso, gris, opts) {
+    opts = opts || {};
     var id = "grav-" + (++nGrav), a = tresse(100, 100, 85, 5.2, 56, 5, 8), b = tresse(100, 100, 66.5, 6.4, 28, 4, 10);
     var n = String(numero === undefined || numero === null ? "" : numero).replace(/[^\w-]/g, "");
     var dt = iso ? new Date(iso) : null;
-    var svg = svgEl({ viewBox: "0 0 200 200", role: "img", "aria-label": "Sceau : lead n° " + n + (dt ? ", enregistré le " + fmtSceauDate.format(dt) + " à " + fmtSceauHeure.format(dt) : "") },
+    var svg = svgEl({ viewBox: "0 0 200 200", role: "img", "aria-label": "Sceau : " + (opts.libelle || "lead") + " n° " + n + (dt ? ", enregistré le " + fmtSceauDate.format(dt) + " à " + fmtSceauHeure.format(dt) : "") },
       '<defs>' + degradeLaiton(id) + '</defs><g transform="rotate(-6 100 100)">' +
       '<circle cx="100" cy="100" r="97" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
       '<circle cx="100" cy="100" r="93.4" fill="none" stroke="currentColor" stroke-width=".5" opacity=".55"/>' +
       '<path d="' + a.d + b.d + '" fill="none" stroke="' + (gris ? "currentColor" : "url(#" + id + ")") + '" stroke-width=".62"/>' +
       '<circle cx="100" cy="100" r="56.5" fill="none" stroke="currentColor" stroke-width="1.1"/>' +
       '<circle cx="100" cy="100" r="53" fill="none" stroke="currentColor" stroke-width=".5" opacity=".5"/>' +
-      '<text class="sceau-t" x="100" y="77" text-anchor="middle" font-size="7.6">ENREGISTRÉ</text>' +
+      '<text class="sceau-t" x="100" y="77" text-anchor="middle" font-size="7.6">' + (opts.mot || "ENREGISTRÉ") + '</text>' +
       '<text class="sceau-t" x="100" y="91" text-anchor="middle" font-size="7.2" opacity=".75">N°</text>' +
       '<text class="sceau-n" x="100" y="124" text-anchor="middle" font-size="' + (n.length > 3 ? 32 : 40) + '">' + n + '</text>' +
       (dt ? '<text class="sceau-t" x="100" y="139" text-anchor="middle" font-size="7.4">' + fmtSceauDate.format(dt) + '</text>' +
         '<text class="sceau-t" x="100" y="149" text-anchor="middle" font-size="7.4" opacity=".8">' + fmtSceauHeure.format(dt) + '</text>' : "") +
       '</g>');
-    return h("span", { class: "sceau" }, svg, h("span", { class: "sceau-encre", "aria-hidden": "true" }), h("span", { class: "sceau-encre", "aria-hidden": "true" }));
+    var el = h("span", { class: "sceau" + (gris ? " sceau-gris" : "") }, svg, h("span", { class: "sceau-encre", "aria-hidden": "true" }), h("span", { class: "sceau-encre", "aria-hidden": "true" }));
+    if (!gris) poserReflet(el, svg, { classe: "lustre-sceau", sansTexte: true });
+    return el;
   }
 
   // La rosace d'une montée de rang, sans texte : le rang s'écrit par-dessus.
@@ -1561,6 +1807,66 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     return svgEl({ viewBox: "0 0 640 640", "aria-hidden": "true" }, '<g fill="none" stroke="currentColor">' + html + (sansCentre ? "" : '<circle cx="320" cy="320" r="316" stroke-width=".8" opacity=".3"/><circle cx="320" cy="320" r="44" stroke-width=".8" opacity=".6"/>') + '</g>');
   }
 
+
+  /* --- Reflets : la lumière glisse sur le guilloché comme sur la bande d'un billet. Elle suit l'inclinaison du téléphone,
+     le doigt, la souris et le défilement ; au repos, elle balance lentement. Chaque couche est masquée par son propre motif :
+     seules les lignes gravées s'allument. --- */
+  var reflets = [], rafReflet = 0, nImageReflet = 0, lum = { x: 0, y: 0, tx: 0, ty: 0, vu: -1e9, base: null };
+  function masqueDe(svg, sansTexte) {
+    var c = svg.cloneNode(true);
+    c.setAttribute("xmlns", SVGNS);
+    Array.prototype.slice.call(c.querySelectorAll(sansTexte ? "text, .rosace-fond" : ".rosace-fond")).forEach(function (x) { x.remove(); });
+    return 'url("data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(c)) + '")';
+  }
+  function poserReflet(conteneur, svg, options) {
+    if (reduit || !svg || !conteneur) return null;
+    options = options || {};
+    var r = h("span", { class: "lustre" + (options.classe ? " " + options.classe : ""), "aria-hidden": "true" }, h("i"));
+    var m = masqueDe(svg, options.sansTexte);
+    r.style.webkitMaskImage = m; r.style.maskImage = m;
+    conteneur.appendChild(r);
+    reflets.push(r);
+    relancerReflets();
+    return r;
+  }
+  function relancerReflets() { if (!rafReflet && !reduit && !document.hidden) rafReflet = requestAnimationFrame(boucleReflets); }
+  function boucleReflets(t) {
+    rafReflet = 0;
+    reflets = reflets.filter(function (r) { return r.isConnected; });
+    var fond = document.querySelector(".fond-reflet.pret");
+    if ((!reflets.length && !fond) || document.hidden) return;
+    var repos = t - lum.vu > 2600;
+    // Au repos, la lumière balance doucement : vingt images par seconde suffisent.
+    if (repos && (++nImageReflet % 3)) { rafReflet = requestAnimationFrame(boucleReflets); return; }
+    var bx = repos ? Math.sin(t / 5300) * .6 : lum.tx, by = repos ? Math.sin(t / 7900 + 1.3) * .4 : lum.ty;
+    lum.x += (bx - lum.x) * (repos ? .05 : .14); lum.y += (by - lum.y) * (repos ? .05 : .14);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    for (var i = 0; i < reflets.length; i++) {
+      var r = reflets[i], b = r.getBoundingClientRect();
+      if (!b.width || b.bottom < -40 || b.top > vh + 40) continue;
+      var ex = (b.left + b.width / 2) / vw - .5, ey = (b.top + b.height / 2) / vh - .5;
+      r.firstChild.style.transform = "translate3d(" + ((lum.x * .62 + ex * .8) * b.width).toFixed(1) + "px," + ((lum.y * .62 + ey * 1.15) * b.height).toFixed(1) + "px,0)";
+    }
+    if (fond) {
+      var sy = window.scrollY || 0, y = ((sy * .32) % (vh * 2.8)) - vh * 1.4;
+      fond.firstChild.style.transform = "translate3d(" + (lum.x * vw * .32).toFixed(1) + "px," + (y + lum.y * vh * .18).toFixed(1) + "px,0)";
+    }
+    rafReflet = requestAnimationFrame(boucleReflets);
+  }
+  window.addEventListener("pointermove", function (e) {
+    lum.tx = Math.max(-1, Math.min(1, (e.clientX / window.innerWidth) * 2 - 1));
+    lum.ty = Math.max(-1, Math.min(1, (e.clientY / window.innerHeight) * 2 - 1));
+    lum.vu = performance.now(); relancerReflets();
+  }, { passive: true });
+  window.addEventListener("deviceorientation", function (e) {
+    if (e.beta === null || e.gamma === null || e.beta === undefined) return;
+    if (lum.base === null) lum.base = e.beta;
+    lum.base += (e.beta - lum.base) * .004;   // la façon de tenir le téléphone se recale doucement
+    lum.tx = Math.max(-1, Math.min(1, e.gamma / 28)); lum.ty = Math.max(-1, Math.min(1, (e.beta - lum.base) / 22));
+    lum.vu = performance.now(); relancerReflets();
+  });
+  window.addEventListener("scroll", relancerReflets, { passive: true });
+  document.addEventListener("visibilitychange", relancerReflets);
 
   /* --- Graphiques du registre --- */
   var nGraphe = 0, fmtMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: TZ }), fmtMoisLong = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: TZ });
@@ -1630,9 +1936,40 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   }
 
   /* --- Le fond : voile, gravure en filigrane, lumière, grain --- */
+  // L'ouverture : la première fois, le sceau se grave puis s'imprime avant que l'espace s'ouvre. Un toucher l'abrège.
+  function ouverture() {
+    if (reduit || lire("hiranali-ouverture") === "1") return;
+    ecrire("hiranali-ouverture", "1");
+    var sg = h("div", { class: "ouverture-signe" }, signe(true)), nm = h("div", { class: "ouverture-nom" }, "Hiranali");
+    var o = h("div", { class: "ouverture", "aria-hidden": "true" }, h("div", { class: "ouverture-fond" }),
+      h("div", { class: "ouverture-rosace" }, rosaceGrande([[300, 12, 52, 5, .5], [256, 15, 40, 5, .6], [214, 10, 32, 6, .7], [176, 13, 26, 5, .8], [140, 8, 20, 6, .9]], true)), sg, nm);
+    document.body.appendChild(o);
+    function visible(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < window.innerHeight; })[0]; }
+    // Le signe et le nom rejoignent leur place sur l'écran d'accès : on passe de l'ouverture à la page sans couture.
+    function rejoindre(el, cible, duree) {
+      if (!cible || !el.animate) return false;
+      var a = el.getBoundingClientRect(), b = cible.getBoundingClientRect(), k = b.height / a.height;
+      el.animate([{ transform: "none" }, { transform: "translate(" + (b.left + b.width / 2 - (a.left + a.width / 2)).toFixed(1) + "px," + (b.top + b.height / 2 - (a.top + a.height / 2)).toFixed(1) + "px) scale(" + k.toFixed(3) + ")" }],
+        { duration: duree, easing: "cubic-bezier(.65, 0, .25, 1)", fill: "forwards" });
+      // Un seul objet à l'écran : la cible attend que le signe arrive.
+      cible.style.visibility = "hidden";
+      setTimeout(function () { cible.style.visibility = ""; }, duree + 10);
+      return true;
+    }
+    function fin() {
+      if (!o.isConnected || o.classList.contains("part")) return;
+      document.removeEventListener("pointerdown", fin, true);
+      var vaS = rejoindre(sg, visible(".embleme .marque-signe, .vitrine-marque .marque-signe"), 760);
+      var vaN = rejoindre(nm, visible(".acces-carte .marque-nom, .vitrine-marque .marque-nom"), 760);
+      o.classList.add("part"); if (vaS) o.classList.add("rejoint");
+      setTimeout(function () { o.remove(); }, vaS || vaN ? 800 : 640);
+    }
+    document.addEventListener("pointerdown", fin, true);
+    setTimeout(fin, 2300);
+  }
   function monterFond() {
     if (document.querySelector(".fond-gravure")) return;
-    var couches = [h("div", { class: "fond-voile", "aria-hidden": "true" }), h("canvas", { class: "fond-gravure", "aria-hidden": "true" }),
+    var couches = [h("div", { class: "fond-voile", "aria-hidden": "true" }), h("canvas", { class: "fond-gravure", "aria-hidden": "true" }), h("div", { class: "fond-reflet", "aria-hidden": "true" }, h("i")),
       h("div", { class: "fond-lumiere", "aria-hidden": "true" }), h("div", { class: "fond-grain", "aria-hidden": "true" })];
     couches.slice().reverse().forEach(function (c) { document.body.insertBefore(c, document.body.firstChild); });
     var racineStyle = document.documentElement.style;
@@ -1697,6 +2034,31 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         ctx.stroke();
       }
     }
+    // Le masque du reflet : les mêmes lignes, pleines. Encodé hors du fil principal.
+    var fr_ = document.querySelector(".fond-reflet");
+    if (!fr_ || reduit || !window.URL || !cv.toBlob) return;
+    var mc = document.createElement("canvas"); mc.width = Math.round(w * dpr * .5); mc.height = Math.round(ht * dpr * .5);
+    var mx = mc.getContext("2d"); mx.setTransform(dpr * .5, 0, 0, dpr * .5, 0, 0); mx.lineWidth = 1.6; mx.strokeStyle = "#fff";
+    for (var R2 = 70, b2 = 0; R2 < Rmax; R2 += 40, b2++) {
+      var k2 = Math.max(8, Math.round((2 * Math.PI * R2) / 30)), A2 = 7 + (b2 % 3) * 2.5, N2 = k2 * 6;
+      for (var i2 = 0; i2 < 3; i2++) {
+        var dec2 = (i2 / 3) * (2 * Math.PI / k2);
+        mx.beginPath();
+        for (var j2 = 0; j2 <= N2; j2++) {
+          var t2 = (j2 / N2) * 2 * Math.PI, r2 = R2 + A2 * Math.sin(k2 * (t2 + dec2));
+          if (j2) mx.lineTo(cx + r2 * Math.cos(t2), cy + r2 * Math.sin(t2)); else mx.moveTo(cx + r2 * Math.cos(t2), cy + r2 * Math.sin(t2));
+        }
+        mx.stroke();
+      }
+    }
+    mc.toBlob(function (blob) {
+      if (!blob) return;
+      if (fr_._url) URL.revokeObjectURL(fr_._url);
+      fr_._url = URL.createObjectURL(blob);
+      fr_.style.width = w + "px"; fr_.style.height = ht + "px";
+      fr_.style.webkitMaskImage = fr_.style.maskImage = "url(" + fr_._url + ")";
+      fr_.classList.add("pret"); relancerReflets();
+    });
   }
 
   function date(iso) { return iso ? fmtDate.format(new Date(iso)) : ""; }
@@ -1950,7 +2312,8 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       // Diffusion partielle (statut P) : l'entreprise a exercé son droit d'opposition, ses données ne servent pas à prospecter.
       oppose: e.statut_diffusion === "P",
       nbEtab: typeof e.nombre_etablissements_ouverts === "number" ? e.nombre_etablissements_ouverts : null,
-      distance: centre && isFinite(lat) && isFinite(lon) ? distanceKm(centre.lat, centre.lon, lat, lon) : null
+      distance: centre && isFinite(lat) && isFinite(lon) ? distanceKm(centre.lat, centre.lon, lat, lon) : null,
+      lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null
     };
   }
   function verifierNumero(n) {
@@ -2315,6 +2678,10 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       fiche({ societe: "Garage des Tilleuls", contact: "Marc Lebon", fonction: "Gérant", telephone: "06 39 98 20 02", ville: "Hérouville-Saint-Clair", code_postal: "14200", activite: "Réparation automobile", etape: "a_rappeler", rappel_le: dans(0, 17, 0), tentatives: 1, dernier_appel: il(2) }),
       fiche({ societe: "Cabinet Lefèvre", contact: "Anne Lefèvre", fonction: "Avocate associée", telephone: "01 99 00 20 03", ville: "Caen", activite: "Cabinet d'avocats", etape: "a_appeler" }),
       fiche({ societe: "Fleurs de Saison", contact: "Hugo Petit", telephone: "06 39 98 20 04", ville: "Bayeux", activite: "Fleuriste", etape: "a_appeler", mission_id: m2.id }),
+      fiche({ societe: "Salon Élégance", contact: "Julie Moreau", fonction: "Gérante", telephone: "06 39 98 20 09", ville: "Caen", code_postal: "14000", activite: "Coiffure", etape: "a_rappeler", rappel_le: dans(0, 9, 0), tentatives: 1, dernier_appel: il(1), mission_id: m2.id, notes: "Contrat d'électricité jusqu'en mars. La rappeler le matin, avant les clientes." }),
+      fiche({ societe: "Boucherie Lemaire", contact: "Thierry Lemaire", fonction: "Artisan boucher", telephone: "06 39 98 20 10", ville: "Bayeux", code_postal: "14400", activite: "Boucherie", mission_id: m2.id }),
+      fiche({ societe: "La Marée", contact: "Sandrine Leroy", fonction: "Gérante", telephone: "06 39 98 20 11", ville: "Ouistreham", code_postal: "14150", activite: "Restaurant", mission_id: m2.id }),
+      fiche({ societe: "Pressing du Centre", contact: "Ali Benali", telephone: "06 39 98 20 12", ville: "Lisieux", code_postal: "14100", activite: "Pressing", tentatives: 1, dernier_appel: il(2), mission_id: m2.id }),
       fiche({ societe: "Atelier Bois & Métal", contact: "Karim Saidi", fonction: "Dirigeant", telephone: "06 39 98 20 05", ville: "Lisieux", activite: "Menuiserie", etape: "interesse", tentatives: 1, dernier_appel: il(0, 3), mission_id: m3.id, notes: "Intéressé, veut un rendez-vous la semaine prochaine." }),
       fiche({ societe: "Pharmacie du Port", contact: "Claire Dumas", telephone: "06 39 98 20 06", ville: "Ouistreham", etape: "transmis", tentatives: 1, dernier_appel: il(4) }),
       fiche({ societe: "Le Petit Bistrot", contact: "Olivier Roux", telephone: "06 39 98 20 07", ville: "Caen", activite: "Restaurant", etape: "pas_interesse", tentatives: 3, dernier_appel: il(3), mission_id: m2.id, notes: "Contrat renouvelé le mois dernier." }),
@@ -2922,7 +3289,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     if (!coquille) return;
     Array.prototype.forEach.call(coquille.nav.querySelectorAll(".onglet"), function (a) {
       var c = a.getAttribute("data-chemin");
-      var actif = c === "/" ? chemin === "/" : chemin === c || chemin.indexOf(c + "/") === 0 || (c === "/carnet" && /^\/(fiche|appel|transmettre\/)/.test(chemin)) || (c === "/leads" && chemin === "/transmettre") || (c === "/missions" && /^\/mission\//.test(chemin)) || (c === "/leads" && /^\/lead\//.test(chemin)) || (c === "/a/leads" && /^\/a\/lead\//.test(chemin)) || (c === "/a/missions" && /^\/a\/mission\//.test(chemin)) || (c === "/a/reseau" && /^\/a\/(personne|client)\//.test(chemin)) || (c === "/c/leads" && /^\/c\/lead\//.test(chemin));
+      var actif = c === "/" ? chemin === "/" : chemin === c || chemin.indexOf(c + "/") === 0 || (c === "/carnet" && /^\/(fiche|appel|session|transmettre\/)/.test(chemin)) || (c === "/leads" && chemin === "/transmettre") || (c === "/missions" && /^\/mission\//.test(chemin)) || (c === "/leads" && /^\/lead\//.test(chemin)) || (c === "/a/leads" && /^\/a\/lead\//.test(chemin)) || (c === "/a/missions" && /^\/a\/mission\//.test(chemin)) || (c === "/a/reseau" && /^\/a\/(personne|client)\//.test(chemin)) || (c === "/c/leads" && /^\/c\/lead\//.test(chemin));
       if (actif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     placerIndic();
@@ -2935,7 +3302,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     var role = etat.moi.role, items = [];
     navDe(role).forEach(function (n) { items.push({ t: n[2], s: "Aller à", i: n[1], c: n[0] }); });
     if (role === "apporteur") {
-      items.push({ t: "Nouvelle fiche", s: "Action", i: "plus", c: "/fiche/nouvelle" }, { t: "Transmettre un lead", s: "Action", i: "envoi", c: "/transmettre" });
+      items.push({ t: "Session d'appels", s: "Action", i: "telephone", c: "/session" }, { t: "Nouvelle fiche", s: "Action", i: "plus", c: "/fiche/nouvelle" }, { t: "Transmettre un lead", s: "Action", i: "envoi", c: "/transmettre" });
       (etat.carnet || []).forEach(function (f) { items.push({ t: f.societe || f.contact, s: ["Fiche", f.contact, f.ville].filter(Boolean).join(", "), i: "carnet", c: "/fiche/" + f.id }); });
       (etat.depots || []).forEach(function (d) { items.push({ t: d.societe, s: "Lead n° " + d.numero + ", " + d.mission, i: "envoi", c: "/lead/" + d.id }); });
     }
@@ -2988,12 +3355,21 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   window.addEventListener("resize", debounce(placerIndic, 80));
   function vitrine() {
     function p(ico, fort, texte) { return h("li", null, icone(ico), h("span", null, h("strong", null, fort), " " + texte)); }
-    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, h("div", { class: "acces-rosace" }, rosaceGrande()),
+    var rv = rosaceGrande(), cv = h("div", { class: "acces-rosace" }, rv);
+    poserReflet(cv, rv, { classe: "lustre-embleme" });
+    return h("aside", { class: "acces-vitrine", "aria-hidden": "true" }, cv,
       h("div", null, h("div", { class: "vitrine-marque" }, signe(true), h("span", { class: "marque-nom" }, "Hiranali")), h("p", { class: "vitrine-titre" }, "Juste des adultes qui parlent d'affaires.")),
       h("ul", { class: "vitrine-points" }, p("loupe", "Des entreprises ciblées.", "Par ville, rayon, date de création et secteur."), p("cible", "Un guide pendant l'appel.", "La trame, les questions, les réponses aux objections."), p("bouclier", "Chaque lead horodaté.", "L'antériorité est établie à la seconde.")));
   }
 
-  var jetonRendu = 0, cheminAffiche = null, positions = {}, dejaVus = {};
+  var jetonRendu = 0, cheminAffiche = null, positions = {}, dejaVus = {}, sujet = null;
+  // Le sujet passe d'un écran à l'autre : le nom touché dans une liste devient le titre de sa page, et inversement au retour.
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a.ligne[href^='#/']") : null;
+    var t = a && a.querySelector(".ligne-titre");
+    sujet = t && !reduit && document.startViewTransition ? { el: t, chemin: a.getAttribute("href").slice(1).split("?")[0] } : null;
+  }, true);
+  function nommer(el, nom) { if (el) el.style.viewTransitionName = nom || ""; }
   // Le défilement est rendu par l'application : le navigateur ne doit pas le rejouer à sa façon.
   try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* sans effet */ }
   function profondeur(c) { return c === "/" ? 0 : c.split("/").filter(Boolean).length; }
@@ -3038,8 +3414,17 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       // Transition native entre deux écrans : la barre et le dock restent, la page glisse dans le sens du trajet.
       if (!reduit && document.startViewTransition && avant !== null && !meme && page.firstChild && !page.querySelector(".squelette")) {
         try {
-          var lateral = profondeur(chemin) === profondeur(avant);
-          var vt = document.startViewTransition(function () { poser(false, !lateral); });
+          var lateral = profondeur(chemin) === profondeur(avant), versTitre = null, versLigne = null;
+          if (sujet && sujet.chemin === chemin && sujet.el.isConnected) versTitre = sujet.el;
+          else if (arriere) versLigne = page.querySelector("h1");
+          sujet = null;
+          nommer(versTitre || versLigne, "sujet");
+          var vt = document.startViewTransition(function () {
+            poser(false, !lateral && !versTitre && !versLigne);
+            if (versTitre) nommer(page.querySelector("h1"), "sujet");
+            if (versLigne) nommer(page.querySelector('a.ligne[href="#' + avant + '"] .ligne-titre'), "sujet");
+          });
+          vt.finished.then(function () { Array.prototype.forEach.call(document.querySelectorAll("[style*='view-transition-name']"), function (x) { if (x.style.viewTransitionName === "sujet") nommer(x, ""); }); }, function () {});
           // Une transition interrompue (rotation, clavier) n'est pas une erreur : la page est posée quand même.
           vt.ready.catch(function () {}); vt.updateCallbackDone.catch(function () {}); vt.finished.catch(function () {});
         } catch (e) { poser(true); }
@@ -3094,7 +3479,11 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     coquille = null;
     vider(racine);
     var carte = h("main", { class: "acces" }, h("div", { class: "acces-carte vue-entree" },
-      h("div", { class: "embleme", "aria-hidden": "true" }, h("div", { class: "embleme-rosace" }, rosaceGrande([[300, 12, 52, 5, .32], [256, 15, 40, 5, .42], [214, 10, 32, 6, .55], [176, 13, 26, 5, .68], [140, 8, 20, 6, .8]], true)), signe(true)),
+      (function () {
+        var r = rosaceGrande([[300, 12, 52, 5, .32], [256, 15, 40, 5, .42], [214, 10, 32, 6, .55], [176, 13, 26, 5, .68], [140, 8, 20, 6, .8]], true), cont = h("div", { class: "embleme-rosace" }, r);
+        poserReflet(cont, r, { classe: "lustre-embleme" });
+        return h("div", { class: "embleme", "aria-hidden": "true" }, cont, signe(true));
+      })(),
       h("div", { class: "marque" }, h("span", { class: "marque-nom" }, (etat.moi && etat.moi.plateforme && etat.moi.plateforme.nom) || CONFIG.nom || "Hiranali")),
       h("p", { class: "marque-slogan" }, SLOGAN),
       enfants), vitrine());
@@ -3341,8 +3730,12 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     var acquis = jeu.succes.filter(function (s) { return s.acquis; }).length;
     var reste = niv.suivant === null ? "Dernier niveau atteint." : fmtNombre.format(niv.suivant - jeu.xp) + " XP avant " + niv.nomSuivant;
     var resume = "Ma progression : niveau " + niv.rang + ", " + niv.nom + ". " + fmtNombre.format(jeu.xp) + " XP. " + faits + " appels sur " + objectif + " aujourd'hui. Série de " + pluriel(jeu.serie, "jour") + ".";
+    var rosace = rosaceGrande([[300, 13, 52, 5, .45], [252, 17, 40, 5, .55], [207, 11, 32, 6, .62], [168, 15, 26, 5, .7], [130, 9, 20, 6, .75]], true);
+    var gravure = h("div", { class: "heros-gravure", "aria-hidden": "true" }, rosace);
+    poserReflet(gravure, rosace, { classe: "lustre-billet" });
+    var micro = "HIRANALI   REGISTRE DES APPORTEURS D\u2019AFFAIRES   ANTÉRIORITÉ HORODATÉE À LA SECONDE   ";
     return h(lien ? "a" : "section", { class: "heros lueur z-heros" + (lien ? "" : " grand"), href: lien ? "#/progression" : null, "aria-label": resume },
-      h("div", { class: "heros-gravure", "aria-hidden": "true" }, rosaceGrande([[300, 13, 52, 5, .45], [252, 17, 40, 5, .55], [207, 11, 32, 6, .62], [168, 15, 26, 5, .7], [130, 9, 20, 6, .75]], true)),
+      gravure, h("div", { class: "heros-cadre", "aria-hidden": "true" }), h("div", { class: "heros-micro", "aria-hidden": "true" }, micro + micro + micro),
       h("div", { class: "heros-haut" },
         anneau(faits / objectif, String(faits), faits >= objectif ? "objectif atteint" : "sur " + objectif + " appels"),
         h("div", { class: "heros-niveau" },
@@ -3370,6 +3763,62 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     var el = h("div", { class: "parcours" + (d.statut === "signe" ? " gagne" : arrete ? " stoppe" : ""), "aria-hidden": "true" });
     for (var i = 1; i <= 4; i++) el.appendChild(h("i", { class: i <= rang ? "fait" : null }));
     return el;
+  }
+
+  // Le chemin de l'argent : chaque lead à son étape. Signé, il attend sa commission ; payé, il est au bout.
+  var CHEMIN = [["recu", "Transmis"], ["recevable", "Validé"], ["rdv_tenu", "RDV tenu"], ["signe", "Signé"], ["paye", "Payé"]];
+  function etapeChemin(d) {
+    if (d.statut === "signe") return d.commission_statut === "payee" ? "paye" : "signe";
+    return EN_COURS.indexOf(d.statut) >= 0 ? d.statut : null;
+  }
+  // Ce que peuvent rapporter les leads en route : au plus, si tous se signent, à la commission moyenne de leur mission ;
+  // plus probablement, au rythme des leads déjà tranchés. Un doublon ne compte pas comme un lead perdu.
+  function projectionLeads(depots) {
+    var parMission = {}, total = 0, payants = 0;
+    depots.forEach(function (d) {
+      if (d.statut !== "signe" || !(Number(d.commission) > 0)) return;
+      var m = parMission[d.mission_id] || (parMission[d.mission_id] = { s: 0, n: 0 });
+      m.s += Number(d.commission); m.n++; total += Number(d.commission); payants++;
+    });
+    var moyenne = payants ? total / payants : 0;
+    var enRoute = depots.filter(function (d) { return EN_COURS.indexOf(d.statut) >= 0; });
+    var plafond = enRoute.reduce(function (t, d) { var m = parMission[d.mission_id]; return t + (m ? m.s / m.n : moyenne); }, 0);
+    var signes = depots.filter(function (d) { return d.statut === "signe"; }).length;
+    var tranches = signes + depots.filter(function (d) { return ["deja_connu", "hors_cible", "perdu", "annule"].indexOf(d.statut) >= 0; }).length;
+    return { enRoute: enRoute.length, plafond: plafond, connu: moyenne > 0, signes: signes, tranches: tranches, taux: tranches >= 3 ? signes / tranches : null };
+  }
+  function cheminArgent(depots) {
+    var par = {};
+    CHEMIN.forEach(function (c) { par[c[0]] = []; });
+    depots.forEach(function (d) { var e = etapeChemin(d); if (e) par[e].push(d); });
+    var horsChemin = depots.filter(function (d) { return !etapeChemin(d); }).length;
+    function somme(l) { return l.reduce(function (t, d) { return t + Number(d.commission || 0); }, 0); }
+    var voie = h("ol", { class: "chemin-voie" });
+    CHEMIN.forEach(function (c, i) {
+      var l = par[c[0]].slice().sort(function (a, b) { return a.numero - b.numero; }), vus = l.slice(0, 4), reste = l.length - vus.length;
+      var montant = c[0] === "signe" && somme(l) ? eurosCourt(somme(l)) + " à recevoir" : c[0] === "paye" && somme(l) ? eurosCourt(somme(l)) + " payés" : "";
+      var jetons = h("div", { class: "chemin-jetons" }, vus.map(function (d, k) {
+        var j = h("a", { class: "jeton", href: "#/lead/" + d.id, title: d.societe + ", lead n° " + d.numero, tabindex: "-1", "aria-hidden": "true" }, initiales(d.societe));
+        j.style.setProperty("--k", String(k));
+        return j;
+      }), reste > 0 ? h("span", { class: "jeton jeton-plus", "aria-hidden": "true" }, "+" + reste) : null);
+      var li = h("li", { class: "chemin-etape etape-" + c[0] + (l.length ? "" : " sans-lead") }, jetons,
+        h("span", { class: "chemin-noeud", "aria-hidden": "true" }),
+        h("div", { class: "chemin-legende" }, h("strong", null, String(l.length)), h("span", null, c[1]), montant ? h("small", null, montant) : null));
+      li.style.setProperty("--col", String(i));
+      voie.appendChild(li);
+    });
+    var p = projectionLeads(depots), phrase;
+    if (!p.enRoute) phrase = "Aucun lead en route pour l'instant. Le prochain partira de « Transmis ».";
+    else if (!p.connu) phrase = "Votre première commission donnera la valeur d'un lead : l'estimation de ce qui est en route apparaîtra alors.";
+    else {
+      phrase = (p.enRoute > 1 ? "Si les " + p.enRoute + " leads en route se signent tous" : "Si le lead en route se signe") + ", jusqu'à " + eurosCourt(Math.round(p.plafond)) + " de plus.";
+      if (p.taux !== null) phrase += " Au rythme de vos leads déjà tranchés (" + p.signes + (p.signes > 1 ? " signés" : " signé") + " sur " + p.tranches + "), comptez plutôt " + eurosCourt(Math.round(p.plafond * p.taux / 10) * 10) + ".";
+    }
+    return h("section", { class: "carte chemin", "aria-label": "Le chemin de l'argent" },
+      h("div", { class: "carte-titre" }, h("h2", null, "Le chemin de l'argent"), horsChemin ? h("span", { class: "petit attenue" }, pluriel(horsChemin, "lead sans suite", "leads sans suite")) : null),
+      voie,
+      h("p", { class: "chemin-projection" }, phrase));
   }
 
   /* --- Les effets --- */
@@ -3465,6 +3914,142 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     }, { passive: true });
   }
 
+  /* La session d'appels : une file prête, un chronomètre, une issue en un geste, un bilan scellé.
+     La session et son historique restent sur cet appareil ; chaque appel, lui, est noté dans le carnet. */
+  var ISSUES_SESSION = {
+    pas_de_reponse: ["Pas de réponse", "bleu"], rappel: ["À rappeler", "jaune"], interesse: ["Intéressé", "orange"],
+    pas_interesse: ["Pas intéressé", "gris"], ne_plus_appeler: ["Ne plus appeler", "rouge"]
+  };
+  var fmtJourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+  var fmtHeureSeule = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: TZ });
+  function cleSession(quoi) { return "hiranali-" + quoi + ":" + (etat.moi ? etat.moi.user_id || etat.moi.email || "" : ""); }
+  function sessionActive() {
+    var s = null;
+    try { s = JSON.parse(lire(cleSession("session")) || "null"); } catch (e) { s = null; }
+    if (!s || !Array.isArray(s.file) || !Array.isArray(s.appels)) return null;
+    // Une session oubliée plus de 12 heures est scellée telle quelle.
+    if (Date.now() - new Date(s.debut).getTime() > 12 * 36e5) { cloreSession(s); return null; }
+    return s;
+  }
+  function sauverSession(s) { ecrire(cleSession("session"), s ? JSON.stringify(s) : null); }
+  function historiqueSessions() {
+    var a = null;
+    try { a = JSON.parse(lire(cleSession("sessions")) || "[]"); } catch (e) { a = null; }
+    return Array.isArray(a) ? a : [];
+  }
+  // La file : les rappels dont l'heure est passée, du plus ancien au plus récent, puis les fiches à appeler, la plus ancienne d'abord.
+  function fileSession(carnet, mission) {
+    var maint = Date.now(), dans = function (f) { return !mission || f.mission_id === mission; };
+    var rappels = carnet.filter(function (f) { return f.etape === "a_rappeler" && f.rappel_le && new Date(f.rappel_le).getTime() <= maint && dans(f); })
+      .sort(function (a, b) { return a.rappel_le < b.rappel_le ? -1 : 1; });
+    return rappels.concat(carnet.filter(function (f) { return f.etape === "a_appeler" && dans(f); }).reverse());
+  }
+  function suivanteSession(s, carnet) {
+    var par = {};
+    carnet.forEach(function (f) { par[f.id] = f; });
+    for (var i = 0; i < s.file.length; i++) {
+      var f = par[s.file[i]];
+      if (f && !s.faits[f.id] && (f.etape === "a_appeler" || f.etape === "a_rappeler")) return f;
+    }
+    return null;
+  }
+  function chiffresSession(appels) {
+    var c = { appels: appels.length, joints: 0, interesses: 0, rappels: 0, telephone: 0 };
+    appels.forEach(function (a) {
+      if (a.issue !== "pas_de_reponse") c.joints++;
+      if (a.issue === "interesse") c.interesses++;
+      if (a.issue === "rappel") c.rappels++;
+      c.telephone += a.duree || 0;
+    });
+    return c;
+  }
+  function majuscule(t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function dureeLisible(ms) {
+    var min = Math.round(ms / 6e4);
+    if (min < 1) return "moins d'une minute";
+    return min < 60 ? min + " min" : Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0");
+  }
+  function chrono(ms) {
+    var t = Math.max(0, Math.floor(ms / 1000)), hh = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60;
+    return (hh ? hh + ":" + String(mm).padStart(2, "0") : String(mm)) + ":" + String(ss).padStart(2, "0");
+  }
+  // Composer le numéro depuis Hiranali lance le chronomètre de l'appel ; noter l'issue l'arrête.
+  function lancerAppel(f) {
+    var s = sessionActive();
+    if (!s || s.file.indexOf(f.id) < 0) return;
+    s.enLigne = { id: f.id, t: new Date().toISOString() };
+    sauverSession(s);
+  }
+  function noterSession(f, quoi) {
+    var s = sessionActive();
+    if (!s || !quoi || s.file.indexOf(f.id) < 0) return null;
+    var duree = s.enLigne && s.enLigne.id === f.id ? Math.min(2 * 36e5, Date.now() - new Date(s.enLigne.t).getTime()) : 0;
+    s.faits[f.id] = quoi; s.enLigne = null;
+    s.appels.push({ id: f.id, societe: f.societe || f.contact || "", issue: quoi, t: new Date().toISOString(), duree: duree });
+    sauverSession(s);
+    return s;
+  }
+  function reprendreSession() {
+    var s = sessionActive();
+    if (!s) { aller("/session"); return; }
+    charger("carnet", "ap_carnet", true).then(function (carnet) {
+      var f = suivanteSession(s, carnet);
+      aller(f ? "/appel/" + f.id : "/session/bilan");
+    }, function () { aller("/session"); });
+  }
+  // Sceller : la session entre dans l'historique (30 au plus), avec le fil de ses appels. Sans appel, rien n'est gardé.
+  function cloreSession(s) {
+    sauverSession(null);
+    if (!s.appels.length) return Promise.resolve(null);
+    var c = chiffresSession(s.appels);
+    var xp = s.xp0 === null || s.xp0 === undefined || s.jour !== cleJour(new Date()) ? Promise.resolve(null)
+      : (etat.progression = null, chargerJeu().then(function (jeu) { return Math.max(0, jeu.xpJour - s.xp0); }, function () { return null; }));
+    return xp.then(function (gain) {
+      var entree = { n: s.n, debut: s.debut, fin: s.appels[s.appels.length - 1].t, scelle: new Date().toISOString(), mission: s.mission || null,
+        appels: c.appels, joints: c.joints, interesses: c.interesses, rappels: c.rappels, telephone: c.telephone, xp: gain,
+        detail: s.appels.map(function (a) { return { t: a.t, issue: a.issue, societe: a.societe }; }) };
+      var hist = historiqueSessions().filter(function (x) { return x.n !== entree.n; });
+      hist.unshift(entree);
+      ecrire(cleSession("sessions"), JSON.stringify(hist.slice(0, 30)));
+      return entree;
+    });
+  }
+  // L'heure où la personne joint le plus de monde, quand il y a assez d'appels pour le dire.
+  function meilleurCreneau(hist) {
+    var par = {};
+    hist.forEach(function (x) { (x.detail || []).forEach(function (a) {
+      var hh = Number(fmtHeureSeule.format(new Date(a.t))), c = par[hh] || (par[hh] = { n: 0, j: 0 });
+      c.n++; if (a.issue !== "pas_de_reponse") c.j++;
+    }); });
+    var l = Object.keys(par).map(function (k) { return { h: Number(k), n: par[k].n, taux: par[k].j / par[k].n }; }).filter(function (x) { return x.n >= 8; });
+    if (l.length < 3) return null;
+    l.sort(function (a, b) { return b.taux - a.taux || b.n - a.n; });
+    return l[0];
+  }
+  function barreSession(s, f) {
+    var c = chiffresSession(s.appels), total = s.file.length, faits = Object.keys(s.faits).length;
+    var rang = s.faits[f.id] ? s.file.indexOf(f.id) + 1 : Math.min(total, faits + 1);
+    var chronoEl = h("span", { class: "session-chrono", role: "timer", "aria-label": "Durée de la session" }), etatEl = h("span", { class: "session-etat" });
+    var el = h("section", { class: "session-barre", "aria-label": "Session d'appels n° " + s.n },
+      h("div", { class: "session-ligne" }, h("span", { class: "session-titre" }, h("span", { class: "session-point", "aria-hidden": "true" }), "Session n° " + s.n), chronoEl),
+      h("div", { class: "session-jauge", role: "progressbar", "aria-label": "Fiches traitées", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(faits) },
+        h("span", { style: { transform: "scaleX(" + (total ? faits / total : 0).toFixed(3) + ")" } })),
+      h("div", { class: "session-ligne" }, etatEl, h("a", { class: "btn btn-petit btn-plat", href: "#/session/bilan" }, "Terminer")));
+    var debut = new Date(s.debut).getTime(), vu = false, essais = 0;
+    function tic() {
+      if (el.isConnected) vu = true;
+      else if (vu || ++essais > 20) { clearInterval(minuteur); return; }
+      chronoEl.textContent = chrono(Date.now() - debut);
+      var s2 = sessionActive(), lance = s2 && s2.enLigne && s2.enLigne.id === f.id ? new Date(s2.enLigne.t).getTime() : 0;
+      etatEl.textContent = fr(lance ? "Appel lancé il y a " + chrono(Date.now() - lance)
+        : "Fiche " + rang + " sur " + total + (c.joints ? ", " + pluriel(c.joints, "personne jointe", "personnes jointes") : ""));
+      etatEl.classList.toggle("en-ligne", !!lance);
+    }
+    var minuteur = setInterval(tic, 1000);
+    tic();
+    return el;
+  }
+
   function modulesLus() { try { var a = JSON.parse(lire("hiranali-guide") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 
   route("/", function () {
@@ -3490,9 +4075,10 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       function raccourci(chemin, ico, libelle, sous, nom, or) {
         return h("a", { class: "raccourci" + (or ? " raccourci-or" : ""), href: "#" + chemin, "aria-label": nom }, h("span", { class: "tuile" }, icone(ico)), h("span", null, libelle, h("small", null, sous)));
       }
-      var cible = prochaine ? (prochaine.societe || prochaine.contact) : "";
+      var sessionEnCours = !!sessionActive(), nFile = fileSession(carnet, null).length;
       var raccourcis = h("nav", { class: "raccourcis z-racc", "aria-label": "Raccourcis" },
-        raccourci(prochaine ? "/appel/" + prochaine.id : "/carnet", "telephone", "Appeler", prochaine ? cible : "Ouvrir le carnet", prochaine ? "Reprendre les appels : " + cible : "Ouvrir le carnet", true),
+        raccourci("/session", "telephone", "Appeler", sessionEnCours ? "Reprendre la session" : nFile ? pluriel(nFile, "fiche") + " dans la file" : "Ouvrir la session",
+          sessionEnCours ? "Reprendre la session d'appels" : "Session d'appels" + (nFile ? " : " + pluriel(nFile, "fiche") + " dans la file" : ""), true),
         raccourci("/recherche", "loupe", "Trouver", "Des entreprises à appeler", "Trouver des entreprises"),
         raccourci("/fiche/nouvelle", "plus", "Ajouter", "Une fiche au carnet", "Nouvelle fiche"),
         raccourci("/transmettre", "envoi", "Transmettre", "Un lead au client", "Transmettre un lead"));
@@ -3516,17 +4102,18 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         h("div", { class: "carte-titre" }, h("h2", null, "À rappeler aujourd'hui"), rappels.length ? badge(String(rappels.length), "jaune", true) : null),
         rappels.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, rappels.map(function (f) {
           var enRetard = new Date(f.rappel_le) < new Date();
-          return h("li", null, h("a", { class: "ligne", href: "#/appel/" + f.id },
-            h("span", { class: "tuile-mono" + (enRetard ? " or" : "") }, icone("telephone")),
+          return h("li", null, h("a", { class: "ligne ligne-agenda" + (enRetard ? " en-retard" : ""), href: "#/appel/" + f.id, "aria-label": (f.societe || f.contact) + ", à rappeler à " + fmtHeure.format(new Date(f.rappel_le)) + (enRetard ? ", en retard" : "") },
+            h("span", { class: "heure-agenda" }, fmtHeure.format(new Date(f.rappel_le))),
             h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.contact, f.ville].filter(Boolean).join(", "))),
-            h("div", { class: "ligne-fin" }, badge(fmtHeure.format(new Date(f.rappel_le)), enRetard ? "orange" : "jaune", true)),
             icone("chevron", "chevron")));
         })) : h("div", { class: "carte-corps attenue" }, "Rien de prévu pour aujourd'hui.")
       );
 
+      var proj = projectionLeads(depots);
       var blocGains = h("section", { class: "carte lueur z-gains" },
         h("div", { class: "carte-titre" }, h("h2", null, "Vos gains"), h("a", { href: "#/leads", class: "petit" }, "Mes leads")),
         h("div", { class: "gains-tete chiffre" }, h("div", { class: "lib" }, "Commissions à recevoir"), h("div", { class: "val accent" }, euros(dues))),
+        proj.enRoute && proj.connu ? h("p", { class: "gains-route" }, h("a", { href: "#/leads" }, "Jusqu'à " + eurosCourt(Math.round(proj.plafond)) + " en route"), ", avec " + pluriel(proj.enRoute, "lead en cours", "leads en cours") + ".") : null,
         h("div", { class: "gains-trio" },
           h("div", { class: "chiffre" }, h("div", { class: "lib" }, "Déjà payées"), h("div", { class: "val" }, euros(payees))),
           h("a", { class: "chiffre", href: "#/leads" }, h("div", { class: "lib" }, "Leads en cours"), h("div", { class: "val" }, String(enCoursN))),
@@ -3697,7 +4284,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       return {
         titre: "Carnet",
         contenu: [
-          entete("Carnet", "Vos prospects, rien qu'à vous.", [h("a", { class: "btn btn-primaire", href: "#/fiche/nouvelle" }, icone("plus"), "Nouvelle fiche")]),
+          entete("Carnet", "Vos prospects, rien qu'à vous.", [h("a", { class: "btn", href: "#/session" }, icone("telephone"), "Session d'appels"), h("a", { class: "btn btn-primaire", href: "#/fiche/nouvelle" }, icone("plus"), "Nouvelle fiche")]),
           h("div", { class: "recherche" }, icone("loupe"), champRecherche),
           selMission, puces, zoneListe,
           h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Ce carnet est privé : ni la société ni ses clients n'y ont accès depuis cet espace.")
@@ -3746,7 +4333,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     rech = { ville: garder.ville || null, rayon: garder.rayon || 10, groupes: garder.groupes || [], section: garder.section || "", age: garder.age === undefined ? 24 : garder.age, mission: garder.mission || "",
       reseaux: !!garder.reseaux, liste: [], vus: {}, cache: {}, manquees: [], prochaine: 0, limite: 0, pages: null, total: null, analyses: 0, passes: 0,
       fin: false, queReseaux: false, arret: false, stoppe: false, erreurLot: null, enLecture: false, fictif: false, lance: false,
-      debut: 0, luesPages: 0, affiche: 50, ajout: null };
+      debut: 0, luesPages: 0, affiche: 50, ajout: null, points: [] };
   }
   nouvelleRecherche();
   // La vue affichée : une lecture en cours la met à jour même si l'on a quitté puis rouvert la page.
@@ -3768,7 +4355,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
     return noms.map(function (x, i) {
       var d = new Date(); d.setMonth(d.getMonth() - x[3]); d.setDate(3 + i * 3);
       return { societe: x[0], siren: String(900000001 + i * 1111), siret: "", adresse: (4 + i * 6) + " rue de l'Exemple " + ville.cp + " " + ville.nom, code_postal: ville.cp, ville: ville.nom,
-        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, nbEtab: 1, distance: 0.8 + i * 1.1 };
+        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, nbEtab: 1, distance: 0.8 + i * 1.1,
+        // Une place fictive autour de la ville, à la distance annoncée, pour que le radar ait quelque chose à montrer
+        lat: ville.lat + (0.8 + i * 1.1) * Math.cos(i * 2.4) / 110.574, lon: ville.lon + (0.8 + i * 1.1) * Math.sin(i * 2.4) / (111.32 * Math.cos(ville.lat * Math.PI / 180)) };
     });
   }
 
@@ -3779,7 +4368,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       carnet.forEach(function (f) { if (f.siren) dansCarnet[f.siren] = f.id; });
       if (!rech.mission && missions[0]) rech.mission = missions[0].id;
 
-      var zone = h("div", { style: { marginTop: "14px", scrollMarginTop: "130px" } });
+      var zone = h("div", { class: "recherche-zone" }), radarPlace = h("div", { class: "recherche-radar" });
       var erreur = h("div", { class: "erreur-form", role: "alert" });
       var champVille = saisie({ placeholder: "Caen, Rouen, Lyon…", autocomplete: "off", value: rech.ville ? rech.ville.nom : "", "aria-label": "Ville" });
       var propositions = h("div");
@@ -3886,8 +4475,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           r.vus[x.siren] = 1;
           if (!r.reseaux && enTete(x)) { r.passes++; return; }
           r.analyses++;
-          var e = lireEntreprise(x, null, r.ville);
-          if (garde(e, r)) r.liste.push(e);
+          var e = lireEntreprise(x, null, r.ville), ok = garde(e, r);
+          if (ok) r.liste.push(e);
+          if (e.lat !== null && e.lon !== null) r.points.push({ lat: e.lat, lon: e.lon, ok: ok, e: ok ? e : null });
         });
       }
       function rafraichir() {
@@ -3927,6 +4517,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           if (api.mode === "demo" && e.code === "reseau" && r.total === null) {
             r.fictif = true; r.fin = true; r.total = 8; r.analyses = 8; r.erreurLot = null;
             r.liste = entreprisesFictives(r.ville).filter(function (x) { return garde(x, r); });
+            r.points = r.liste.map(function (x) { return { lat: x.lat, lon: x.lon, ok: true, e: x }; });
             return;
           }
           r.erreurLot = e;
@@ -3954,8 +4545,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         var r = rech;
         r.enLecture = true;
         if (vueRecherche.dessiner) vueRecherche.dessiner();
-        // Sur téléphone, les résultats sont sous le formulaire : on les amène à l'écran.
-        if (nouveau && zone.scrollIntoView) zone.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
+        // Sur téléphone, le radar est sous le formulaire : on l'amène à l'écran. Sur grand écran, la liste remonte à côté du radar.
+        var cible = window.matchMedia && window.matchMedia("(min-width: 1100px)").matches ? zone : radarPlace;
+        if (nouveau && cible.scrollIntoView) cible.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
         lot().then(function () {
           if (rech !== r) return;
           r.enLecture = false;
@@ -3986,13 +4578,217 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           rafraichir();
         }, function (er) { r.ajout = null; etat.carnet = null; surErreur(er); rafraichir(); });
       }
-      function ajouter(e, bouton) {
+      function ajouterAuCarnet(e, bouton) {
         enCours(bouton, true);
         appel("ap_carnet_enregistrer", { p: ficheDepuis(e) }).then(function (f) {
           etat.carnet = null; dansCarnet[e.siren] = f.id;
           toast(f.deja ? "Déjà dans votre carnet." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
           if (vueRecherche.remplacer) vueRecherche.remplacer(e);
         }, function (er) { enCours(bouton, false); surErreur(er); });
+      }
+
+      // Toucher un point du radar mène à sa ligne, même si elle n'est pas encore affichée.
+      function allerALigne(siren) {
+        while (!vue.lignes[siren] && vue.nb < vue.tri.length) { rech.affiche += 50; ajouterLignes(); }
+        var li = vue.lignes[siren];
+        if (li) { li.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "center" }); reflet(li.firstChild); }
+      }
+
+      // Le radar : la ville au centre, le nord en haut, un anneau tous les quarts de rayon. Pendant la lecture, le faisceau
+      // tourne et révèle chaque entreprise examinée à son passage : un point gris, ou un point laiton avec une onde si elle est
+      // retenue. À chaque tour, les points retenus s'avivent sous le faisceau. Le même radar sert d'une recherche à l'autre.
+      function radarRecherche() {
+        var TOUR = 2 * Math.PI, VITESSE = TOUR / 2800, r = null;
+        var bloc = h("div", { class: "radar-bloc" }), disque = h("div", { class: "radar", role: "img" });
+        var anneaux = "", graduations = "";
+        [.25, .5, .75, 1].forEach(function (f, i) {
+          var t = tresse(500, 500, 468 * f, 3 + i * .8, Math.round(34 + 34 * f), 3, 7);
+          anneaux += '<path d="' + t.d + '" opacity="' + (.22 + .12 * i).toFixed(2) + '" stroke-width="' + (i === 3 ? 1.5 : 1) + '"/>';
+        });
+        for (var a = 0; a < 360; a += 10) {
+          var rad = a * Math.PI / 180, l = a % 90 === 0 ? 22 : a % 30 === 0 ? 14 : 7;
+          graduations += '<path d="M' + (500 + Math.sin(rad) * 490).toFixed(1) + " " + (500 - Math.cos(rad) * 490).toFixed(1) + "L" + (500 + Math.sin(rad) * (490 - l)).toFixed(1) + " " + (500 - Math.cos(rad) * (490 - l)).toFixed(1) + '"/>';
+        }
+        var svg = svgEl({ viewBox: "0 0 1000 1000", "aria-hidden": "true", class: "radar-fond" },
+          '<circle cx="500" cy="500" r="494" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>' +
+          '<g fill="none" stroke="currentColor">' + anneaux + '</g>' +
+          '<g stroke="currentColor" stroke-width="1.4" opacity=".5">' + graduations + '</g>' +
+          '<path d="M500 40V960M40 500H960" stroke="currentColor" stroke-width="1" opacity=".14"/>');
+        var balayage = h("div", { class: "radar-balayage", "aria-hidden": "true" });
+        var points = h("canvas", { class: "radar-points", "aria-hidden": "true" }), ondes = h("canvas", { class: "radar-ondes", "aria-hidden": "true" });
+        var echelle = [.25, .5, .75, 1].map(function (f) { return h("span", { style: { top: (50 + 46.8 * f) + "%" } }); });
+        var lieuNom = h("strong"), lieuSous = h("span");
+        var num = h("strong", null, "0"), mot = h("span", null, "retenue"), sous = h("small");
+        var compteur = h("div", { class: "radar-compte", "aria-hidden": "true" }, h("div", { class: "radar-nb" }, num, mot), sous);
+        var bulle = h("div", { class: "radar-bulle", hidden: true });
+        ajouter(disque, [svg, balayage, points, ondes, h("span", { class: "radar-centre", "aria-hidden": "true" }),
+          h("div", { class: "radar-etiquettes", "aria-hidden": "true" }, echelle, h("b", { class: "radar-nord" }, "N"))]);
+        ajouter(bloc, [h("div", { class: "radar-tete" }, h("div", { class: "radar-lieu" }, lieuNom, lieuSous), compteur), disque, bulle]);
+
+        var dpr = Math.min(2, window.devicePixelRatio || 1), taille = 0, raf = 0, tPrec = 0, angle = 0, balaie = false;
+        var tableau = null, lus = 0, cosLat = 1, attente = [], peints = [], places = [], vivantes = [], nAffiche = -1;
+        // Une entreprise devient un point : coordonnées dans le rayon (1 au bord), et cap depuis le nord, dans le sens du faisceau.
+        function situer(p) {
+          var dx = (p.lon - r.ville.lon) * 111.32 * cosLat / r.rayon, dy = (p.lat - r.ville.lat) * 110.574 / r.rayon, d = Math.sqrt(dx * dx + dy * dy);
+          if (d > 1.02) { dx *= 1.02 / d; dy *= 1.02 / d; }
+          var b = Math.atan2(dx, dy);
+          return { x: dx, y: dy, b: b < 0 ? b + TOUR : b, ok: p.ok, e: p.e };
+        }
+        function dessinerPoint(ctx, q) {
+          var x = taille / 2 + q.x * taille * .468, y = taille / 2 - q.y * taille * .468;
+          if (q.ok) {
+            var dedans = !!dansCarnet[q.e && q.e.siren];
+            ctx.shadowColor = "rgba(232, 201, 130, .9)"; ctx.shadowBlur = 7 * dpr;
+            ctx.fillStyle = dedans ? "#EFE7D6" : "#E8C982";
+            ctx.beginPath(); ctx.arc(x * dpr, y * dpr, (dedans ? 3.6 : 3.2) * dpr, 0, TOUR); ctx.fill();
+            ctx.shadowBlur = 0;
+            places.push([x, y, q.e, q.b]);
+          } else {
+            ctx.fillStyle = "rgba(174, 181, 194, .34)";
+            ctx.fillRect((x - .9) * dpr, (y - .9) * dpr, 1.8 * dpr, 1.8 * dpr);
+          }
+          return [x, y];
+        }
+        function peindre(q, frais) {
+          peints.push(q);
+          if (!taille) return;
+          var c = dessinerPoint(points.getContext("2d"), q);
+          if (q.ok && frais && !reduit) { vivantes.push({ x: c[0], y: c[1], t: performance.now() }); relancer(); }
+        }
+        function repeindre() {
+          if (!taille) return;
+          var ctx = points.getContext("2d");
+          ctx.clearRect(0, 0, points.width, points.height);
+          places = [];
+          peints.forEach(function (q) { dessinerPoint(ctx, q); });
+        }
+        function reinit() {
+          tableau = r.points; lus = 0; attente = []; peints = []; places = []; vivantes = []; nAffiche = -1;
+          cosLat = r.ville ? Math.cos(r.ville.lat * Math.PI / 180) : 1;
+          bulle.hidden = true;
+          if (taille) points.getContext("2d").clearRect(0, 0, points.width, points.height);
+        }
+        // Les nouveaux points attendent le faisceau ; sans lecture en cours, ils s'affichent tout de suite.
+        function maj() {
+          if (!r || !r.ville) return;
+          if (r.points !== tableau) reinit();
+          for (; lus < r.points.length; lus++) {
+            var q = situer(r.points[lus]);
+            if (balaie) attente.push(q); else peindre(q, false);
+          }
+          majCompte();
+        }
+        function majCompte() {
+          if (!r) return;
+          var n = r.liste.length;
+          if (n !== nAffiche) {
+            if (balaie && n > nAffiche && nAffiche >= 0 && !reduit && num.animate) num.animate([{ transform: "scale(1.18)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, 0, 0, 1)" });
+            nAffiche = n; num.textContent = fmtNombre.format(n);
+          }
+          mot.textContent = n > 1 ? "retenues" : "retenue";
+          sous.textContent = fr(r.analyses ? "sur " + fmtNombre.format(r.analyses) + " examinées" : "Lecture de l'annuaire");
+          if (r.lance && r.ville) disque.setAttribute("aria-label", fr("Radar : " + pluriel(r.liste.length, "entreprise retenue", "entreprises retenues") + " autour de " + r.ville.nom + ", dans un rayon de " + r.rayon + " km."));
+        }
+        function majEtat(nouvelle) {
+          if (nouvelle) r = nouvelle;
+          var repos = !r.lance;
+          bloc.classList.toggle("au-repos", repos);
+          lieuNom.textContent = fr(repos || !r.ville ? "Votre ville, au centre" : r.ville.nom);
+          lieuSous.textContent = fr(repos ? "Chaque entreprise examinée y prendra sa place." : "Rayon de " + r.rayon + " km");
+          compteur.hidden = repos;
+          echelle.forEach(function (sp, i) { sp.textContent = fr(fmtNombre.format(r.rayon * (i + 1) / 4) + (i === 3 ? " km" : "")); });
+          if (repos) disque.setAttribute("aria-label", fr("Radar vide : lancez la recherche pour y voir les entreprises autour de votre ville."));
+          maj();
+          if (r.enLecture && r.ville && !reduit) demarrer();
+          repeindre();
+          majCompte();
+        }
+        function demarrer() {
+          if (balaie) return;
+          balaie = true; disque.classList.add("balaie");
+          relancer();
+        }
+        function relancer() { if (!raf) { tPrec = 0; raf = requestAnimationFrame(boucle); } }
+        function boucle(t) {
+          raf = 0;
+          if (!bloc.isConnected) { balaie = false; vivantes = []; disque.classList.remove("balaie"); return; }
+          var dt = tPrec ? Math.min(64, t - tPrec) : 16; tPrec = t;
+          if (balaie) {
+            var avant = angle, pas = dt * VITESSE;
+            angle = (angle + pas) % TOUR;
+            if (attente.length) {
+              var reste = [];
+              attente.forEach(function (q) { var k = q.b - avant; k -= Math.floor(k / TOUR) * TOUR; if (k < pas) peindre(q, true); else reste.push(q); });
+              attente = reste;
+              majCompte();
+            }
+            balayage.style.transform = "rotate(" + angle.toFixed(4) + "rad)";
+            if (!r.enLecture && !attente.length) { balaie = false; disque.classList.remove("balaie"); majCompte(); }
+          }
+          dessinerOndes(t);
+          if (balaie || vivantes.length) raf = requestAnimationFrame(boucle);
+        }
+        function dessinerOndes(maint) {
+          var ctx = ondes.getContext("2d");
+          ctx.clearRect(0, 0, ondes.width, ondes.height);
+          // Le faisceau avive les points retenus qu'il vient de passer, puis la lueur retombe.
+          if (balaie && places.length <= 800) places.forEach(function (p) {
+            var d = angle - p[3]; d -= Math.floor(d / TOUR) * TOUR;
+            if (d > 1.3) return;
+            var k = 1 - d / 1.3, a = k * k, x = p[0] * dpr, y = p[1] * dpr, R = 14 * dpr, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+            g.addColorStop(0, "rgba(255, 241, 204," + (.8 * a).toFixed(3) + ")"); g.addColorStop(.35, "rgba(232, 201, 130," + (.32 * a).toFixed(3) + ")"); g.addColorStop(1, "rgba(232, 201, 130, 0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TOUR); ctx.fill();
+          });
+          vivantes = vivantes.filter(function (o) { return maint - o.t < (o.fort ? 1500 : 1100); });
+          vivantes.forEach(function (o) {
+            var k = Math.max(0, (maint - o.t) / (o.fort ? 1500 : 1100)), e = 1 - Math.pow(1 - k, 3);
+            ctx.strokeStyle = "rgba(243, 226, 174," + ((o.fort ? 1 : .85) * (1 - k)).toFixed(3) + ")"; ctx.lineWidth = (o.fort ? 1.8 : 1.4) * dpr;
+            ctx.beginPath(); ctx.arc(o.x * dpr, o.y * dpr, (4 + (o.fort ? 30 : 20) * e) * dpr, 0, TOUR); ctx.stroke();
+          });
+        }
+        function dimensionner() {
+          var w = Math.round(disque.clientWidth);
+          if (!w || w === taille) return;
+          taille = w;
+          [points, ondes].forEach(function (c) { c.width = c.height = Math.round(w * dpr); c.style.width = c.style.height = w + "px"; });
+          repeindre();
+        }
+        if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(disque); else setTimeout(dimensionner, 0);
+
+        // Toucher un point : l'entreprise s'affiche dans une bulle, avec un lien vers sa ligne.
+        function fermerBulle(ev) {
+          if (ev && ev.type === "pointerdown" && (bulle.contains(ev.target) || disque.contains(ev.target))) return;
+          if (ev && ev.type === "keydown" && ev.key !== "Escape") return;
+          bulle.hidden = true;
+          document.removeEventListener("pointerdown", fermerBulle, true);
+          document.removeEventListener("keydown", fermerBulle, true);
+        }
+        disque.addEventListener("click", function (ev) {
+          var b = disque.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, mieux = null, dmin = 26 * 26;
+          places.forEach(function (q) { var d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < dmin) { dmin = d; mieux = q; } });
+          if (!mieux) { fermerBulle(); return; }
+          var e = mieux[2];
+          vider(bulle);
+          ajouter(bulle, [h("strong", null, e.societe),
+            h("span", null, [e.creation && "Créée le " + date(e.creation), e.distance !== null && e.distance !== undefined ? (e.distance < 1 ? "à moins d'1 km" : "à " + fmtNombre.format(Math.round(e.distance)) + " km") : ""].filter(Boolean).join(", ")),
+            e.activite || e.naf ? h("span", null, e.activite || e.naf) : null,
+            h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function () { fermerBulle(); allerALigne(e.siren); } }, "Voir sa ligne")]);
+          bulle.hidden = false;
+          var bw = bulle.offsetWidth, cx = disque.offsetLeft + mieux[0];
+          bulle.style.left = Math.max(bw / 2 + 2, Math.min(bloc.clientWidth - bw / 2 - 2, cx)) + "px";
+          bulle.style.top = (disque.offsetTop + mieux[1]) + "px";
+          bulle.classList.toggle("dessous", mieux[1] < taille * .42);
+          document.addEventListener("pointerdown", fermerBulle, true);
+          document.addEventListener("keydown", fermerBulle, true);
+        });
+        // Survoler une ligne de la liste fait signe sur le radar.
+        function signaler(siren) {
+          if (reduit) return;
+          var q = places.filter(function (p) { return p[2] && p[2].siren === siren; })[0];
+          if (!q) return;
+          vivantes.push({ x: q[0], y: q[1], t: performance.now(), fort: true }); relancer();
+        }
+        return { el: bloc, maj: maj, etat: majEtat, repeindre: repeindre, signaler: signaler };
       }
 
       // Affichage. Pendant la lecture, les nouvelles entreprises s'ajoutent en bas de liste et rien ne bouge sous le doigt ;
@@ -4022,8 +4818,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         var droite = deja
           ? h("div", { class: "ligne-fin", style: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: "8px" } },
               h("a", { class: "btn btn-petit btn-plat", href: "#/fiche/" + deja }, icone("coche"), "Dans le carnet"), google)
-          : h("div", { class: "ligne-fin" }, h("button", { class: "btn btn-petit", type: "button", onclick: function (ev) { ajouter(e, ev.currentTarget); } }, icone("plus"), "Ajouter"));
-        return h("li", { "data-siren": e.siren }, h("div", { class: "ligne ligne-haute" },
+          : h("div", { class: "ligne-fin" }, h("button", { class: "btn btn-petit", type: "button", onclick: function (ev) { ajouterAuCarnet(e, ev.currentTarget); } }, icone("plus"), "Ajouter"));
+        function signe(ev) { if ((ev.type === "focusin" || ev.pointerType === "mouse") && vue.radar) vue.radar.signaler(e.siren); }
+        return h("li", { "data-siren": e.siren, onpointerenter: signe, onfocusin: signe }, h("div", { class: "ligne ligne-haute" },
           h("div", { class: "ligne-corps" },
             h("div", { class: "ligne-titre" }, e.societe),
             h("div", { class: "ligne-sous" }, [e.creation && "Créée le " + date(e.creation), e.ville + (e.distance !== null ? " (" + (e.distance < 1 ? "moins d'1" : Math.round(e.distance)) + " km)" : "")].filter(Boolean).join(", ")),
@@ -4063,15 +4860,21 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         vue.tri = rech.liste;
         ajouterLignes();
         majBilan();
+        if (vue.radar) vue.radar.maj();
       }
       function remplacer(e) {
         var ancien = vue.lignes[e.siren];
         if (ancien && ancien.parentNode) { var nv = ligneEntreprise(e); ancien.parentNode.replaceChild(nv, ancien); vue.lignes[e.siren] = nv; }
+        if (vue.radar) vue.radar.repeindre();
         majBilan();
       }
       function dessiner() {
         vider(zone);
+        var radar = vue.radar;
         vue = { lignes: {}, nb: 0, tri: [] };
+        vue.radar = radar || radarRecherche();
+        if (!radar) radarPlace.appendChild(vue.radar.el);
+        vue.radar.etat(rech);
         if (!rech.lance) return;
         var r = rech, enRoute = !!r.enLecture, fini = r.fictif || r.fin;
         vue.bilan = h("span", { id: "bilan-recherche" });
@@ -4121,7 +4924,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         titre: "Recherche",
         contenu: [
           entete("Trouver des entreprises", "L'annuaire public, filtré par ville, rayon, date de création, secteur et effectif."),
-          form, zone,
+          h("div", { class: "recherche-grille" }, form, radarPlace, zone),
           h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Source : annuaire des entreprises de l'État. Il ne donne pas les numéros de téléphone. Les entreprises opposées à la prospection n'apparaissent jamais dans cette recherche.")
         ]
       };
@@ -4238,6 +5041,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       if (!mission) return { titre: "Guide d'appel", contenu: [retour("/fiche/" + f.id, "Fiche"), h("div", { class: "carte" }, vide("cible", "Aucune mission ouverte", "Le guide d'appel dépend de la mission. Revenez quand une mission sera ouverte."))] };
       var reponses = Object.assign({}, f.reponses || {});
       var j = jetons(mission, f);
+      var sess = sessionActive(), enSession = !!(sess && sess.file.indexOf(f.id) >= 0);
 
       var sauverReponses = debounce(function () {
         appel("ap_carnet_enregistrer", { p: Object.assign({}, f, { reponses: reponses }) }).then(function (x) { f = x; etat.carnet = null; }, surErreur);
@@ -4311,19 +5115,26 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
       }
       dessiner();
 
-      function issue(maj, message, ensuite) {
+      function issue(maj, message, ensuite, quoi) {
         var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString() }, maj), ici = location.hash;
         return appel("ap_carnet_enregistrer", { p: d }).then(function (x) {
           etat.carnet = null; f = x; gagner(BAREME.appel, "appels");
+          // En session, la fiche suivante vient de la file ; sinon, de la même mission.
+          var s = noterSession(x, quoi);
           if (ensuite) { if (message) toast(message); ensuite(x); return; }
           return charger("carnet", "ap_carnet", true).then(function (carnet) {
-            var file = carnet.filter(function (c) { return c.id !== x.id && c.etape === "a_appeler" && (!x.mission_id || c.mission_id === x.mission_id); });
-            var suite = file[file.length - 1];
+            var suite;
+            if (s) suite = suivanteSession(s, carnet);
+            else {
+              var file = carnet.filter(function (c) { return c.id !== x.id && c.etape === "a_appeler" && (!x.mission_id || c.mission_id === x.mission_id); });
+              suite = file[file.length - 1];
+            }
             // Si la personne est déjà partie ailleurs, on ne la ramène pas de force.
             if (location.hash !== ici) { if (message) toast(message); return; }
+            if (s && !suite) { toast((message ? message + " " : "") + "C'était la dernière fiche de la file."); aller("/session/bilan"); return; }
             toast((message ? message + " " : "") + (suite ? "Fiche suivante : " + (suite.societe || suite.contact) + "." : "La liste à appeler est terminée."));
             aller(suite ? "/appel/" + suite.id : "/carnet");
-          }, function () { if (message) toast(message); aller("/carnet"); });
+          }, function () { if (message) toast(message); aller(s ? "/session" : "/carnet"); });
         }, surErreur);
       }
       function demanderRappel() {
@@ -4339,7 +5150,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           h("button", { class: "btn btn-plat", type: "button", onclick: function () { f2.fermer(); } }, "Annuler"),
           h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
             if (!champD.value) { champD.focus(); return; }
-            f2.fermer(); issue({ etape: "a_rappeler", rappel_le: depuisChampDate(champD.value) }, "Rappel noté pour " + quand(depuisChampDate(champD.value)) + ".");
+            f2.fermer(); issue({ etape: "a_rappeler", rappel_le: depuisChampDate(champD.value) }, "Rappel noté pour " + quand(depuisChampDate(champD.value)) + ".", null, "rappel");
           } }, "Enregistrer")
         ]);
       }
@@ -4360,7 +5171,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
             var cle = moisCle(champM.value); if (!cle) { champM.focus(); return; }
             if (moisRestants(cle) < max) { verifier(); return; }
             var cible = moisDecale(cle, 1 - max); reponses.echeance = cle + "-01";
-            f4.fermer(); issue({ etape: "a_rappeler", rappel_le: debutDeMois(cible).toISOString() }, "Rappel noté pour " + moisLibelle(cible) + ".");
+            f4.fermer(); issue({ etape: "a_rappeler", rappel_le: debutDeMois(cible).toISOString() }, "Rappel noté pour " + moisLibelle(cible) + ".", null, "rappel");
           } }, "Le rappeler plus tard")
         ]);
         verifier();
@@ -4373,12 +5184,12 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
             h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, texte), h("div", { class: "ligne-sous" }, sous)));
         }
         f3 = fenetre("Comment s'est passé l'appel ?", h("div", { class: "liste", style: { margin: "0 -20px" } },
-          b("Intéressé : je transmets", "Préparer la transmission du lead", "envoi", function () { issue({ etape: "interesse" }, null, function (x) { aller("/transmettre/" + x.id); }); }, "orange"),
+          b("Intéressé : je transmets", "Préparer la transmission du lead", "envoi", function () { issue({ etape: "interesse" }, null, function (x) { aller("/transmettre/" + x.id); }, "interesse"); }, "orange"),
           b("À rappeler", "Choisir le moment", "horloge", demanderRappel, "jaune"),
           mission.engagement_mois_max ? b("Engagé trop longtemps", (mission.engagement_mois_max) + " mois ou plus chez un concurrent : le rappeler plus tard", "horloge", demanderEngagement, "jaune") : null,
-          b("Pas de réponse", "Compter l'essai, la fiche reste à appeler", "telephone", function () { issue({}, "Essai noté."); }, "bleu"),
-          b("Pas intéressé", "La fiche est mise de côté", "fermer", function () { issue({ etape: "pas_interesse", rappel_le: null }, "Fiche mise de côté."); }),
-          b("Ne plus appeler", "La personne l'a demandé", "bouclier", function () { issue({ etape: "ne_plus_appeler", rappel_le: null }, "C'est noté : vous ne la rappellerez pas."); }, "rouge")
+          b("Pas de réponse", "Compter l'essai, la fiche reste à appeler", "telephone", function () { issue({}, "Essai noté.", null, "pas_de_reponse"); }, "bleu"),
+          b("Pas intéressé", "La fiche est mise de côté", "fermer", function () { issue({ etape: "pas_interesse", rappel_le: null }, "Fiche mise de côté.", null, "pas_interesse"); }),
+          b("Ne plus appeler", "La personne l'a demandé", "bouclier", function () { issue({ etape: "ne_plus_appeler", rappel_le: null }, "C'est noté : vous ne la rappellerez pas.", null, "ne_plus_appeler"); }, "rouge")
         ), null);
       }
 
@@ -4389,17 +5200,145 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           h("p", { class: "conseil" }, icone("bouclier"), "Pas de prix, pas de contrat : votre rôle s'arrête à la mise en relation, avec l'accord de la personne.")));
 
       return {
-        titre: "Guide d'appel",
+        titre: enSession ? "Session d'appels" : "Guide d'appel",
         contenu: [
-          retour("/fiche/" + f.id, "Fiche"),
+          enSession ? barreSession(sess, f) : retour("/fiche/" + f.id, "Fiche"),
           h("div", { class: "carte carte-corps", style: { marginBottom: "14px" } },
             h("div", { style: { display: "flex", gap: "12px", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" } },
               h("div", { style: { minWidth: "0" } }, h("h1", { style: { fontSize: "23px" } }, f.societe || f.contact), h("p", { class: "attenue", style: { marginTop: "4px" } }, [f.contact, f.fonction, f.ville].filter(Boolean).join(", ")),
                 h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, mission.titre + ", pour " + mission.client)),
-              f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone) }, icone("telephone"), f.telephone) : h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone"))),
+              f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone"))),
           avant, segs, zone,
-          h("div", { class: "pied-collant" }, h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "button", onclick: menuIssue }, "Noter l'issue de l'appel"))
+          enSession
+            ? h("div", { class: "pied-collant pied-session" },
+                h("button", { class: "btn btn-grand", type: "button", onclick: function (ev) {
+                  var b = ev.currentTarget; enCours(b, true);
+                  issue({}, "Essai noté.", null, "pas_de_reponse").then(function () { if (b.isConnected) enCours(b, false); });
+                } }, icone("telephone"), "Pas de réponse"),
+                h("button", { class: "btn btn-primaire btn-grand", type: "button", onclick: menuIssue }, "Noter l'issue"))
+            : h("div", { class: "pied-collant" }, h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "button", onclick: menuIssue }, "Noter l'issue de l'appel"))
         ]
+      };
+    });
+  });
+
+  route("/session", function () {
+    return Promise.all([charger("carnet", "ap_carnet", true), charger("missions", "ap_missions")]).then(function (r) {
+      var carnet = r[0], missions = r[1], hist = historiqueSessions(), active = sessionActive();
+      var choix = lire("hiranali-session-mission") || "";
+      if (choix && !missions.some(function (m) { return m.id === choix; })) choix = "";
+      var entetePage = entete("Session d'appels", "Une file prête, un chronomètre, une issue en un geste. À la fin, le bilan est scellé.");
+      var meilleur = meilleurCreneau(hist);
+      var blocHist = hist.length ? h("section", { class: "carte" },
+        h("div", { class: "carte-titre" }, h("h2", null, "Vos sessions"), badge(String(hist.length), "gris", true)),
+        meilleur ? h("p", { class: "creneau" }, "D'après vos sessions, c'est entre " + meilleur.h + " h et " + (meilleur.h + 1) + " h que vous joignez le plus de monde : " + Math.round(meilleur.taux * 100) + " % sur " + pluriel(meilleur.n, "appel") + ".") : null,
+        h("ul", { class: "liste" }, hist.slice(0, 6).map(function (x) {
+          return h("li", null, h("a", { class: "ligne", href: "#/session/bilan?n=" + x.n },
+            h("span", { class: "tuile-mono" }, String(x.n)),
+            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, majuscule(fmtJourLong.format(new Date(x.debut)))),
+              h("div", { class: "ligne-sous" }, [pluriel(x.appels, "appel"), pluriel(x.joints, "personne jointe", "personnes jointes"), pluriel(x.interesses, "intéressé"), dureeLisible(new Date(x.fin) - new Date(x.debut))].join(", "))),
+            icone("chevron", "chevron")));
+        }))) : null;
+
+      if (active) {
+        var c = chiffresSession(active.appels), faits = Object.keys(active.faits).length;
+        return { titre: "Session d'appels", contenu: h("div", { class: "page-session" }, entetePage,
+          h("section", { class: "carte carte-corps session-reprise" },
+            h("p", { class: "surtitre" }, "Session n° " + active.n + " en cours"),
+            h("h2", null, "Commencée à " + fmtHeure.format(new Date(active.debut))),
+            h("p", { class: "attenue" }, "Fiche " + Math.min(active.file.length, faits + 1) + " sur " + active.file.length + ", " + pluriel(c.appels, "appel noté", "appels notés") + ", " + pluriel(c.joints, "personne jointe", "personnes jointes") + "."),
+            h("div", { class: "actions", style: { marginTop: "16px" } },
+              h("button", { class: "btn btn-primaire btn-grand", type: "button", onclick: reprendreSession }, icone("telephone"), "Reprendre la session"),
+              h("a", { class: "btn btn-grand", href: "#/session/bilan" }, "Terminer et sceller"))),
+          blocHist) };
+      }
+
+      var zone = h("div", { class: "session-file" });
+      var puces = missions.length > 1 ? h("div", { class: "puces", role: "group", "aria-label": "Mission de la session", style: { marginBottom: "14px" } }) : null;
+      function commencer(file, bouton) {
+        enCours(bouton, true);
+        chargerJeu().then(function (jeu) { return jeu.xpJour; }, function () { return null; }).then(function (xp0) {
+          sauverSession({ n: (hist[0] ? hist[0].n : 0) + 1, debut: new Date().toISOString(), mission: choix || null, file: file.map(function (f) { return f.id; }),
+            faits: {}, appels: [], enLigne: null, xp0: xp0, jour: cleJour(new Date()) });
+          aller("/appel/" + file[0].id);
+        });
+      }
+      function dessiner() {
+        var file = fileSession(carnet, choix), rappels = file.filter(function (f) { return f.etape === "a_rappeler"; }).length;
+        if (puces) {
+          vider(puces);
+          var clients = missions.map(function (m) { return m.client; });
+          [["", "Toutes"]].concat(missions.map(function (m) { return [m.id, clients.indexOf(m.client) === clients.lastIndexOf(m.client) ? m.client : m.titre]; })).forEach(function (o) {
+            puces.appendChild(h("button", { class: "puce", type: "button", "aria-pressed": choix === o[0] ? "true" : "false", onclick: function () { choix = o[0]; ecrire("hiranali-session-mission", choix || null); dessiner(); } }, o[1]));
+          });
+        }
+        vider(zone);
+        if (!file.length) {
+          zone.appendChild(h("div", { class: "carte" }, vide("telephone", "Personne à appeler pour l'instant", "Ajoutez des entreprises au carnet depuis la recherche. Les rappels entrent dans la file à leur heure.",
+            [h("a", { class: "btn btn-primaire", href: "#/recherche" }, icone("loupe"), "Trouver des entreprises")])));
+          return;
+        }
+        var aujourdhui = cleJour(new Date());
+        zone.appendChild(h("section", { class: "carte file-carte" },
+          h("div", { class: "file-tete" },
+            h("div", { class: "file-nombre" }, h("strong", null, fmtNombre.format(file.length)), h("span", null, file.length > 1 ? "fiches dans la file" : "fiche dans la file")),
+            h("p", null, rappels ? "D'abord " + pluriel(rappels, "rappel prévu", "rappels prévus") + ", puis " + pluriel(file.length - rappels, "entreprise") + " à appeler." : "Dans l'ordre où elles attendent dans le carnet, la plus ancienne d'abord.")),
+          h("ol", { class: "liste file-liste" }, file.slice(0, 5).map(function (f, i) {
+            var tag = f.etape === "a_rappeler" ? badge(cleJour(new Date(f.rappel_le)) === aujourdhui ? "Rappel " + fmtHeure.format(new Date(f.rappel_le)) : "Rappel en retard", "jaune", true)
+              : f.tentatives ? badge(pluriel(f.tentatives, "essai"), "gris", true) : null;
+            return h("li", { class: "ligne" }, h("span", { class: "file-rang", "aria-hidden": "true" }, String(i + 1)),
+              h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.societe ? f.contact : "", f.ville].filter(Boolean).join(", "))), tag);
+          })),
+          file.length > 5 ? h("p", { class: "file-reste" }, "Puis " + pluriel(file.length - 5, "autre fiche", "autres fiches") + ".") : null));
+        zone.appendChild(h("div", { class: "file-action" },
+          h("button", { class: "btn btn-primaire btn-grand btn-plein", type: "button", onclick: function (ev) { commencer(file, ev.currentTarget); } }, icone("telephone"), "Commencer la session"),
+          h("p", { class: "aide" }, "Arrêtez quand vous voulez : le bilan compte ce qui a été fait.")));
+      }
+      dessiner();
+      return { titre: "Session d'appels", contenu: h("div", { class: "page-session" }, entetePage, puces, zone, blocHist) };
+    });
+  });
+
+  route("/session/bilan", function () {
+    var n = Number((location.hash.match(/[?&]n=(\d+)/) || [])[1] || 0), active = n ? null : sessionActive();
+    return (active ? cloreSession(active) : Promise.resolve(null)).then(function (entree) {
+      var hist = historiqueSessions();
+      var x = entree || (n ? hist.filter(function (y) { return y.n === n; })[0] : active ? null : hist[0]);
+      var actions = h("div", { class: "actions bilan-actions" },
+        h("a", { class: "btn btn-primaire btn-grand", href: "#/session" }, icone("telephone"), "Nouvelle session"),
+        h("a", { class: "btn btn-grand", href: "#/" }, "Retour à l'accueil"));
+      if (!x) return { titre: "Session d'appels", contenu: [h("div", { class: "carte" }, vide("telephone", active ? "Session refermée sans appel" : "Aucune session scellée",
+        active ? "Aucun appel n'a été noté : il n'y a rien à sceller." : "Lancez une session : son bilan s'affichera ici."), actions)] };
+      var duree = new Date(x.fin) - new Date(x.debut), taux = x.appels ? Math.round(x.joints / x.appels * 100) : 0;
+      function chiffre(val, lib, sous, accent) {
+        return h("div", { class: "bilan-chiffre" }, h("strong", { class: accent ? "accent" : null }, fmtNombre.format(val)), h("span", null, lib), sous ? h("small", null, sous) : null);
+      }
+      return {
+        titre: "Session n° " + x.n,
+        contenu: h("div", { class: "page-bilan" },
+          h("div", { class: "enregistre bilan-sceau" },
+            sceau(x.n, x.scelle || x.fin, false, { mot: "SESSION", libelle: "session" }),
+            h("h1", null, "Session n° " + x.n + " scellée"),
+            h("p", { class: "preuve" }, fmtJourLong.format(new Date(x.debut)) + ", de " + fmtHeure.format(new Date(x.debut)) + " à " + fmtHeure.format(new Date(x.fin)) + ".")),
+          h("section", { class: "carte bilan-registre" },
+            h("div", { class: "bilan-chiffres" },
+              chiffre(x.appels, x.appels > 1 ? "appels" : "appel"),
+              chiffre(x.joints, x.joints > 1 ? "personnes jointes" : "personne jointe", "soit " + taux + " %"),
+              chiffre(x.interesses, x.interesses > 1 ? "intéressés" : "intéressé", x.interesses ? "transmis" : null, true)),
+            h("dl", { class: "cles bilan-cles" },
+              h("dt", null, "Durée"), h("dd", null, dureeLisible(duree)),
+              h("dt", null, "Au téléphone"), h("dd", null, !x.telephone ? "non mesuré" : x.telephone < 6e4 ? "moins d'une minute" : "environ " + dureeLisible(x.telephone)),
+              h("dt", null, "Rappels notés"), h("dd", null, fmtNombre.format(x.rappels)),
+              x.xp !== null && x.xp !== undefined ? [h("dt", null, "Gagné"), h("dd", null, "+" + fmtNombre.format(x.xp) + " XP")] : null),
+            x.telephone ? null : h("p", { class: "aide", style: { margin: "0 20px 18px" } }, "Le temps au téléphone se mesure quand vous composez le numéro depuis Hiranali.")),
+          h("section", { class: "carte" },
+            h("div", { class: "carte-titre" }, h("h2", null, "Le fil de la session")),
+            h("ol", { class: "liste fil-session" }, (x.detail || []).map(function (a) {
+              var iss = ISSUES_SESSION[a.issue] || [a.issue, "gris"];
+              return h("li", { class: "ligne" }, h("span", { class: "heure-agenda" }, fmtHeure.format(new Date(a.t))),
+                h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, a.societe || "Fiche")), badge(iss[0], iss[1]));
+            }))),
+          actions)
       };
     });
   });
@@ -4546,7 +5485,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
           etat.carnet = null; etat.depots = null;
           var m = missions.find(function (x) { return x.id === p.mission_id; });
           var dbl = res.statut === "doublon";
-          var fin;
+          var fin, reprise = false;
           fin = fenetre(dbl ? "Lead déjà transmis" : "Lead transmis", h("div", null,
             h("div", { class: "enregistre" },
               dbl ? h("div", { class: "succes ton-orange" }, icone("info")) : sceau(res.numero, res.depose_le),
@@ -4561,8 +5500,10 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
               h("dt", null, "Entreprise"), h("dd", null, p.societe),
               res.rappel_avant ? [h("dt", null, "Rappel promis"), h("dd", null, "avant " + jourHeure(res.rappel_avant))] : null),
             h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads ».")),
-            [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
-            { surFermeture: function () { aller("/leads"); }, ceremonie: true });
+            sessionActive() ? [h("button", { class: "btn btn-plat", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads"),
+              h("button", { class: "btn btn-primaire", type: "button", onclick: function () { reprise = true; fin.fermer(); } }, "Reprendre la session")]
+              : [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
+            { surFermeture: function () { if (reprise) reprendreSession(); else aller("/leads"); }, ceremonie: true });
           if (!dbl && navigator.vibrate && !reduit) setTimeout(function () { try { navigator.vibrate(14); } catch (e) { /* sans vibration */ } }, 560);
         }, function (e2) { enCours(bouton, false); erreur.textContent = fr(messageErreur(e2)); });
       } },
@@ -4627,9 +5568,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
         titre: "Mes leads",
         contenu: [
           entete("Mes leads", "Chaque lead transmis, son statut et votre commission.", [h("a", { class: "btn btn-primaire", href: "#/transmettre" }, icone("envoi"), "Transmettre")]),
-          h("div", { class: "grille grille-chiffres", style: { marginBottom: "14px" } },
-            h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Commissions à recevoir"), h("div", { class: "val accent" }, euros(dues))),
-            h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Commissions payées"), h("div", { class: "val" }, euros(payees)))),
+          depots.length ? cheminArgent(depots) : null,
           depots.length ? (function () {
             var mois = commissionsParMois(depots, 6), total = mois.reduce(function (t, m) { return t + m.v; }, 0);
             return h("div", { class: "grille grille-2", style: { marginBottom: "18px" } },
@@ -4640,7 +5579,9 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
                   h("div", { class: "detail-corps" }, h("table", { class: "tableau" }, h("thead", null, h("tr", null, h("th", null, "Mois"), h("th", { class: "nombre" }, "Commissions"))),
                     h("tbody", null, mois.map(function (m) { return h("tr", null, h("td", null, m.lib2), h("td", { class: "nombre" }, euros(m.v))); }),
                       h("tr", null, h("td", { style: { fontWeight: "600" } }, "Total"), h("td", { class: "nombre", style: { fontWeight: "600" } }, euros(total)))))))),
-              h("section", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Où en sont vos leads")), entonnoir(depots)));
+              h("section", { class: "carte vos-commissions" }, h("div", { class: "carte-titre" }, h("h2", null, "Vos commissions")),
+                h("div", { class: "gains-tete chiffre" }, h("div", { class: "lib" }, "Commissions à recevoir"), h("div", { class: "val accent" }, euros(dues))),
+                h("div", { class: "chiffre commissions-payees" }, h("div", { class: "lib" }, "Commissions payées"), h("div", { class: "val" }, euros(payees)))));
           })() : null,
           puces, zone
         ]
@@ -5686,6 +6627,7 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
   }
   monterFond();
   appliquerTheme();
+  ouverture();
 
   var veutDemo = /[?&]demo\b/.test(location.search);
   if (CONFIG.supabaseUrl && CONFIG.clePublique && !veutDemo) {
