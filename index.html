@@ -1793,6 +1793,12 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .notif-cle .actions { margin: 0; }
 .notif-cle-resultat { display: grid; gap: 12px; }
 .notif-cle-resultat .saisie { font-size: 12px; }
+
+/* ---------- Temps réel ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .jeton-arrive { animation: jeton-arrive 1800ms var(--ease-standard); }
+  @keyframes jeton-arrive { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--laiton) 30%, transparent), 0 0 22px color-mix(in srgb, var(--laiton) 60%, transparent); } }
+}
 </style>
 </head>
 <body>
@@ -2854,6 +2860,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     return {
       mode: "reel",
       enAttente: function () { return attente().length; },
+      jeton: function () { return jetonFrais().then(function () { return session ? session.access_token : null; }); },
       envoyerAttente: envoyerAttente,
       aSession: function () { return !!session; },
       email: function () { return session && session.user ? session.user.email : ""; },
@@ -3720,6 +3727,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         // Même écran : on garde sa place. Retour en arrière : on retrouve la sienne. Sinon, en haut.
         window.scrollTo(0, meme ? yMeme : arriere && positions[chemin] ? positions[chemin] : 0);
         placerIndic(); majPuceJeu();
+        if (apresRendu) { var suite = apresRendu; apresRendu = null; try { suite(); } catch (e) { /* l'écran reste juste */ } }
       }
       cheminAffiche = chemin;
       // Transition native entre deux écrans : la barre et le dock restent, la page glisse dans le sens du trajet.
@@ -3916,6 +3924,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   }
   function deconnecterVraiment() {
     var etaitDemo = api && api.mode === "demo";
+    couperDirect();
     return Promise.resolve(oublierNotifications()).then(function () { return api && api.deconnexion && api.deconnexion(); }).then(function () {
       viderEtat();
       if (etaitDemo) { quitterDemo(); return; }
@@ -4200,6 +4209,217 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     lireClePush().then(dessiner);
     return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), corps);
   }
+
+  /* =================================================================
+     Le temps réel : un lead change, l'écran suit.
+     Une connexion WebSocket au service Realtime de Supabase (protocole 1.0.0) et un canal privé :
+     le sien pour l'apporteur, celui de la société, celui de son client. Le message ne dit que
+     quel lead a changé ; l'écran relit ses données comme d'habitude, et le jeton avance.
+     ================================================================= */
+  var direct = { ws: null, ref: 0, canaux: {}, battement: 0, essais: 0, actif: false, jeton: null, relance: 0, cache: 0 };
+  var apresRendu = null;
+  var PAUSES_DIRECT = [1000, 2000, 5000, 10000];
+  function canauxDe(moi) {
+    if (!moi) return [];
+    if (moi.role === "apporteur") return ["ap:" + moi.id];
+    if (moi.role === "admin") return ["ap:societe"];
+    return moi.role === "client" && moi.client_id ? ["ap:client:" + moi.client_id] : [];
+  }
+  function envoyerDirect(m) { if (direct.ws && direct.ws.readyState === 1) direct.ws.send(JSON.stringify(m)); }
+  function brancherDirect() {
+    couperDirect();
+    if (!api || api.mode !== "reel" || !api.jeton || !etat.moi || !window.WebSocket || !CONFIG.supabaseUrl || !canauxDe(etat.moi).length) return;
+    direct.actif = true; direct.essais = 0;
+    ouvrirDirect();
+  }
+  function couperDirect() {
+    direct.actif = false;
+    clearInterval(direct.battement); clearTimeout(direct.relance); direct.relance = 0;
+    var ws = direct.ws;
+    direct.ws = null; direct.canaux = {};
+    if (ws) try { ws.close(); } catch (e) { /* déjà fermée */ }
+  }
+  function relancerDirect() {
+    if (!direct.actif || direct.relance) return;
+    direct.relance = setTimeout(function () { direct.relance = 0; ouvrirDirect(); }, PAUSES_DIRECT[Math.min(direct.essais++, PAUSES_DIRECT.length - 1)]);
+  }
+  function ouvrirDirect() {
+    if (!direct.actif || (direct.ws && direct.ws.readyState <= 1)) return;
+    if (navigator.onLine === false) { relancerDirect(); return; }
+    api.jeton().then(function (jeton) {
+      if (!direct.actif || !jeton || (direct.ws && direct.ws.readyState <= 1)) return;
+      direct.jeton = jeton;
+      var ws;
+      try { ws = new WebSocket(CONFIG.supabaseUrl.replace(/\/+$/, "").replace(/^http/, "ws") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(CONFIG.clePublique) + "&vsn=1.0.0"); }
+      catch (e) { relancerDirect(); return; }
+      direct.ws = ws;
+      ws.onopen = function () {
+        if (direct.ws !== ws) return;
+        canauxDe(etat.moi).forEach(rejoindreCanal);
+        clearInterval(direct.battement);
+        // Un battement toutes les 25 secondes garde la ligne ; le jeton est renouvelé au passage s'il le faut.
+        direct.battement = setInterval(function () {
+          envoyerDirect({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++direct.ref) });
+          rafraichirJetonDirect();
+        }, 25000);
+      };
+      ws.onmessage = function (e) {
+        if (direct.ws !== ws) return;
+        var m = null;
+        try { m = JSON.parse(e.data); } catch (x) { return; }
+        recevoirDirect(m);
+      };
+      ws.onclose = function () {
+        if (direct.ws !== ws) return;
+        clearInterval(direct.battement); direct.ws = null;
+        relancerDirect();
+      };
+    }, function () { relancerDirect(); });
+  }
+  function rejoindreCanal(topic) {
+    var ref = String(++direct.ref), ancien = direct.canaux[topic];
+    direct.canaux[topic] = { join: ref, ok: false, vu: !!(ancien && ancien.vu) };
+    envoyerDirect({ topic: "realtime:" + topic, event: "phx_join", ref: ref, join_ref: ref,
+      payload: { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [], private: true }, access_token: direct.jeton } });
+  }
+  function rejoindrePlusTard(topic) {
+    setTimeout(function () {
+      if (!direct.actif || !direct.ws || direct.ws.readyState !== 1) return;
+      api.jeton().then(function (j) { direct.jeton = j || direct.jeton; rejoindreCanal(topic); }, function () {});
+    }, PAUSES_DIRECT[Math.min(direct.essais++, PAUSES_DIRECT.length - 1)]);
+  }
+  function rafraichirJetonDirect() {
+    api.jeton().then(function (j) {
+      if (!j || j === direct.jeton) return;
+      direct.jeton = j;
+      Object.keys(direct.canaux).forEach(function (t) {
+        envoyerDirect({ topic: "realtime:" + t, event: "access_token", payload: { access_token: j }, ref: String(++direct.ref), join_ref: direct.canaux[t].join });
+      });
+    }, function () { /* hors réseau : au prochain battement */ });
+  }
+  function recevoirDirect(m) {
+    var topic = String(m.topic || "").replace(/^realtime:/, ""), c = direct.canaux[topic], p = m.payload || {};
+    if (!c) return;
+    if (m.event === "phx_reply" && m.ref === c.join) {
+      if (p.status === "ok") {
+        direct.essais = 0;
+        // De retour après une coupure : ce qui a changé entre-temps est relu.
+        if (c.vu) relireApresCoupure();
+        c.ok = true; c.vu = true;
+      } else {
+        c.ok = false;
+        // Un jeton périmé se remplace ; un refus durable (droits, configuration) n'est pas réessayé.
+        if (/expir/i.test(String((p.response && p.response.reason) || ""))) rejoindrePlusTard(topic);
+      }
+      return;
+    }
+    if (m.event === "broadcast" && p.event === "lead") { surLeadDirect(p.payload || {}); return; }
+    if (m.event === "phx_error" || m.event === "phx_close") { c.ok = false; if (direct.actif) rejoindrePlusTard(topic); }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !direct.actif) return;
+    direct.essais = 0;
+    if (!direct.ws || direct.ws.readyState > 1) { clearTimeout(direct.relance); direct.relance = 0; ouvrirDirect(); }
+    else rafraichirJetonDirect();
+  });
+  window.addEventListener("online", function () { if (direct.actif && !direct.ws) { direct.essais = 0; clearTimeout(direct.relance); direct.relance = 0; ouvrirDirect(); } });
+
+  // Ce que le changement dit à chacun.
+  var MOTS_LEAD = { recevable: "validé", rdv_tenu: "rendez-vous tenu", signe: "signé", deja_connu: "déjà connu du client", hors_cible: "hors cible", perdu: "perdu", annule: "annulé", doublon: "en doublon" };
+  function texteLeadDirect(d, p) {
+    if (p.commission_statut === "payee" && d.commission_statut === "payee") return "Commission payée pour le lead n° " + d.numero + (Number(d.commission) > 0 ? " : " + eurosCourt(Number(d.commission)) : "") + ".";
+    return "Lead n° " + d.numero + " " + (MOTS_LEAD[d.statut] || (STATUTS[d.statut] || [d.statut])[0].toLowerCase()) + " : " + d.societe + ".";
+  }
+  // Les jetons du chemin de l'argent, à leur place avant la mise à jour…
+  function positionsJetons() {
+    var pos = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".chemin a.jeton"), function (j) { pos[j.getAttribute("href")] = j.getBoundingClientRect(); });
+    return pos;
+  }
+  // … puis chacun glisse vers sa nouvelle étape.
+  function animerJeton(avant, id) {
+    var j = document.querySelector('.chemin a.jeton[href="#/lead/' + id + '"]');
+    if (!j) return;
+    j.classList.add("jeton-arrive");
+    setTimeout(function () { j.classList.remove("jeton-arrive"); }, 2000);
+    var a = avant["#/lead/" + id], b = j.getBoundingClientRect();
+    if (reduit || !a || !j.animate) return;
+    var dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    j.animate([{ transform: "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)" },
+      { transform: "translate(" + (dx * .45).toFixed(1) + "px," + (dy * .45 - 16).toFixed(1) + "px) scale(1.12)", offset: .55 },
+      { transform: "none" }], { duration: 1100, easing: "cubic-bezier(.3, 0, .2, 1)" });
+  }
+  function surLeadDirect(p) {
+    if (!p || !p.id || !etat.moi) return;
+    // Ses propres gestes : l'écran est déjà à jour.
+    if (p.par && p.par === etat.moi.id) return;
+    var role = etat.moi.role, chemin = cheminAffiche || "";
+    if (role === "apporteur") {
+      var avant = positionsJetons();
+      etat.progression = null;
+      charger("depots", "ap_mes_depots", true).then(function (depots) {
+        var d = depots.filter(function (x) { return x.id === p.id; })[0];
+        if (!d) return;
+        toast(texteLeadDirect(d, p));
+        majPuceJeu(true);
+        if (chemin === "/" || chemin === "/leads" || chemin === "/lead/" + d.id) { apresRendu = function () { animerJeton(avant, d.id); }; rendre(); }
+      }, function () { /* relu au prochain affichage */ });
+      return;
+    }
+    // La société et le client : la liste se met à jour, sans toucher à une fiche en cours de saisie.
+    if (role === "admin") etat.admin.depots = null; else etat.client.depots = null;
+    if (p.quoi === "insert" && p.statut === "recu") toast("Nouveau lead n° " + p.numero + ".");
+    if (chemin === (role === "admin" ? "/a/leads" : "/c/leads")) rendre();
+  }
+  var relireApresCoupure = debounce(function () {
+    if (!etat.moi) return;
+    var role = etat.moi.role, chemin = cheminAffiche || "";
+    if (role === "apporteur") { etat.depots = null; etat.progression = null; if (chemin === "/" || chemin === "/leads") rendre(); }
+    else if (role === "admin") { etat.admin.depots = null; if (chemin === "/a/leads") rendre(); }
+    else { etat.client.depots = null; if (chemin === "/c/leads") rendre(); }
+  }, 400);
+
+  /* La session d'appels suit l'apporteur d'un appareil à l'autre : l'appareil garde sa copie et l'envoie,
+     et, à l'ouverture, reprend la plus récente des deux. Les bilans s'additionnent, trente au plus. */
+  var envoiSession = 0, sessionAEnvoyer = null, synchroSessions = null;
+  function sessionsPartagees() { return !!(api && api.mode === "reel" && etat.moi && etat.moi.role === "apporteur"); }
+  function sessionBrute() { try { var s = JSON.parse(lire(cleSession("session")) || "null"); return s && s.debut && Array.isArray(s.file) ? s : null; } catch (e) { return null; } }
+  function envoyerSession(nom, args) { if (sessionsPartagees()) api.rpc(nom, args).catch(function () { /* repartira à la prochaine synchronisation */ }); }
+  function envoyerSessionEnAttente() {
+    clearTimeout(envoiSession);
+    var s = sessionAEnvoyer;
+    sessionAEnvoyer = null;
+    if (s) envoyerSession("ap_session_poser", { p: { session: s } });
+  }
+  // L'application passe en arrière-plan : la dernière modification part tout de suite.
+  document.addEventListener("visibilitychange", function () { if (document.hidden) envoyerSessionEnAttente(); });
+  function synchroniserSessions() {
+    if (!sessionsPartagees()) return Promise.resolve();
+    if (synchroSessions) return synchroSessions;
+    synchroSessions = api.rpc("ap_sessions").then(function (r) {
+      r = r || {};
+      var serveur = Array.isArray(r.historique) ? r.historique : [], local = historiqueSessions(), parDebut = {}, connus = {};
+      serveur.forEach(function (x) { if (x && x.debut) { connus[x.debut] = true; parDebut[x.debut] = x; } });
+      local.forEach(function (x) { if (x && x.debut && !parDebut[x.debut]) parDebut[x.debut] = x; });
+      var hist = Object.keys(parDebut).map(function (k) { return parDebut[k]; }).sort(function (a, b) { return a.debut < b.debut ? 1 : -1; }).slice(0, 30);
+      ecrire(cleSession("sessions"), JSON.stringify(hist));
+      local.forEach(function (x) { if (x && x.debut && !connus[x.debut]) envoyerSession("ap_session_sceller", { p: { entree: x } }); });
+      var L = sessionBrute(), S = r.active && r.active.debut ? r.active : null;
+      // Scellée ailleurs : elle est close ici aussi.
+      if (L && parDebut[L.debut]) { ecrire(cleSession("session"), null); L = null; }
+      if (S && parDebut[S.debut]) S = null;
+      if (S && (!L || (S.maj || S.debut) > (L.maj || L.debut))) {
+        // Une autre session, plus récente, a été ouverte ailleurs : celle d'ici est scellée si elle a servi.
+        if (L && L.debut !== S.debut && L.appels.length) return cloreSession(L).then(function () { ecrire(cleSession("session"), JSON.stringify(S)); });
+        ecrire(cleSession("session"), JSON.stringify(S));
+      } else if (L && (S || L.appels.length)) envoyerSession("ap_session_poser", { p: { session: L } });
+      // Sans appel noté, une session que le serveur n'a plus a sans doute été refermée ailleurs : elle n'y retourne pas.
+    }, function () { /* hors réseau : la copie de l'appareil fait foi */ }).then(function () { synchroSessions = null; });
+    return synchroSessions;
+  }
+  // Pour un écran de session : la synchronisation, mais jamais plus d'une seconde et demie d'attente.
+  function synchroCourte() { return Promise.race([synchroniserSessions(), new Promise(function (ok) { setTimeout(ok, 1500); })]); }
 
   /* =================================================================
      La vitrine : la page publique, pour qui n'est pas connecté.
@@ -4824,6 +5044,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       monterCoquille();
       if (!location.hash || location.hash === "#" || /^#\/(connexion|decouvrir)$/.test(location.hash)) location.replace("#" + ACCUEILS[moi.role]);
       rendre();
+      brancherDirect();
+      synchroniserSessions();
     }).catch(function (e) {
       if (e && (e.code === "session" || e.statut === 401)) { allerConnexion(e.code === "session" ? e.message : ""); return; }
       ecranAcces([h("h1", null, "La plateforme ne répond pas"), h("p", { class: "sous" }, messageErreur(e)), h("button", { class: "btn btn-primaire btn-plein", type: "button", onclick: ouvrir }, "Réessayer")]);
@@ -5137,7 +5359,16 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     if (Date.now() - new Date(s.debut).getTime() > 12 * 36e5) { cloreSession(s); return null; }
     return s;
   }
-  function sauverSession(s) { ecrire(cleSession("session"), s ? JSON.stringify(s) : null); }
+  function sauverSession(s) {
+    var avant = s ? null : sessionBrute();
+    if (s) s.maj = new Date().toISOString();
+    ecrire(cleSession("session"), s ? JSON.stringify(s) : null);
+    if (!sessionsPartagees()) return;
+    clearTimeout(envoiSession);
+    sessionAEnvoyer = s;
+    if (s) envoiSession = setTimeout(envoyerSessionEnAttente, 900);
+    else if (avant) envoyerSession("ap_session_poser", { p: { session: null, debut: avant.debut } });
+  }
   function historiqueSessions() {
     var a = null;
     try { a = JSON.parse(lire(cleSession("sessions")) || "[]"); } catch (e) { a = null; }
@@ -5214,9 +5445,10 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       var entree = { n: s.n, debut: s.debut, fin: s.appels[s.appels.length - 1].t, scelle: new Date().toISOString(), mission: s.mission || null,
         appels: c.appels, joints: c.joints, interesses: c.interesses, rappels: c.rappels, telephone: c.telephone, xp: gain,
         detail: s.appels.map(function (a) { return { t: a.t, issue: a.issue, societe: a.societe }; }) };
-      var hist = historiqueSessions().filter(function (x) { return x.n !== entree.n; });
+      var hist = historiqueSessions().filter(function (x) { return x.debut !== entree.debut; });
       hist.unshift(entree);
       ecrire(cleSession("sessions"), JSON.stringify(hist.slice(0, 30)));
+      envoyerSession("ap_session_sceller", { p: { entree: entree } });
       return entree;
     });
   }
@@ -6410,7 +6642,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   });
 
   route("/session", function () {
-    return Promise.all([charger("carnet", "ap_carnet", true), charger("missions", "ap_missions")]).then(function (r) {
+    return Promise.all([charger("carnet", "ap_carnet", true), charger("missions", "ap_missions"), synchroCourte()]).then(function (r) {
       var carnet = r[0], missions = r[1], hist = historiqueSessions(), active = sessionActive();
       var choix = lire("hiranali-session-mission") || "";
       if (choix && !missions.some(function (m) { return m.id === choix; })) choix = "";

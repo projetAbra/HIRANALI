@@ -125,6 +125,14 @@ with sync_playwright() as p:
     ctx.set_default_timeout(10000)
     page = ctx.new_page()
     page.on("pageerror", lambda e: erreurs.append(f"pageerror: {e}"))
+    # Le temps réel se lit trame par trame en cas d'échec.
+    trames = []
+    def suivre_ws(ws):
+        trames.append("ouverte " + ws.url.split("?")[0])
+        ws.on("framesent", lambda f: trames.append("→ " + str(f)[:220]))
+        ws.on("framereceived", lambda f: trames.append("← " + str(f)[:220]))
+        ws.on("close", lambda w: trames.append("fermée"))
+    page.on("websocket", suivre_ws)
     # Hors réseau, le navigateur signale chaque requête coupée : c'est attendu.
     page.on("console", lambda m: erreurs.append(f"console.error: {m.text}") if m.type == "error" and "403" not in m.text and "400" not in m.text and "422" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text else None)
     try:
@@ -351,6 +359,84 @@ with sync_playwright() as p:
         expect(page.get_by_text("150,00 € due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
 
+        # Temps réel : la société paie la commission sur un autre appareil ; ici, sans rien toucher,
+        # le message arrive et le jeton passe à « Payé ». Le canal d'un autre reste fermé.
+        for _ in range(50):
+            if stats()["canaux"] >= 1:
+                break
+            page.wait_for_timeout(200)
+        assert stats()["canaux"] >= 1, "le canal de l’apporteur aurait dû s’ouvrir"
+        refus = page.evaluate("""async () => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          return await new Promise((ok) => {
+            const ws = new WebSocket('ws://localhost:54321/realtime/v1/websocket?apikey=sb_publishable_test&vsn=1.0.0');
+            ws.onopen = () => ws.send(JSON.stringify({ topic: 'realtime:ap:societe', event: 'phx_join', ref: '1', join_ref: '1',
+              payload: { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, postgres_changes: [], private: true }, access_token: s.access_token } }));
+            ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.event === 'phx_reply') { ws.close(); ok(m.payload.status + ' ' + (m.payload.response.reason || '')); } };
+            setTimeout(() => ok('délai'), 5000);
+          });
+        }""")
+        assert refus.startswith("error Unauthorized"), "un apporteur ne doit pas écouter la société : " + refus
+        paye = page.locator(".chemin .etape-paye .chemin-legende strong")
+        expect(paye).to_have_text("0")
+        ctx2 = nav.new_context(locale="fr-FR", timezone_id="Europe/Paris", viewport={"width": 1280, "height": 860})
+        ctx2.set_default_timeout(10000)
+        p2 = ctx2.new_page()
+        connexion(p2, "admin@societe.fr", "Admin-Essai-2026")
+        p2.get_by_role("button", name=re.compile("Signés")).click()
+        p2.get_by_role("link", name=re.compile("Boulangerie Test")).first.click()
+        p2.get_by_label("Statut de la commission").select_option("payee")
+        p2.get_by_role("button", name="Enregistrer").click()
+        expect(p2.get_by_text("Lead mis à jour.")).to_be_visible()
+        ctx2.close()
+        expect(page.get_by_text(re.compile(r"Commission payée pour le lead n°\s1\s:\s150\s€\."))).to_be_visible()
+        expect(paye).to_have_text("1")
+        expect(page.locator('.chemin .etape-paye a.jeton')).to_have_count(1)
+        assert stats()["diffusions"] >= 1
+        page.screenshot(path=str(CAPTURES / "reel-04b-temps-reel.png"), full_page=True)
+
+        # La session d'appels suit l'apporteur : commencée sur le téléphone, reprise et scellée sur l'ordinateur,
+        # son bilan revient dans l'historique du téléphone, où elle n'est plus « en cours ».
+        def sessions_serveur(p):
+            return p.evaluate("""async () => {
+              const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+              const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+              return await (await fetch('http://localhost:54321/rest/v1/rpc/ap_sessions', { method: 'POST', headers: h, body: '{}' })).json();
+            }""")
+        page.goto(SITE + "#/session")
+        page.get_by_role("button", name="Commencer la session").click()
+        expect(page).to_have_url(re.compile(r"#/appel/[0-9a-f-]{36}$"))
+        for _ in range(40):
+            if sessions_serveur(page).get("active"):
+                break
+            page.wait_for_timeout(150)
+        assert sessions_serveur(page)["active"]["n"] == 1, "la session commencée aurait dû partir au serveur"
+        ctx3 = nav.new_context(locale="fr-FR", timezone_id="Europe/Paris", viewport={"width": 1280, "height": 860})
+        ctx3.set_default_timeout(10000)
+        p3 = ctx3.new_page()
+        p3.on("pageerror", lambda e: erreurs.append(f"pageerror (ordinateur) : {e}"))
+        connexion(p3, "apporteur@test.fr", "Apporteur-Essai-2026")
+        p3.goto(SITE + "#/session")
+        expect(p3.get_by_text(re.compile(r"Session n°\s1 en cours"))).to_be_visible()
+        p3.get_by_role("button", name="Reprendre la session").click()
+        expect(p3).to_have_url(re.compile(r"#/appel/"))
+        p3.locator(".pied-session").get_by_role("button", name="Pas de réponse").click()
+        expect(p3.get_by_text(re.compile(r"^Essai noté\."))).to_be_visible()
+        p3.goto(SITE + "#/session/bilan")
+        expect(p3.get_by_role("heading", name=re.compile(r"Session n°\s1 scellée"))).to_be_visible()
+        for _ in range(40):
+            if sessions_serveur(p3).get("historique"):
+                break
+            p3.wait_for_timeout(150)
+        r = sessions_serveur(p3)
+        assert r["active"] is None and [x["appels"] for x in r["historique"]] == [1], r
+        ctx3.close()
+        page.goto(SITE + "#/session")
+        expect(page.locator('a[href="#/session/bilan?n=1"]')).to_have_count(1)
+        expect(page.get_by_text(re.compile(r"Session n°\s1 en cours"))).to_have_count(0)
+        assert page.evaluate("() => Object.keys(localStorage).filter((k) => k.startsWith('hiranali-session:') && localStorage.getItem(k)).length") == 0, "la session scellée ailleurs aurait dû se refermer ici"
+        page.screenshot(path=str(CAPTURES / "reel-04c-session-partagee.png"), full_page=True)
+
         # --- Droits : un membre de la société en gestion, sans argent ni accès ---
         deconnexion(page)
         expect(page.get_by_text("Recevoir")).to_have_count(0)
@@ -397,10 +483,15 @@ with sync_playwright() as p:
             print("ÉCHEC à", page.url, "| toasts :", page.locator(".toasts").inner_text(timeout=1000).replace("\n", " / "))
         except Exception:
             pass
+        try:
+            print("passerelle :", stats())
+            print("\n".join(trames[-25:]))
+        except Exception:
+            pass
         erreurs.append(f"parcours réel : {e}")
     nav.close()
 
 if erreurs:
     print("\n".join(erreurs))
     sys.exit(1)
-print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, hors réseau, notifications chiffrées, client, admin, commission, refus serveur, rafraîchissement, droits).")
+print("Parcours réel de bout en bout : OK (connexion, mots de passe, charte, transmission, hors réseau, notifications chiffrées, client, admin, commission, temps réel, session partagée, refus serveur, rafraîchissement, droits).")

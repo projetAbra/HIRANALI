@@ -3,13 +3,15 @@
 //  * les appels /rest/v1/rpc/ exécutés sur la vraie base (PGlite + migration), avec les rôles de Supabase ;
 //  * /functions/v1/comptes et /functions/v1/push servis par le vrai code des fonctions ;
 //  * un faux service de notifications (https://push.test/) qui garde chaque message reçu, lisible sur /__push ;
+//  * le temps réel : un serveur WebSocket qui parle le protocole Realtime 1.0.0 (phx_join, heartbeat, broadcast),
+//    vérifie chaque canal avec ap_canal_permis et relaie ce que la base envoie par realtime.send ;
 //  * la page elle-même, configurée pour viser cette passerelle.
 // Lancer : node passerelle.mjs (ports 54321 et 8080)
 import http from 'node:http';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 
 const PORT_API = 54321;
@@ -43,6 +45,20 @@ await db.exec(readFileSync(new URL('../../supabase/migrations/0006_doublons_carn
 await db.exec(readFileSync(new URL('../../supabase/migrations/0007_rappel_engagement.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0008_vitrine.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0009_notifications.sql', ici), 'utf8'));
+// Le schéma realtime de Supabase, en plus simple : realtime.send écrit le message et prévient la passerelle.
+await db.exec(`
+  create schema realtime;
+  create table realtime.messages (topic text, extension text, payload jsonb, event text, private boolean, inserted_at timestamptz default now());
+  alter table realtime.messages enable row level security;
+  create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language plpgsql as $$
+  begin
+    insert into realtime.messages (topic, extension, payload, event, private) values (send.topic, 'broadcast', send.payload, send.event, send.private);
+    perform pg_notify('temps_reel', json_build_object('topic', send.topic, 'event', send.event, 'payload', send.payload)::text);
+  end $$;
+`);
+await db.exec(readFileSync(new URL('../../supabase/migrations/0011_temps_reel.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0012_sessions.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.
@@ -53,7 +69,7 @@ function enFile(fn) { const p = file.then(fn, fn); file = p.then(() => {}, () =>
 const mdp = new Map();          // id -> mot de passe
 const rafraichir = new Map();   // jeton de rafraîchissement -> id
 const codes = new Map();        // adresse -> code de connexion en attente
-const stats = { connexions: 0, rafraichissements: 0, mails: 0 };
+const stats = { connexions: 0, rafraichissements: 0, mails: 0, canaux: 0, refus: 0, diffusions: 0, jetons: 0 };
 const DUREE = 3600;
 
 function b64(o) { return Buffer.from(JSON.stringify(o)).toString('base64url'); }
@@ -157,7 +173,7 @@ function lireCorps(req) {
   return new Promise((ok) => { let d = ''; req.on('data', (c) => { d += c; }); req.on('end', () => ok(d)); });
 }
 
-http.createServer(async (req, res) => {
+const serveurApi = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
   const url = new URL(req.url, BASE);
   const brut = await lireCorps(req);
@@ -242,7 +258,72 @@ http.createServer(async (req, res) => {
     res.end(t); return;
   }
   envoyer(res, 404, { message: 'inconnu : ' + chemin });
-}).listen(PORT_API, () => console.log('passerelle prête sur ' + BASE));
+});
+serveurApi.listen(PORT_API, () => console.log('passerelle prête sur ' + BASE));
+
+// --- Le temps réel (ce que fait Realtime) ----------------------------------------------------
+const abonnes = new Map();   // canal -> prises abonnées
+function trame(texte) {
+  const d = Buffer.from(texte);
+  let tete;
+  if (d.length < 126) tete = Buffer.from([0x81, d.length]);
+  else if (d.length < 65536) { tete = Buffer.alloc(4); tete[0] = 0x81; tete[1] = 126; tete.writeUInt16BE(d.length, 2); }
+  else { tete = Buffer.alloc(10); tete[0] = 0x81; tete[1] = 127; tete.writeBigUInt64BE(BigInt(d.length), 2); }
+  return Buffer.concat([tete, d]);
+}
+async function messageWs(m, ecrire, sujets, prise) {
+  const canal = String(m.topic || '').replace(/^realtime:/, '');
+  const repondre = (statut, reponse) => ecrire({ topic: m.topic, event: 'phx_reply', payload: { status: statut, response: reponse }, ref: m.ref, join_ref: m.join_ref });
+  if (m.event === 'heartbeat') { repondre('ok', {}); return; }
+  if (m.event === 'access_token') { stats.jetons++; return; }
+  if (m.event === 'phx_leave') { sujets.delete(canal); abonnes.get(canal)?.delete(prise); repondre('ok', {}); return; }
+  if (m.event !== 'phx_join') return;
+  const p = lireJwt(m.payload && m.payload.access_token);
+  if (!p) { stats.refus++; repondre('error', { reason: 'InvalidJWTExpiration: Token has expired' }); return; }
+  const [s, permis] = await rpc('ap_canal_permis', { p_topic: canal }, 'authenticated', p.sub);
+  if (s !== 200 || permis !== true) { stats.refus++; repondre('error', { reason: 'Unauthorized: You do not have permissions to read from this Channel topic: ' + canal }); return; }
+  sujets.add(canal);
+  if (!abonnes.has(canal)) abonnes.set(canal, new Set());
+  abonnes.get(canal).add(prise);
+  stats.canaux++;
+  repondre('ok', { postgres_changes: [] });
+}
+serveurApi.on('upgrade', (req, prise) => {
+  const u = new URL(req.url, BASE);
+  if (u.pathname !== '/realtime/v1/websocket' || u.searchParams.get('apikey') !== PUBLIQUE || u.searchParams.get('vsn') !== '1.0.0') { prise.destroy(); return; }
+  const accepte = createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  prise.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accepte + '\r\n\r\n');
+  let tampon = Buffer.alloc(0);
+  const sujets = new Set();
+  const ecrire = (o) => { try { prise.write(trame(JSON.stringify(o))); } catch { /* prise fermée */ } };
+  prise.on('data', (morceau) => {
+    tampon = Buffer.concat([tampon, morceau]);
+    while (tampon.length >= 2) {
+      const op = tampon[0] & 0x0f, masque = tampon[1] & 0x80;
+      let long = tampon[1] & 0x7f, pos = 2;
+      if (long === 126) { if (tampon.length < 4) return; long = tampon.readUInt16BE(2); pos = 4; }
+      else if (long === 127) { if (tampon.length < 10) return; long = Number(tampon.readBigUInt64BE(2)); pos = 10; }
+      const cle = masque ? tampon.subarray(pos, pos + 4) : null;
+      if (masque) pos += 4;
+      if (tampon.length < pos + long) return;
+      let charge = Buffer.from(tampon.subarray(pos, pos + long));
+      if (cle) for (let i = 0; i < charge.length; i++) charge[i] ^= cle[i % 4];
+      tampon = tampon.subarray(pos + long);
+      if (op === 8) { prise.end(); return; }
+      if (op === 1) { let m = null; try { m = JSON.parse(charge.toString()); } catch { continue; } messageWs(m, ecrire, sujets, prise); }
+    }
+  });
+  const fin = () => sujets.forEach((c) => abonnes.get(c)?.delete(prise));
+  prise.on('close', fin);
+  prise.on('error', fin);
+});
+await db.listen('temps_reel', (texte) => {
+  const m = JSON.parse(texte);
+  for (const prise of abonnes.get(m.topic) || []) {
+    stats.diffusions++;
+    try { prise.write(trame(JSON.stringify({ topic: 'realtime:' + m.topic, event: 'broadcast', payload: { event: m.event, payload: m.payload, type: 'broadcast', meta: { id: randomUUID() } }, ref: null }))); } catch { /* prise fermée */ }
+  }
+});
 
 // --- La page, configurée pour la passerelle ------------------------------------------
 const page = readFileSync(new URL('../../index.html', ici), 'utf8')
