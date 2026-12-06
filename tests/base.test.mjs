@@ -69,6 +69,10 @@ await db.exec(doublonsSql);
 const rappelSql = readFileSync(new URL('../supabase/migrations/0007_rappel_engagement.sql', import.meta.url), 'utf8');
 await db.exec(rappelSql);
 await db.exec(rappelSql);
+// L'horodatage qualifié (0015) redéfinit les listes de leads et ajoute un déclencheur au dépôt : posé deux fois aussi.
+const horodatageSql = readFileSync(new URL('../supabase/migrations/0015_horodatage.sql', import.meta.url), 'utf8');
+await db.exec(horodatageSql);
+await db.exec(horodatageSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {

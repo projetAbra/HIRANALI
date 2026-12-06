@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0B111D">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="Hiranali. Juste des adultes qui parlent d’affaires. L’espace des apporteurs d’affaires indépendants : trouver des entreprises, guider l’appel, transmettre des leads horodatés.">
+<meta name="description" content="Hiranali, l’espace des apporteurs d’affaires indépendants : les entreprises à appeler, le guide pendant l’appel, des leads horodatés et prouvés, des commissions suivies jusqu’au paiement.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hiranali">
 <meta property="og:title" content="Hiranali">
-<meta property="og:description" content="Juste des adultes qui parlent d’affaires. L’espace des apporteurs d’affaires indépendants.">
+<meta property="og:description" content="Trouvez qui appeler. Prouvez que le lead est à vous. Encaissez. L’espace des apporteurs d’affaires indépendants.">
 <meta property="og:image" content="https://projetabra.github.io/HIRANALI/marque/apercu.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:alt" content="Hiranali. Juste des adultes qui parlent d’affaires.">
@@ -222,6 +222,13 @@ input, textarea, select, .mono, .secret { font-variant-ligatures: none; }
 }
 .marque { display: flex; align-items: center; gap: 9.2px; min-width: 0; text-decoration: none; color: var(--texte); }
 .marque-signe { width: 30px; height: 30px; flex: none; color: var(--texte); }
+.preuve-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.preuve-tete h2 { margin: 0; }
+.preuve-tete svg { width: 20px; height: 20px; color: var(--laiton); flex: none; }
+.preuve-note { margin: 12px 0 14px; }
+.preuve-attente { color: var(--texte-2); }
+.preuve-faite { display: inline-flex; align-items: center; gap: 6px; }
+.preuve-faite svg { width: 16px; height: 16px; color: var(--laiton); flex: none; }
 .marque-mot { display: block; height: 1.047em; width: auto; }
 .marque-mot .mot-point { fill: var(--laiton); }
 .marque-nom:has(> .marque-mot) { padding-top: 0; flex: none; }
@@ -792,7 +799,7 @@ dialog.video-dlg::backdrop { background: rgba(3, 5, 10, .94); }
 /* =====================================================================
    Accueil de l'apporteur
    ===================================================================== */
-.accueil { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "salut" "action" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
+.accueil { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "salut" "action" "racc" "rappels" "gains" "missions" "suite"; }
 .accueil > * { min-width: 0; }
 .z-guide-pile { display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); }
 .z-guide-pile > .carte { margin: 0; }
@@ -807,11 +814,29 @@ dialog.video-dlg::backdrop { background: rgba(3, 5, 10, .94); }
 .z-salut .sous { margin: 10px 0 0; color: var(--texte-2); font-size: 16.5px; line-height: 1.45; max-width: 34ch; }
 .z-heros { grid-area: heros; } .z-racc { grid-area: racc; } .z-defis { grid-area: defis; } .z-rappels { grid-area: rappels; }
 .z-gains { grid-area: gains; } .z-succes { grid-area: succes; } .z-missions { grid-area: missions; } .z-guide { grid-area: guide; }
-.accueil.avec-video { grid-template-areas: "salut" "action" "video" "heros" "racc" "rappels" "defis" "gains" "succes" "missions" "guide"; }
+.accueil.avec-video { grid-template-areas: "salut" "action" "video" "racc" "rappels" "gains" "missions" "suite"; }
 .z-video { grid-area: video; }
+.z-suite { grid-area: suite; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.accueil .z-suite > .carte {
+  margin: 0; padding-left: 0; padding-right: 0; background: none; border: 0; border-radius: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid var(--filet-fort);
+}
+.ligne-progression .bande-rang { width: 40px; height: 40px; font-size: 22px; }
+.ligne-progression .ligne-sous { white-space: normal; line-height: 1.4; }
+.progression-jauge { margin-top: 9px; max-width: 220px; }
+.video-offerte { position: relative; }
+.video-offerte > .carte-video { width: 100%; margin: 0; padding-right: 44px; }
+.video-marge { margin-bottom: 14px; }
+.video-masquer {
+  position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  border: 0; background: none; color: var(--texte-3); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard);
+}
+.video-masquer:hover { color: var(--texte); background: var(--fond-4); }
+.video-masquer svg { width: 16px; height: 16px; }
 @media (min-width: 1100px) {
-  .accueil { gap: 18px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "salut action" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
-  .accueil.avec-video { grid-template-areas: "salut action" "video video" "heros rappels" "racc racc" "gains defis" "missions succes" "guide guide"; }
+  .accueil { gap: 18px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "salut action" "racc racc" "rappels gains" "missions suite"; }
+  .accueil.avec-video { grid-template-areas: "salut action" "video video" "racc racc" "rappels gains" "missions suite"; }
   .z-salut { align-self: center; }
   .z-guide-pile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .z-salut h1 { font-size: 58px; }
@@ -1634,8 +1659,9 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-pause:hover { border-color: rgba(221, 189, 117, .7); }
 .vit-pause:active { transform: scale(.92); }
 .vit-pause svg { width: 15px; height: 15px; }
-.vit-titre { font-family: var(--serif); font-weight: 400; font-size: clamp(50px, 4.4vw + 33px, 108px); line-height: .96; letter-spacing: -0.018em; color: var(--vit-ivoire); }
-@media (min-width: 960px) { .vit-titre { max-width: 10ch; } }
+.vit-titre { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 2.6vw + 33px, 82px); line-height: .98; letter-spacing: -0.016em; color: var(--vit-ivoire); }
+.vit-titre > span { display: block; }
+.vit-titre > span + span { margin-top: .08em; }
 .vit-chapeau { margin-top: 18px; max-width: 37ch; font-size: clamp(17px, .45vw + 15.2px, 21px); line-height: 1.52; color: var(--texte-2); }
 .vit-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .vit-actions:empty { display: none; }
@@ -1645,7 +1671,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-film-rond { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--metal); color: var(--sur-laiton); box-shadow: 0 0 18px rgba(243, 226, 174, .3); }
 .vit-film-rond svg { width: 13px; height: 13px; margin-left: 2px; }
 @media (min-width: 960px) {
-  .vit-heros { min-height: 100vh; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: clamp(32px, 5vw, 96px); padding-top: 96px; padding-bottom: 56px; }
+  .vit-heros { min-height: 100vh; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; column-gap: clamp(32px, 5vw, 96px); padding-top: 96px; padding-bottom: 56px; }
   .vit-heros-radar { order: 0; }
   .vit-radar { width: min(100%, calc(100vh - 240px)); }
 }
@@ -1657,11 +1683,66 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-chap-texte p, .vit-fin > p { margin-top: 14px; max-width: 40ch; font-size: clamp(16.5px, .4vw + 15px, 19.5px); line-height: 1.55; color: var(--texte-2); }
 .vit-chap-texte h2 + p { margin-top: 22px; }
 .vit-chap-visuel { min-width: 0; }
-.vit-chap-visuel > .carte, .vit-chemin { max-width: 560px; }
+.vit-chap-visuel > .carte, .vit-chemin { max-width: 600px; }
+.vit-chap-corps { margin-top: 22px; }
+.vit-chap-texte .vit-chap-corps > p:first-child { margin-top: 0; }
+@media (max-width: 959px) { .vit-chap { padding-top: 56px; padding-bottom: 56px; } }
 @media (min-width: 960px) {
-  .vit-chap { min-height: 100vh; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: clamp(32px, 6vw, 112px); }
+  .vit-chap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; column-gap: clamp(32px, 6vw, 112px); padding-top: clamp(84px, 7vw, 124px); padding-bottom: clamp(84px, 7vw, 124px); }
   .vit-chap-visuel > .carte, .vit-chemin { margin-left: auto; }
+  /* En miroir : l'interface d'abord */
+  .vit-chap-inverse { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .vit-chap-inverse .vit-chap-texte { order: 2; }
+  .vit-chap-inverse .vit-chap-visuel > .carte { margin-left: 0; margin-right: auto; }
+  /* Au centre : le titre au-dessus, la preuve en pleine largeur */
+  .vit-chap-centre { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 44px; }
+  .vit-chap-centre .vit-chap-texte { text-align: center; }
+  .vit-chap-centre .vit-chap-texte h2 { max-width: 16ch; margin: 0 auto; }
+  .vit-chap-centre .vit-chap-texte p { max-width: 54ch; margin-left: auto; margin-right: auto; }
+  .vit-chap-centre .vit-chap-visuel { width: 100%; max-width: 1060px; }
+  /* En large : le titre à gauche, le texte à droite, le chemin sur toute la largeur */
+  .vit-chap-large { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
+  .vit-chap-large .vit-chap-texte { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: clamp(32px, 6vw, 112px); align-items: end; }
+  .vit-chap-large .vit-chap-texte h2 { max-width: 12ch; }
+  .vit-chap-large .vit-chap-corps { margin-top: 0; padding-bottom: 6px; }
+  .vit-chap-large .vit-chemin { max-width: none; margin: 0; }
 }
+/* La preuve : le sceau et l'extrait du registre */
+.vit-preuve { display: grid; gap: 18px; }
+.vit-preuve > .carte { margin: 0; max-width: none; }
+.vit-preuve .vit-sceau { align-content: center; }
+@media (min-width: 860px) { .vit-preuve { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.vit-registre { padding: 24px 26px 26px; text-align: left; }
+.vit-registre-tete { margin: 0; font: 400 30px/1.05 var(--serif); color: var(--vit-ivoire); }
+.vit-registre dl { margin: 6px 0 0; }
+.vit-registre dt { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--filet); font-size: 13px; font-weight: 560; color: var(--texte-3); }
+.vit-registre dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--texte); }
+.vit-registre dd small { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 400; line-height: 1.45; color: var(--texte-2); }
+.vit-empreinte { font-family: var(--mono); font-size: 15px; font-weight: 500; letter-spacing: .02em; color: var(--laiton-clair); overflow-wrap: anywhere; }
+.vit-registre-note { margin: 18px 0 0; padding: 14px 16px; border-radius: var(--rayon-petit); border: 1px solid color-mix(in srgb, var(--laiton) 26%, transparent);
+  background: color-mix(in srgb, var(--laiton) 7%, transparent); font-size: 14.5px; line-height: 1.5; color: var(--texte-2); }
+.vit-registre-note[hidden] { display: none; }
+/* Sur téléphone : la page raccourcit sans rien perdre d'essentiel */
+@media (max-width: 859px) {
+  .vit-preuve .vit-sceau { padding: 26px 20px 20px; }
+  .vit-preuve .vit-sceau-place, .vit-preuve .vit-sceau-place .sceau { width: 150px; height: 150px; }
+  .vit-preuve .vit-sceau-titre { margin-top: 12px; font-size: 30px; }
+}
+@media (max-width: 599px) {
+  .vit-liste .liste > li:nth-child(n+4) { display: none; }
+  .vit-chemin .chemin-jetons { width: 61px; }
+  .vit-chemin .jeton { width: 28px; height: 28px; font-size: 10.5px; }
+}
+/* Les précisions de la candidature, repliées */
+.vit-plus { margin: 4px 0 10px; border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.vit-plus > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 2px; cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: 600; color: var(--texte); -webkit-tap-highlight-color: transparent; }
+.vit-plus > summary::-webkit-details-marker { display: none; }
+.vit-plus > summary small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--texte-3); }
+.vit-plus > summary .chevron { flex: none; color: var(--texte-3); transform: rotate(90deg); transition: transform var(--dur-base) var(--ease-standard); }
+.vit-plus[open] > summary .chevron { transform: rotate(-90deg); }
+.vit-plus > summary:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2px; border-radius: 8px; }
+.vit-plus-corps { padding: 2px 0 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .vitrine.anime .vit-chap .vit-chap-texte { transition: opacity 700ms var(--ease-standard), transform 800ms var(--ease-enter); }
   .vitrine.anime .vit-chap:not(.vu) .vit-chap-texte { opacity: 0; transform: translateY(18px); }
@@ -1774,6 +1855,9 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 /* La fin, le pied */
 .vit-fin { max-width: var(--vit-large); margin: 0 auto; padding: 48px var(--vit-marge) 80px; }
 .vit-fin h2 { max-width: 14ch; }
+/* La signature : le slogan, une fois tout dit */
+.vit-fin > p.vit-signature { margin-top: 72px; padding-top: 28px; max-width: 24ch; border-top: 1px solid rgba(221, 189, 117, .24);
+  font: italic 400 clamp(30px, 1.8vw + 21px, 48px)/1.1 var(--serif); letter-spacing: -0.008em; color: var(--laiton-clair); }
 .vit-pied { display: grid; gap: 10px; max-width: var(--vit-large); margin: 0 auto; padding: 28px var(--vit-marge) calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--filet); font-size: 13px; line-height: 1.45; color: var(--texte-3); }
 .vit-pied .vit-marque { margin-bottom: 4px; gap: 6.7px; }
 .vit-pied .vit-marque .marque-signe { width: 22px; height: 22px; }
@@ -3176,6 +3260,97 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
+  function telechargerFichier(nom, contenu, type) {
+    var url = URL.createObjectURL(new Blob([contenu], { type: type }));
+    var a = h("a", { href: url, download: nom });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function base64Texte(t) {
+    var o = new TextEncoder().encode(t), b = "";
+    for (var i = 0; i < o.length; i++) b += String.fromCharCode(o[i]);
+    return btoa(b);
+  }
+
+  // La preuve d'antériorité : le jeton d'une autorité d'horodatage sur l'empreinte du relevé du lead.
+  // « Qualifiée eIDAS » seulement quand le jeton le déclare : la date et l'heure sont alors présumées exactes.
+  function libellePreuve(hd) {
+    if (!hd) return "";
+    if (hd.statut === "fait") return (hd.qualifie ? "Qualifiée eIDAS" : "Horodatage RFC 3161") + ", signée le " + horodatage(hd.heure);
+    if (hd.statut === "echec") return "Autorité injoignable pour l'instant. Nouvel essai " + (hd.prochain_essai ? "le " + jourHeure(hd.prochain_essai) : "bientôt") + ".";
+    return "Demandée à l'autorité d'horodatage. Elle arrive en général en moins d'une minute.";
+  }
+  function telechargerPreuve(d, bouton) {
+    enCours(bouton, true);
+    appel("ap_preuve", { p_id: d.id }).then(function (p) {
+      enCours(bouton, false);
+      var fichier = {
+        preuve: "Preuve d'antériorité, registre Hiranali",
+        lead: p.lead,
+        releve: p.donnees,
+        releve_base64: base64Texte(p.donnees),
+        empreinte_sha256: p.empreinte,
+        horodatage: { heure: p.heure, autorite: p.autorite, qualifie_eidas: !!p.qualifie, numero_serie: p.numero_serie, politique: p.politique },
+        jeton_rfc3161_base64: p.jeton,
+        verifier: [
+          "Le relevé est le texte exact que l'autorité a horodaté : son empreinte SHA-256 est celle que porte le jeton.",
+          "1. Décodez releve_base64 dans un fichier releve.json, et jeton_rfc3161_base64 dans un fichier jeton.tsr.",
+          "2. Placez le certificat racine de l'autorité, au format PEM, dans un fichier racine.pem. Le jeton contient déjà le certificat de l'autorité et son intermédiaire.",
+          "3. openssl ts -verify -data releve.json -in jeton.tsr -token_in -CAfile racine.pem"
+        ]
+      };
+      // Sectigo, l'autorité par défaut : où trouver sa racine, et comment la passer en PEM.
+      if (/^Sectigo Qualified/.test(p.autorite || "")) fichier.verifier.push(
+        "Racine de Sectigo (Sectigo Qualified Time Stamping Root R45) : http://crt.sectigo.com/SectigoQualifiedTimeStampingRootR45.crt, puis openssl x509 -inform DER -in SectigoQualifiedTimeStampingRootR45.crt -out racine.pem");
+      if (api.mode !== "reel") fichier.demonstration = "Données fictives : ce fichier n'a aucune valeur de preuve.";
+      telechargerFichier("Preuve lead " + p.lead + ".json", JSON.stringify(fichier, null, 2), "application/json");
+      toast("Preuve du lead n° " + p.lead + " téléchargée.");
+    }, function (e) { enCours(bouton, false); surErreur(e); });
+  }
+  function blocPreuve(d) {
+    var hd = d.horodatage;
+    if (!hd) return null;
+    var fait = hd.statut === "fait", second = d.statut === "doublon";
+    var bouton = null;
+    if (fait) {
+      bouton = h("button", { class: "btn btn-plat", type: "button" }, icone("telecharger"), "Télécharger la preuve");
+      bouton.addEventListener("click", function () { telechargerPreuve(d, bouton); });
+    }
+    return h("div", { class: "carte carte-corps carte-preuve" },
+      h("div", { class: "preuve-tete" }, icone("bouclier"), h("h2", null, second ? "Preuve de dépôt" : "Preuve d'antériorité")),
+      fait ? h("dl", { class: "cles" },
+          h("dt", null, "Horodatage"), h("dd", null, hd.qualifie ? "Qualifié eIDAS" : "RFC 3161, non qualifié"),
+          h("dt", null, "Signé le"), h("dd", { class: "mono" }, horodatage(hd.heure)),
+          h("dt", null, "Autorité"), h("dd", null, hd.autorite || "Inconnue"),
+          hd.numero_serie ? [h("dt", null, "N° du jeton"), h("dd", { class: "mono" }, hd.numero_serie)] : null)
+        : h("p", { class: "attenue" }, libellePreuve(hd)),
+      fait ? h("p", { class: "aide preuve-note" }, second
+        ? "L'autorité a signé l'empreinte du relevé de ce dépôt. Un dépôt antérieur existe pour cette entreprise : l'antériorité revient au premier."
+        : hd.qualifie
+        ? "L'autorité a signé l'empreinte du relevé de ce lead. Avec un horodatage qualifié, la date et l'heure sont présumées exactes (règlement eIDAS, article 41) : c'est à qui les conteste de prouver le contraire."
+        : "L'autorité a signé l'empreinte du relevé de ce lead : la date et le contenu sont vérifiables.") : null,
+      bouton);
+  }
+  // Juste après un dépôt : réveille la fonction, puis suit la demande pendant trente secondes.
+  function suivrePreuve(id, cible) {
+    if (api.mode === "reel" && api.fonction) api.fonction("horodatage", { action: "traiter" }).catch(function () {});
+    var limite = Date.now() + 30000;
+    function attendre() { cible.textContent = "En route : elle s'affichera sur la fiche du lead."; }
+    (function tour() {
+      appel("ap_horodatage", { p_id: id }).then(function (hd) {
+        if (hd && hd.statut === "fait") {
+          vider(cible);
+          cible.classList.add("preuve-faite");
+          cible.appendChild(icone("bouclier"));
+          cible.appendChild(document.createTextNode(fr(libellePreuve(hd))));
+          return;
+        }
+        if (!hd) { attendre(); return; }
+        if (Date.now() < limite && cible.isConnected) setTimeout(tour, 2500); else attendre();
+      }, attendre);
+    })();
+  }
+
   function copier(texte) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(texte).then(function () { return true; }, function () { return false; });
     var z = h("textarea", { style: { position: "fixed", opacity: "0" } }); z.value = texte; document.body.appendChild(z); z.select();
@@ -3908,6 +4083,19 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       return { id: c.user_id, role: c.role, email: c.email, nom: c.nom, telephone: c.telephone, societe: c.societe, siret: c.siret, ville: c.ville, statut: c.statut, doit_changer_mdp: c.doit_changer_mdp, charte_le: c.charte_le, droit: droitDemo(c), missions: c.missions ? c.missions.slice() : null, client: c.client_id ? clientDe(c.client_id).nom : null, plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte, maj_le: db.reglages.charte.maj_le } };
     }
     function missionJson(m) { var o = copie(m); o.client = clientDe(m.client_id).nom; return o; }
+    // L'horodatage de démonstration : l'autorité « répond » une seconde et demie après le dépôt.
+    function horodatageDemo(d) {
+      var pret = d.horodatage_pret || Date.parse(d.depose_le) + 1300;
+      if (Date.now() < pret) return { statut: "en_cours", heure: null, autorite: "", qualifie: false, numero_serie: "", prochain_essai: null };
+      return { statut: "fait", heure: new Date(Date.parse(d.depose_le) + 1300).toISOString(), autorite: "Autorité d'horodatage de démonstration", qualifie: true, numero_serie: (Number(d.numero) * 7919 + 4096).toString(16), prochain_essai: null };
+    }
+    function depotVisibleDemo(id) {
+      var d = db.depots.find(function (x) { return x.id === id; });
+      if (!d) return null;
+      if (compte.role === "admin") return d;
+      if (compte.role === "apporteur") return d.apporteur === compte.user_id ? d : null;
+      return missionDe(d.mission_id).client_id === compte.client_id && d.statut !== "doublon" ? d : null;
+    }
 
     var F = {
       ap_moi: function () { return moiJson(); },
@@ -3978,6 +4166,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         var ant = anterieur(m, siren(p.siren), telCle(p.telephone));
         numero++;
         var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, depose_le: new Date().toISOString(), type: "rappel", rdv_le: null, rdv_mode: null, concurrent: conc, fin_engagement: finM ? finM + "-01" : null, rappel_avant: new Date(Date.now() + (m.rappel_heures || 72) * 36e5).toISOString(), creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
+        d.horodatage_pret = Date.now() + 1800;
         db.depots.push(d);
         if (d.statut === "recu") noterActivite(compte.user_id, new Date(), 0, 0, 1);
         db.evenements.push({ id: db.evenements.length + 1, depot_id: d.id, statut: d.statut, motif: ant ? "Déjà transmis pour cette mission depuis moins de " + m.anteriorite_mois + " mois." : "", le: d.depose_le, par: compte.user_id, par_role: "apporteur" });
@@ -3988,13 +4177,30 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         exiger(["apporteur"]);
         return db.depots.filter(function (d) { return d.apporteur === compte.user_id; }).sort(function (a, b) { return a.depose_le < b.depose_le ? 1 : -1; }).map(function (d) {
           var m = missionDe(d.mission_id);
-          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: m.titre, client: clientDe(m.client_id).nom, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, ville: d.ville, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, commission: d.commission, commission_statut: d.commission_statut, commission_payee_le: d.commission_payee_le, evenements: evenementsDe(d.id) };
+          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: m.titre, client: clientDe(m.client_id).nom, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, ville: d.ville, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, commission: d.commission, commission_statut: d.commission_statut, commission_payee_le: d.commission_payee_le, horodatage: horodatageDemo(d), evenements: evenementsDe(d.id) };
         });
       },
       ap_client_depots: function () {
         exiger(["client"]);
         return db.depots.filter(function (d) { var m = missionDe(d.mission_id); return m.client_id === compte.client_id && d.statut !== "doublon"; }).sort(function (a, b) { return a.depose_le < b.depose_le ? 1 : -1; }).map(function (d) {
-          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: missionDe(d.mission_id).titre, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, adresse: d.adresse, code_postal: d.code_postal, ville: d.ville, activite: d.activite, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, evenements: evenementsDe(d.id) };
+          return { id: d.id, numero: d.numero, depose_le: d.depose_le, mission_id: d.mission_id, mission: missionDe(d.mission_id).titre, type: d.type, rdv_le: d.rdv_le, rdv_mode: d.rdv_mode, creneaux: d.creneaux, rappel_avant: d.rappel_avant || null, concurrent: d.concurrent || "", fin_engagement: d.fin_engagement || null, societe: d.societe, siren: d.siren, contact: d.contact, fonction: d.fonction, telephone: d.telephone, email: d.email, adresse: d.adresse, code_postal: d.code_postal, ville: d.ville, activite: d.activite, besoin: d.besoin, reponses: copie(d.reponses), commentaire: d.commentaire, statut: d.statut, motif: d.motif, horodatage: horodatageDemo(d), evenements: evenementsDe(d.id) };
+        });
+      },
+      ap_horodatage: function (a) {
+        exiger(["admin", "apporteur", "client"]);
+        var d = depotVisibleDemo(a.p_id);
+        if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
+        return horodatageDemo(d);
+      },
+      ap_preuve: function (a) {
+        exiger(["admin", "apporteur", "client"]);
+        var d = depotVisibleDemo(a.p_id);
+        if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
+        var m = missionDe(d.mission_id), hd = horodatageDemo(d);
+        var releve = JSON.stringify({ id: d.id, lead: d.numero, contact: { nom: d.contact, telephone: d.telephone }, mission: { id: m.id, titre: m.titre, client: clientDe(m.client_id).nom }, registre: "Hiranali", apporteur: d.apporteur, depose_le: d.depose_le, entreprise: { nom: d.societe, siren: d.siren, ville: d.ville }, accord_du_prospect: true });
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(releve)).then(function (b) {
+          var empreinte = Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+          return { lead: d.numero, depose_le: d.depose_le, donnees: releve, empreinte: empreinte, statut: hd.statut, heure: hd.heure, autorite: hd.autorite, qualifie: hd.qualifie, numero_serie: hd.numero_serie, politique: "", jeton: null };
         });
       },
       ap_client_maj_depot: function (a) {
@@ -4012,7 +4218,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           var o = copie(d), m = missionDe(d.mission_id), c = clientDe(m.client_id), p = profilDe(d.apporteur);
           delete o.carnet_id;
           if (droitDemo(compte) !== "complet") ARGENT.forEach(function (k) { delete o[k]; });
-          o.mission = m.titre; o.client_id = c.id; o.client = c.nom; o.apporteur_nom = p.nom || p.email; o.apporteur_email = p.email;
+          o.mission = m.titre; o.client_id = c.id; o.client = c.nom; o.apporteur_nom = p.nom || p.email; o.apporteur_email = p.email; o.horodatage = horodatageDemo(d); delete o.horodatage_pret;
           var ant = d.anteriorite_de ? db.depots.find(function (x) { return x.id === d.anteriorite_de; }) : null;
           o.anteriorite_numero = ant ? ant.numero : null;
           o.evenements = evenementsDe(d.id, true);
@@ -4409,7 +4615,8 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     document.body.classList.toggle("sans-onglets", role === "client");
     var titre = h("div", { class: "barre-titre" });
     var puceReseau = h("button", { class: "reseau-puce", type: "button", hidden: true, onclick: function () { toast(texteReseau()); } }, icone("nuage"), h("span", { class: "lib" }, "Hors réseau"), h("span", { class: "n", hidden: true }, "0"));
-    var puceJeu = role === "apporteur" ? h("a", { class: "jeu-puce eteinte", href: "#/progression", "aria-label": "Ma progression" }, icone("flamme"), h("span", { class: "serie" }, "0"), h("span", { class: "sep" }), h("span", { class: "niv" }, "Niv. 1")) : null;
+    // La progression vit sur sa page et en bas de l'accueil : la barre reste au travail.
+    var puceJeu = null;
     var replie = h("div", { class: "barre-replie", "aria-hidden": "true" });
     var barre = h("header", { class: "barre" },
       h("a", { class: "marque", href: "#" + ACCUEILS[role], "aria-label": nomPlateforme() + ", accueil" }, signe(), h("span", { class: "marque-nom" }, motMarque(nomPlateforme()))),
@@ -4673,6 +4880,25 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Hiranali en vidéo"),
         h("div", { class: "ligne-sous" }, sous || VIDEO.duree + " pour tout voir : trouver, appeler, transmettre, encaisser. Mettez le son.")),
       icone("chevron", "chevron"));
+  }
+  function videoMasquee() { return lire("hiranali-video-masquee") === "1"; }
+  // La présentation s'offre tant qu'elle n'a été ni vue ni écartée. Ensuite, elle reste dans « Mon compte ».
+  function carteVideoOfferte(sous, classe) {
+    if (videoVue() || videoMasquee()) return null;
+    var bloc = h("div", { class: "video-offerte" + (classe ? " " + classe : "") }, carteVideo(sous));
+    function retirer() {
+      var parent = bloc.parentNode;
+      bloc.remove();
+      if (parent && parent.classList) parent.classList.remove("avec-video");
+    }
+    bloc.appendChild(h("button", { class: "video-masquer", type: "button", "aria-label": "Masquer la présentation vidéo", title: "Masquer", onclick: function () {
+      ecrire("hiranali-video-masquee", "1");
+      toast("Présentation masquée. Elle reste dans « Mon compte ».");
+      if (reduit || !bloc.animate) { retirer(); return; }
+      var a = bloc.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.98)" }], { duration: 150, easing: "cubic-bezier(0.3, 0, 1, 1)", fill: "forwards" });
+      a.finished.then(retirer, retirer);
+    } }, icone("fermer")));
+    return bloc;
   }
   function lienVideo() {
     return h("p", { class: "acces-pied", style: { marginTop: "12px" } }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: ouvrirVideo }, icone("lecture"), "Découvrir Hiranali en vidéo"));
@@ -5719,18 +5945,43 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
   }
 
   // Transmettre : le sceau tombe à l'instant même, au numéro du registre.
-  function sceauVitrine() {
+  // Transmettre : le sceau du registre, et l'extrait qui prouve le dépôt. L'empreinte est calculée sur place ;
+  // l'horodatage qualifié n'est annoncé qu'en démonstration ou quand le serveur en obtient vraiment.
+  function preuveVitrine(demo) {
     var place = h("div", { class: "vit-sceau-place" });
     var titre = h("p", { class: "vit-sceau-titre" }, "Lead n° 128"), detail = h("p", { class: "vit-sceau-detail" });
-    var carte = h("div", { class: "carte vit-sceau" }, place, titre, detail,
-      h("p", { class: "vit-sceau-note" }, icone("bouclier"), "L'antériorité vous revient : la même entreprise transmise ensuite pour cette mission sera marquée en doublon."));
+    var ddEmpreinte = h("span", { class: "vit-empreinte" }, "SHA-256");
+    var ddHorodatage = h("dd"), note = h("p", { class: "vit-registre-note", hidden: true });
+    function ligne(lib, valeur, explication) { return [h("dt", null, lib), h("dd", null, valeur, h("small", null, explication))]; }
+    var registre = h("div", { class: "carte vit-registre" },
+      h("p", { class: "vit-registre-tete" }, "La preuve"),
+      h("dl", null,
+        ligne("Empreinte", ddEmpreinte, "Celle du lead tel qu'il est parti. Une lettre change, l'empreinte aussi."),
+        h("dt", null, "Horodatage"), ddHorodatage,
+        ligne("Antériorité", "Vous revient", "La même entreprise transmise ensuite pour la mission arrive marquée en doublon.")),
+      note);
+    function qualifie(oui) {
+      vider(ddHorodatage);
+      ddHorodatage.appendChild(document.createTextNode(fr(oui ? "Qualifié eIDAS" : "À la seconde")));
+      ddHorodatage.appendChild(h("small", null, oui ? "Signé par un prestataire de confiance qualifié, sur l'empreinte du lead." : "Daté par le serveur du registre, au moment du dépôt."));
+      note.textContent = fr("Avec un horodatage qualifié, la date et l'heure sont présumées exactes et le lead présumé intact (règlement eIDAS, article 41). La preuve se télécharge depuis la fiche du lead.");
+      note.hidden = !oui;
+    }
+    qualifie(!!demo);
+    if (!demo && api && api.public) api.public("ap_horodatage_actif", {}).then(function (oui) { qualifie(oui === true); }, function () { /* reste « à la seconde » */ });
     function poser(frappe) {
-      var t = new Date();
-      vider(place).appendChild(h("div", { class: frappe ? "enregistre" : "" }, sceau(128, t.toISOString())));
-      detail.textContent = fr("Atelier Vasseur, transmis le " + date(t.toISOString()) + " à " + fmtSceauHeure.format(t) + ".");
+      var t = new Date(), iso = t.toISOString();
+      vider(place).appendChild(h("div", { class: frappe ? "enregistre" : "" }, sceau(128, iso)));
+      detail.textContent = fr("Atelier Vasseur, transmis le " + date(iso) + " à " + fmtSceauHeure.format(t) + ".");
+      var releve = JSON.stringify({ registre: "Hiranali", lead: 128, entreprise: "Atelier Vasseur", depose_le: iso });
+      if (window.crypto && crypto.subtle && window.TextEncoder) crypto.subtle.digest("SHA-256", new TextEncoder().encode(releve)).then(function (b) {
+        var hx = Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+        ddEmpreinte.textContent = "SHA-256 " + hx.slice(0, 24).replace(/(.{4})(?!$)/g, "$1 ") + "…";
+      }, function () { /* l'empreinte reste annoncée sans valeur */ });
     }
     poser(false);
-    return { el: carte, jouer: function () { poser(!reduit); } };
+    var el = h("div", { class: "vit-preuve" }, h("div", { class: "carte vit-sceau" }, place, titre, detail), registre);
+    return { el: el, jouer: function () { poser(!reduit); } };
   }
 
   // Encaisser : le chemin de l'argent, sur un portefeuille de leads fictif.
@@ -5893,9 +6144,12 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       }, function (er) { enCours(bouton, false); erreur.textContent = fr(messageErreur(er)); });
     } },
       h("div", { class: "rangee rangee-2" }, champ("Prénom et nom", c.nom), champ("Adresse mail", c.email)),
-      h("div", { class: "rangee rangee-2" }, champ("Téléphone", c.telephone, "Facultatif."), champ("Ville ou secteur", c.ville, "Facultatif.")),
-      h("div", { class: "rangee rangee-2" }, champ("Votre expérience", c.experience), champ("Votre temps", c.disponibilite)),
-      champ("Un mot sur vous", c.message, "Facultatif."),
+      h("details", { class: "vit-plus" },
+        h("summary", null, h("span", null, "Ajouter quelques précisions", h("small", null, "Facultatif : téléphone, secteur, expérience, temps")), icone("chevron", "chevron")),
+        h("div", { class: "vit-plus-corps" },
+          h("div", { class: "rangee rangee-2" }, champ("Téléphone", c.telephone, "Facultatif."), champ("Ville ou secteur", c.ville, "Facultatif.")),
+          h("div", { class: "rangee rangee-2" }, champ("Votre expérience", c.experience), champ("Votre temps", c.disponibilite)),
+          champ("Un mot sur vous", c.message, "Facultatif."))),
       h("div", { class: "vit-piege", "aria-hidden": "true" }, h("label", null, "Laissez ce champ vide", c.site)),
       h("label", { class: "case" }, c.accord, h("span", null, "J'accepte que " + nom + " garde ces informations pour étudier ma candidature et me recontacter.")),
       erreur, h("div", { class: "vit-candidature-envoi" }, bouton));
@@ -5929,9 +6183,10 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("nav", { class: "vit-nav", "aria-label": "Accès" },
         h("button", { class: "vit-lien", type: "button", onclick: ouvrirVideo }, icone("lecture"), "Le film"),
         h("a", { class: "btn btn-petit vit-entrer", href: "#/connexion" }, demo ? "Démo" : "Se connecter")));
-    function chapitre(id, titre, textes, visuel) {
-      var s = h("section", { class: "vit-chap", id: "vit-" + id, "aria-labelledby": "vit-" + id + "-t" },
-        h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-" + id + "-t" }, titre), textes.map(function (t) { return typeof t === "string" ? h("p", null, t) : t; })),
+    function chapitre(id, titre, textes, visuel, classe) {
+      var s = h("section", { class: "vit-chap" + (classe ? " " + classe : ""), id: "vit-" + id, "aria-labelledby": "vit-" + id + "-t" },
+        h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-" + id + "-t" }, titre),
+          h("div", { class: "vit-chap-corps" }, textes.map(function (t) { return typeof t === "string" ? h("p", null, t) : t; }))),
         h("div", { class: "vit-chap-visuel" }, visuel.el));
       s._vitrine = visuel;
       return s;
@@ -5943,7 +6198,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("main", { id: "vitrine" },
         h("section", { class: "vit-heros", "aria-labelledby": "vit-titre" },
           h("div", { class: "vit-heros-texte" },
-            h("h1", { id: "vit-titre", class: "vit-titre" }, SLOGAN),
+            h("h1", { id: "vit-titre", class: "vit-titre" }, h("span", null, "Trouvez qui appeler."), " ", h("span", null, "Prouvez que le lead est à vous."), " ", h("span", null, "Encaissez.")),
             h("p", { class: "vit-chapeau" }, "L'espace des apporteurs d'affaires indépendants : les entreprises à appeler, le guide pendant l'appel, des leads scellés à la seconde, et chaque commission suivie jusqu'au paiement."),
             h("p", { class: "vit-valeur" }, icone("euro"), h("span", null, "Payé à la commission, lead par lead : un rendez-vous tenu, une affaire signée. Chaque mission fixe son montant. ",
               h("button", { class: "vit-lien-texte", type: "button", onclick: aller("vit-simuler") }, "Estimer vos gains"))),
@@ -5955,13 +6210,13 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           "Les plus récentes passent en tête. Elles ont tout à mettre en place, et personne ne les a encore appelées."], listeVitrine()),
         chapitre("appeler", "Appeler avec le guide sous les yeux.", [
           "La présentation, les questions, la réponse à chaque objection : la société qui vous confie la mission les écrit, Hiranali les déroule pendant l'appel.",
-          "En session, les fiches s'enchaînent et chaque issue se note d'un geste."], appelVitrine()),
-        chapitre("transmettre", "Transmettre un lead scellé à la seconde.", [
-          "La personne a accepté d'être rappelée : le lead part avec son numéro de registre, la date et l'heure.",
-          "Si la même entreprise arrive deux fois pour une mission, l'antériorité revient au premier lead enregistré. Pas de discussion."], sceauVitrine()),
+          "En session, les fiches s'enchaînent et chaque issue se note d'un geste."], appelVitrine(), "vit-chap-inverse"),
+        chapitre("transmettre", "Transmettre un lead, avec sa preuve.", [
+          "La personne a accepté d'être rappelée : le lead part au client avec son numéro de registre, la date et l'heure, à la seconde.",
+          "Si la même entreprise arrive deux fois pour une mission, l'antériorité revient au premier lead enregistré. Pas de discussion."], preuveVitrine(demo), "vit-chap-centre"),
         chapitre("encaisser", "Encaisser, et voir chaque euro venir.", [
           "Transmis, validé, rendez-vous tenu, signé, payé : chaque lead avance sous vos yeux.",
-          "Hiranali calcule aussi ce que les leads en route peuvent encore rapporter, au rythme de ceux déjà tranchés."], cheminVitrine()),
+          "Hiranali calcule aussi ce que les leads en route peuvent encore rapporter, au rythme de ceux déjà tranchés."], cheminVitrine(), "vit-chap-large"),
         (function () {
           var sim = simulateurVitrine();
           return h("section", { class: "vit-chap vit-chap-simulateur", id: "vit-simuler", "aria-labelledby": "vit-simuler-t" },
@@ -5981,7 +6236,8 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         h("section", { class: "vit-fin", "aria-labelledby": "vit-fin-t" },
           h("h2", { id: "vit-fin-t" }, "Prêt à décrocher ?"),
           h("p", null, demo ? "La démonstration ouvre les trois côtés de la plateforme : l'apporteur, la société, le client. Les données sont fictives." : "L'accès se fait sur invitation : la société qui vous confie des missions vous transmet vos identifiants. La démonstration, elle, est ouverte à tous."),
-          contactFin)),
+          contactFin,
+          h("p", { class: "vit-signature" }, SLOGAN))),
       h("footer", { class: "vit-pied" },
         h("div", { class: "vit-marque" }, signe(), h("span", { class: "marque-nom" }, motMarque("Hiranali"))),
         h("p", null, "Les entreprises proposées dans l'application viennent de l'annuaire des entreprises de l'État, en accès libre."),
@@ -6167,17 +6423,40 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Aujourd'hui"), h("div", { class: "v or", "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")),
         h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Succès"), h("div", { class: "v" }, acquis + " sur " + jeu.succes.length))));
   }
-  // Sur l'accueil, le niveau tient en une ligne : la pièce du rang, la jauge, ce qui reste. Le détail est sur Progression.
-  function bandeNiveau(jeu) {
+  // Sur l'accueil, la progression tient en une ligne du registre : la pièce du rang, le palier suivant, la série.
+  // Le détail (défis du jour, succès, niveaux) est sur la page Progression.
+  function ligneProgression(jeu) {
     var niv = jeu.niveau;
-    var reste = niv.suivant === null ? "Dernier niveau atteint" : fmtNombre.format(niv.suivant - jeu.xp) + " XP avant " + niv.nomSuivant;
-    return h("a", { class: "bande-niveau z-heros", href: "#/progression", "aria-label": "Ma progression : niveau " + niv.rang + ", " + niv.nom + ". " + fmtNombre.format(jeu.xp) + " XP. " + reste + "." },
+    var reste = niv.suivant === null ? "Dernier niveau atteint." : fmtNombre.format(niv.suivant - jeu.xp) + " XP avant " + niv.nomSuivant + ".";
+    var serie = jeu.serie ? " Série de " + pluriel(jeu.serie, "jour") + "." : "";
+    return h("a", { class: "carte ligne ligne-progression", href: "#/progression", "aria-label": "Ma progression : niveau " + niv.rang + ", " + niv.nom + ". " + fmtNombre.format(jeu.xp) + " XP. " + reste + serie },
       h("span", { class: "bande-rang", "aria-hidden": "true" }, String(niv.rang)),
-      h("div", { class: "bande-corps" },
-        h("div", { class: "bande-haut" }, h("strong", null, niv.nom), h("span", { class: "bande-xp", "data-compte": String(jeu.xp), "data-apres": " XP" }, fmtNombre.format(jeu.xp) + " XP")),
-        jauge(niv.part),
-        h("div", { class: "bande-bas" }, reste)),
+      h("div", { class: "ligne-corps" },
+        h("div", { class: "ligne-titre" }, "Ma progression"),
+        h("div", { class: "ligne-sous" }, niv.nom + ", " + fmtNombre.format(jeu.xp) + " XP. " + reste + serie),
+        h("div", { class: "progression-jauge" }, jauge(niv.part))),
       icone("chevron", "chevron"));
+  }
+  // Les défis du jour : personnels, réglés par l'objectif que l'apporteur s'est fixé. Rien de plus le week-end.
+  function blocDefisDuJour(jeu) {
+    var objectif = objectifAppels(), mom = momentAppels();
+    if (mom.etat === "repos" && !jeu.jour.appels) return h("section", { class: "carte", style: { marginTop: "16px" } },
+      h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour")),
+      h("div", { class: "carte-corps attenue" }, (mom.ferie ? "Jour férié" : "Week-end") + " : pas de défi aujourd'hui. Ils reprennent " + mom.nom + "."));
+    function defi(ico, nom, val, but) {
+      var fait = val >= but;
+      return h("div", { class: "defi" + (fait ? " fait" : "") }, h("span", { class: "tuile" }, icone(fait ? "coche" : ico)),
+        h("div", null, h("div", { class: "defi-nom" }, nom), jauge(val / but, fait ? "verte" : "")),
+        h("div", { class: "defi-compte" }, fait ? "Fait" : val + "/" + but));
+    }
+    var nbFaits = [jeu.jour.appels >= objectif, jeu.jour.ajouts >= 5, jeu.jour.leads >= 1].filter(Boolean).length;
+    return h("section", { class: "carte lueur", style: { marginTop: "16px" } },
+      h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour"), badge(nbFaits + " sur 3", nbFaits === 3 ? "vert" : "gris", true)),
+      h("div", { class: "defis-liste" },
+        defi("telephone", "Passer " + objectif + " appels", jeu.jour.appels, objectif),
+        defi("batiment", "Ajouter 5 entreprises au carnet", jeu.jour.ajouts, 5),
+        defi("envoi", "Transmettre un lead", jeu.jour.leads, 1)),
+      h("div", { class: "defis-pied" }, h("span", null, "Gagné aujourd'hui"), h("strong", { "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")));
   }
   function medaille(s) {
     return h("div", { class: "medaille" + (s.acquis ? " acquise" : ""), title: s.cond },
@@ -6532,24 +6811,6 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         raccourci("/fiche/nouvelle", "plus", "Ajouter", "Une fiche au carnet", "Nouvelle fiche"),
         raccourci("/transmettre", "envoi", "Transmettre", "Un lead au client", "Transmettre un lead"));
 
-      function defi(ico, nom, val, but) {
-        var fait = val >= but;
-        return h("div", { class: "defi" + (fait ? " fait" : "") }, h("span", { class: "tuile" }, icone(fait ? "coche" : ico)),
-          h("div", null, h("div", { class: "defi-nom" }, nom), jauge(val / but, fait ? "verte" : "")),
-          h("div", { class: "defi-compte" }, fait ? "Fait" : val + "/" + but));
-      }
-      var nbFaits = [jeu.jour.appels >= objectif, jeu.jour.ajouts >= 5, jeu.jour.leads >= 1].filter(Boolean).length;
-      var blocDefis = h("section", { class: "carte lueur z-defis" },
-        h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour"), badge(nbFaits + " sur 3", nbFaits === 3 ? "vert" : "gris", true)),
-        h("div", { class: "defis-liste" },
-          defi("telephone", "Passer " + objectif + " appels", jeu.jour.appels, objectif),
-          defi("batiment", "Ajouter 5 entreprises au carnet", jeu.jour.ajouts, 5),
-          defi("envoi", "Transmettre un lead", jeu.jour.leads, 1)),
-        h("div", { class: "defis-pied" }, h("span", null, "Gagné aujourd'hui"), h("strong", { "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")));
-      if (mom.etat === "repos" && !jeu.jour.appels) blocDefis = h("section", { class: "carte z-defis" },
-        h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour")),
-        h("div", { class: "carte-corps attenue" }, (mom.ferie ? "Jour férié" : "Week-end") + " : pas de défi aujourd'hui. Ils reprennent " + mom.nom + "."));
-
       var blocRappels = h("section", { class: "carte z-rappels" },
         h("div", { class: "carte-titre" }, h("h2", null, "À rappeler " + pourCible), rappelsCible.length ? badge(String(rappelsCible.length), "jaune", true) : null),
         rappelsCible.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, rappelsCible.map(function (f) {
@@ -6571,14 +6832,6 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           h("a", { class: "chiffre", href: "#/leads" }, h("div", { class: "lib" }, "Leads en cours"), h("div", { class: "val" }, String(enCoursN))),
           h("a", { class: "chiffre", href: "#/leads" }, h("div", { class: "lib" }, "Affaires signées"), h("div", { class: "val" }, String(signes)))));
 
-      // Le succès le plus proche d'abord : c'est lui qui donne envie de passer un appel de plus.
-      var acquis = jeu.succes.filter(function (s) { return s.acquis; });
-      var aVenir = jeu.succes.filter(function (s) { return !s.acquis; }).sort(function (a, b) { return b.val / b.but - a.val / a.but; });
-      var vitrine2 = aVenir.slice(0, 1).concat(acquis, aVenir.slice(1)).slice(0, 9);
-      var blocSucces = h("section", { class: "carte z-succes" },
-        h("div", { class: "carte-titre" }, h("h2", null, "Succès"), h("a", { href: "#/progression", class: "petit" }, acquis.length + " sur " + jeu.succes.length)),
-        h("div", { class: "medailles" }, vitrine2.map(medaille)));
-
       var blocMissions = h("section", { class: "carte z-missions" },
         h("div", { class: "carte-titre" }, h("h2", null, "Missions ouvertes"), h("a", { href: "#/missions", class: "petit" }, "Tout voir")),
         missions.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, missions.slice(0, 4).map(function (m) {
@@ -6588,7 +6841,8 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       );
 
       var lus = modulesLus().length;
-      var blocGuide = h("a", { class: "carte ligne z-guide", href: "#/demarrer" }, h("span", { class: "tuile-mono or" }, icone("ampoule")),
+      // La prise en main ne s'affiche que tant que ses cinq modules ne sont pas lus. Elle reste dans « Mon compte ».
+      var blocGuide = lus >= 5 ? null : h("a", { class: "carte ligne", href: "#/demarrer" }, h("span", { class: "tuile-mono or" }, icone("ampoule")),
         h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Prise en main"),
           h("div", { class: "ligne-sous" }, lus >= 5 ? "Les cinq modules sont lus. À relire quand vous voulez." : lus ? lus + " sur 5 modules lus" : "Cinq modules courts pour maîtriser l'activité"),
           lus > 0 && lus < 5 ? h("div", { style: { marginTop: "8px", maxWidth: "220px" } }, jauge(lus / 5)) : null),
@@ -6634,15 +6888,13 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           a.sous ? h("p", { class: "action-sous" }, a.sous) : null, h("div", { class: "action-boutons" }, a.bouton));
       }
 
-      var neuve = !videoVue();
-      if (!neuve) { blocGuide.classList.remove("z-guide"); blocGuide = h("div", { class: "z-guide z-guide-pile" }, blocGuide, carteVideo("Revoir la présentation, " + VIDEO.duree + ".")); }
+      var video = carteVideoOfferte(null, "z-video");
       return {
         titre: "Accueil",
-        contenu: h("div", { class: "accueil" + (neuve ? " avec-video" : "") },
+        contenu: h("div", { class: "accueil" + (video ? " avec-video" : "") },
           h("div", { class: "z-salut" }, h("p", { class: "surtitre" }, jourLong), h("h1", null, salut), h("p", { class: "sous" }, phrase)),
-          blocAction(),
-          neuve ? h("div", { class: "z-video" }, carteVideo()) : null,
-          bandeNiveau(jeu), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
+          blocAction(), video, raccourcis, blocRappels, blocGains, blocMissions,
+          h("div", { class: "z-suite" }, ligneProgression(jeu), blocGuide)),
         apres: function () { feter(jeu); }
       };
     });
@@ -6670,10 +6922,10 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           retour("/", "Accueil"),
           entete("Progression", "Vos points, votre niveau, vos succès. Vous seul les voyez."),
           blocHeros(jeu, false),
-          jeu.indisponible ? h("div", { class: "note ton-orange", style: { marginTop: "16px" } }, icone("info"), "Le suivi d'activité n'est pas encore activé sur cette plateforme. Les points apparaîtront dès qu'il le sera.") : null,
+          jeu.indisponible ? h("div", { class: "note ton-orange", style: { marginTop: "16px" } }, icone("info"), "Le suivi d'activité n'est pas encore activé sur cette plateforme. Les points apparaîtront dès qu'il le sera.") : blocDefisDuJour(jeu),
           h("section", { class: "carte carte-corps", style: { marginTop: "16px" } },
             h("h2", null, "Votre objectif d'appels par jour"),
-            h("p", { class: "attenue petit", style: { marginTop: "6px" } }, "C'est vous qui le fixez. Il règle l'anneau de l'accueil et le premier défi du jour."),
+            h("p", { class: "attenue petit", style: { marginTop: "6px" } }, "C'est vous qui le fixez. Il règle l'anneau ci-dessus, le premier défi du jour et la phrase de l'accueil."),
             choix),
           h("div", { style: { marginTop: "16px" } }, graphiqueBarres("Vos appels, jour par jour", "Les 14 derniers jours. Record : " + pluriel(jeu.meilleur, "appel") + " en une journée, série la plus longue de " + pluriel(jeu.record, "jour") + ".", points, function (v) { return fmtNombre.format(v); }, { enCours: true })),
           h("section", { class: "carte", style: { marginTop: "16px" } },
@@ -8050,7 +8302,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           etat.carnet = null; etat.depots = null;
           var m = missions.find(function (x) { return x.id === p.mission_id; });
           var dbl = res.statut === "doublon";
-          var fin, reprise = false;
+          var fin, reprise = false, ddPreuve = h("dd", { class: "preuve-attente" }, "Demandée à l'autorité d'horodatage…");
           fin = fenetre(dbl ? "Lead déjà transmis" : "Lead transmis", h("div", null,
             h("div", { class: "enregistre" },
               dbl ? h("div", { class: "succes ton-orange" }, icone("info")) : sceau(res.numero, res.depose_le),
@@ -8062,6 +8314,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
             h("dl", { class: "cles", style: { marginTop: "16px" } },
               h("dt", null, "Numéro"), h("dd", { class: "mono" }, "n° " + res.numero),
               h("dt", null, "Horodatage"), h("dd", { class: "mono" }, horodatage(res.depose_le)),
+              dbl ? null : [h("dt", null, "Preuve"), ddPreuve],
               h("dt", null, "Entreprise"), h("dd", null, p.societe),
               res.rappel_avant ? [h("dt", null, "Rappel promis"), h("dd", null, "avant " + jourHeure(res.rappel_avant))] : null),
             h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads ».")),
@@ -8070,6 +8323,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
               : [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
             { surFermeture: function () { if (reprise) reprendreSession(); else aller("/leads"); }, ceremonie: true });
           if (!dbl) setTimeout(function () { vibrer("net"); }, 560);
+          if (!dbl) suivrePreuve(res.id, ddPreuve);
         }, function (e2) { enCours(bouton, false); erreur.textContent = fr(messageErreur(e2)); });
       } },
         h("div", { class: "carte carte-corps" },
@@ -8199,6 +8453,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
             d.commission !== null && d.commission !== undefined
               ? h("dl", { class: "cles" }, h("dt", null, "Montant"), h("dd", { style: { fontWeight: "700" } }, euros(d.commission)), h("dt", null, "Statut"), h("dd", null, COMMISSIONS[d.commission_statut] || ""), d.commission_payee_le ? [h("dt", null, "Payée le"), h("dd", null, date(d.commission_payee_le))] : null)
               : h("p", { class: "attenue" }, "Elle sera indiquée ici dès que le lead aboutira.")),
+          blocPreuve(d),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Historique"), frise(d.evenements)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Le prospect"), blocProspect(d)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Qualification"), blocQualification(d)),
@@ -8320,6 +8575,9 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
         moi.role === "apporteur" ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "6px" } }, "La charte"), h("p", { class: "attenue petit", style: { marginBottom: "12px" } }, moi.charte_le ? "Acceptée le " + date(moi.charte_le) + "." : ""),
           h("button", { class: "btn", type: "button", onclick: function () { fenetre("La charte", texteRiche(moi.charte && moi.charte.texte), null); } }, "Relire la charte")) : null,
         carteVideo("Revoir la présentation, " + VIDEO.duree + "."),
+        moi.role === "apporteur" ? h("a", { class: "carte ligne", href: "#/demarrer" }, h("span", { class: "tuile-mono or" }, icone("ampoule")),
+          h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Prise en main"), h("div", { class: "ligne-sous" }, "Cinq modules courts, à relire quand vous voulez")),
+          icone("chevron", "chevron")) : null,
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages" }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
         h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications(), blocVibrations(), blocSons()),
@@ -8356,7 +8614,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       }
       dessiner();
       return { titre: "Leads reçus", contenu: [entete("Leads reçus", etat.moi.client || ""),
-        videoVue() ? null : h("div", { style: { marginBottom: "14px" } }, carteVideo("La plateforme en " + VIDEO.duree + " : d'où viennent vos leads et comment les suivre.")), puces, zone] };
+        carteVideoOfferte("La plateforme en " + VIDEO.duree + " : d'où viennent vos leads et comment les suivre.", "video-marge"), puces, zone] };
     });
   });
 
@@ -8389,6 +8647,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Le prospect"), blocProspect(d)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Qualification"), blocQualification(d)),
           boutons.length ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, d.statut === "recu" ? "Après l'appel" : "Où en est ce lead ?"), champ("Commentaire", motif, "Visible par la société et par l'apporteur."), h("div", { class: "decisions" }, boutons)) : null,
+          blocPreuve(d),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Historique"), frise(d.evenements))
         ]
       };
@@ -8451,7 +8710,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
             if (!peut("argent")) cols = cols.filter(function (c) { return ["montant_client", "facturation", "commission", "commission_statut"].indexOf(c[0]) < 0; });
             telechargerCsv("leads.csv", [cols.map(function (c) { return c[1]; })].concat(base().map(function (d) { return cols.map(function (c) { var v = d[c[0]]; return c[0] === "depose_le" ? horodatage(v) : c[0] === "statut" ? (STATUTS[v] || [v])[0] : c[0] === "facturation" ? FACTURATION[v] : c[0] === "commission_statut" ? COMMISSIONS[v] : v; }); })));
           } }, icone("telecharger"), "Exporter")]),
-          videoVue() ? null : h("div", { style: { marginBottom: "14px" } }, carteVideo("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, puis le pilotage.")),
+          carteVideoOfferte("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, puis le pilotage.", "video-marge"),
           h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
           puces, zone,
           depots.length ? (function () {
@@ -8512,6 +8771,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Suivi"), form),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Le prospect"), blocProspect(d)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Qualification"), blocQualification(d)),
+          blocPreuve(d),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Historique"), frise(d.evenements, true))
         ]
       };

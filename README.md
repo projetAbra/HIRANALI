@@ -37,8 +37,11 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0012_sessions.sql` | La session d'appels en cours et les trente derniers bilans, gardés côté serveur pour passer d'un appareil à l'autre. |
 | `supabase/migrations/0013_candidatures.sql` | Les candidatures d'apporteurs déposées sur la vitrine, sans compte : champs vérifiés, champ piège contre les robots, trois dépôts par adresse et par jour, soixante par heure en tout. Seule la société, avec tous les droits, les lit et les traite ; un accès créé à la même adresse les marque d'elles-mêmes. Aucune ligne n'est supprimée : effacer une candidature retire tout ce qui désigne la personne. |
 | `supabase/migrations/0014_candidatures_droits.sql` | Rattrapage de 0013 : retire au rôle anonyme l'exécution des fonctions de la société (Supabase la donne d'office). |
+| `supabase/migrations/0015_horodatage.sql` | La preuve d'antériorité : au dépôt, la base fige un relevé du lead et son empreinte SHA-256 ; la fonction `horodatage` fait signer l'empreinte par une autorité d'horodatage (RFC 3161) et range le jeton. Reprises espacées en cas d'échec, une demande toutes les 15 secondes au plus. L'apporteur, le client et la société lisent la preuve et la téléchargent. Se rejoue sans risque. |
+| `supabase/migrations/0016_horodatage_planification.sql` | Chaque minute, s'il reste des leads sans jeton, la base réveille la fonction `horodatage` (pg_cron, pg_net). L'adresse du projet y est écrite : à adapter pour un autre projet. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `supabase/functions/push/index.ts` | L'envoi des notifications, chiffrées de bout en bout (Web Push, RFC 8291 et 8292), sans bibliothèque. |
+| `supabase/functions/horodatage/index.ts` | L'horodatage des leads (RFC 3161), sans bibliothèque : requête, lecture et vérification du jeton signé (RSA, ECDSA), reconnaissance de l'horodatage qualifié eIDAS. Par défaut, le service qualifié gratuit de Sectigo. |
 | `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
@@ -48,16 +51,17 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0014` (SQL Editor, ou `supabase db push`).
-2. **Fonctions.** Déployer `comptes` et `push` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour `push`. Chaque fonction fait le contrôle elle-même.
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0016` (SQL Editor, ou `supabase db push`).
+2. **Fonctions.** Déployer `comptes`, `push` et `horodatage` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour les deux autres. Chaque fonction fait le contrôle elle-même ; `horodatage` ne fait que traiter la file d'attente.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
    update app.reglages set valeur = '["prenom.nom@exemple.fr"]'::jsonb where cle = 'admins_amorce';
    ```
 4. **Interface.** Renseigner `supabaseUrl` et `clePublique` (clé `sb_publishable_…`) en tête de `index.html`, puis publier (GitHub Pages, branche `main`, dossier racine).
 5. **Notifications.** Connecté en administrateur, Réglages, « Clé des notifications » : la clé se fabrique dans le navigateur. La copier, puis la coller comme secret `VAPID_CLES` dans Supabase (Edge Functions, Secrets), et « Vérifier ». Elle ne passe par aucun autre serveur. Sur iPhone, une personne reçoit les notifications une fois Hiranali installée sur l'écran d'accueil (iOS 16.4 et plus).
-6. **Temps réel.** Rien à régler : les canaux sont privés, et la politique posée par `0011` ne les ouvre qu'à qui y a droit.
-7. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
+6. **Horodatage.** Rien à régler : par défaut, le service qualifié eIDAS de Sectigo, gratuit et sans compte, une demande toutes les 15 secondes au plus. Pour un prestataire sous contrat (Certigna, Universign…), poser soi-même dans Supabase (Edge Functions, Secrets) `HORODATAGE_URL`, et si le service le demande `HORODATAGE_IDENTIFIANT` et `HORODATAGE_SECRET` ; `HORODATAGE_INTERVALLE` règle l'écart entre deux demandes, en secondes (1 par défaut avec un prestataire).
+7. **Temps réel.** Rien à régler : les canaux sont privés, et la politique posée par `0011` ne les ouvre qu'à qui y a droit.
+8. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
 
 Aucun mail n'est envoyé : la société transmet elle-même les identifiants et le mot de passe provisoire, que chacun remplace à la première connexion.
 

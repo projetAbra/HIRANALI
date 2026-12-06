@@ -62,6 +62,19 @@ def parcours_apporteur(page, suffixe):
     expect(dlg.locator("video")).to_have_attribute("src", re.compile(r"^media/hiranali-presentation\.mp4(\?v=\w+)?$"))
     dlg.get_by_role("button", name="Fermer la vidéo").click()
     expect(page.locator("dialog.video-dlg")).to_have_count(0)
+    # Écartée, elle quitte l'accueil pour de bon ; elle reste dans « Mon compte », avec la prise en main.
+    page.get_by_role("button", name="Masquer la présentation vidéo").click()
+    expect(page.locator(".video-offerte")).to_have_count(0)
+    page.goto(URL + "#/compte")
+    expect(page.get_by_role("button", name=re.compile("Revoir la présentation"))).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("Prise en main"))).to_be_visible()
+    page.goto(URL + "#/")
+    expect(page.get_by_role("heading", name="À rappeler aujourd’hui")).to_be_visible()
+    expect(page.locator(".video-offerte")).to_have_count(0)
+    # L'accueil reste au travail : pas de puce de jeu dans la barre, ni défis ni succès ; une ligne mène à la progression.
+    expect(page.locator(".jeu-puce")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Défis du jour")).to_have_count(0)
+    expect(page.locator(".ligne-progression")).to_contain_text("Ma progression")
 
     page.locator(".onglets").get_by_text("Carnet").click()
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
@@ -119,6 +132,17 @@ def parcours_apporteur(page, suffixe):
 
     page.get_by_role("link", name="Menuiserie Vasseur").click()
     expect(page.get_by_role("heading", name="Historique")).to_be_visible()
+    # La preuve d'antériorité : l'autorité de démonstration a signé, le fichier se télécharge et se dit fictif
+    preuve = page.locator(".carte-preuve")
+    expect(preuve).to_contain_text("Qualifié eIDAS")
+    expect(preuve).to_contain_text("Autorité d’horodatage de démonstration")
+    with page.expect_download() as telechargement:
+        preuve.get_by_role("button", name="Télécharger la preuve").click()
+    fichier = telechargement.value
+    assert re.match(r"^Preuve lead \d+\.json$", fichier.suggested_filename), fichier.suggested_filename
+    contenu = json.loads(pathlib.Path(fichier.path()).read_text(encoding="utf-8"))
+    assert contenu["horodatage"]["qualifie_eidas"] is True and "Menuiserie Vasseur" in contenu["releve"], contenu
+    assert "aucune valeur de preuve" in contenu["demonstration"] and len(contenu["empreinte_sha256"]) == 64, contenu
     capture(page, f"11-lead-detail-{suffixe}")
 
     page.locator(".onglets").get_by_text("Missions").click()
@@ -161,10 +185,13 @@ def parcours_apporteur(page, suffixe):
     page.get_by_role("tab", name="Sombre").click()
 
 
+TITRE_VITRINE = re.compile(r"^Trouvez qui appeler\.\s+Prouvez que le\s+lead est à vous\.\s+Encaissez\.$")
+
+
 def parcours_vitrine(page, suffixe):
     """La page publique : radar, chapitres, simulateur, chemin vers la démo."""
     page.goto(URL)
-    expect(page.get_by_role("heading", name="Juste des adultes qui parlent d’affaires.", level=1)).to_be_visible()
+    expect(page.get_by_role("heading", name=TITRE_VITRINE, level=1)).to_be_visible()
     radar = page.locator("figure.vit-radar .radar")
     expect(radar).to_be_visible()
     expect(radar).to_have_attribute("aria-label", re.compile(r"entreprises retenues sur \d+ examinées autour de Caen"))
@@ -181,6 +208,11 @@ def parcours_vitrine(page, suffixe):
     page.locator("#vit-transmettre").scroll_into_view_if_needed()
     expect(page.locator("#vit-transmettre .vit-sceau-titre")).to_have_text(re.compile(r"Lead n°\s128"))
     expect(page.locator("#vit-transmettre .vit-sceau-detail")).to_have_text(re.compile(r"Atelier Vasseur, transmis le .+ à\s\d\d:\d\d:\d\d\."))
+    # La preuve : l'empreinte calculée sur place, l'horodatage qualifié annoncé (démo), l'antériorité
+    registre = page.locator("#vit-transmettre .vit-registre")
+    expect(registre.locator(".vit-empreinte")).to_have_text(re.compile(r"^SHA-256( [0-9a-f]{4}){6}…$"))
+    expect(registre).to_contain_text("Qualifié eIDAS")
+    expect(registre).to_contain_text("article 41")
     page.locator("#vit-encaisser").scroll_into_view_if_needed()
     expect(page.locator("#vit-encaisser .chemin-projection")).to_have_text(re.compile(r"jusqu’à 750\s€ de plus"))
 
@@ -203,6 +235,10 @@ def parcours_vitrine(page, suffixe):
     # Devenir apporteur : le bouton du premier écran mène au formulaire ; sans accord, rien ne part.
     page.locator(".vit-heros").get_by_role("button", name="Devenir apporteur").click()
     form = page.locator("form.vit-candidature")
+    # L'essentiel d'abord : les précisions facultatives restent repliées jusqu'à ce qu'on les ouvre.
+    expect(form.get_by_label("Téléphone")).to_be_hidden()
+    form.get_by_text("Ajouter quelques précisions").click()
+    expect(form.get_by_label("Téléphone")).to_be_visible()
     form.get_by_label("Prénom et nom").fill("Léa Morel")
     form.get_by_label("Adresse mail").fill("lea@example.com")
     form.get_by_role("button", name="Envoyer ma candidature").click()
@@ -210,6 +246,8 @@ def parcours_vitrine(page, suffixe):
     form.locator(".case input").check()
     form.get_by_role("button", name="Envoyer ma candidature").click()
     expect(page.get_by_role("heading", name="Merci, c’est noté.")).to_be_visible()
+    # Le slogan signe la page, une fois tout dit.
+    expect(page.locator(".vit-signature")).to_have_text("Juste des adultes qui parlent d’affaires.")
     expect(form).to_be_hidden()
     page.evaluate("window.scrollTo(0, 0)")
 
@@ -217,7 +255,7 @@ def parcours_vitrine(page, suffixe):
     page.locator(".vit-heros").get_by_role("link", name="Essayer la démo").click()
     expect(page.get_by_role("heading", name="Découvrir la plateforme")).to_be_visible()
     page.get_by_role("link", name="Revenir à la présentation").click()
-    expect(page.get_by_role("heading", name="Juste des adultes qui parlent d’affaires.", level=1)).to_be_visible()
+    expect(page.get_by_role("heading", name=TITRE_VITRINE, level=1)).to_be_visible()
 
 
 def parcours_admin(page, suffixe):
@@ -461,11 +499,12 @@ def parcours_jeu(page, suffixe):
     choisir_role(page, "Apporteur d’affaires")
     heros = page.get_by_role("link", name=re.compile("Ma progression : niveau 5, Apporteur confirmé. 3 975 XP"))
     expect(heros).to_be_visible()
-    expect(page.get_by_role("heading", name="Défis du jour")).to_be_visible()
-    expect(page.locator(".defi").first).to_contain_text("4/10")
-    expect(page.locator(".jeu-puce")).to_contain_text("Niv. 5")
+    expect(heros).to_contain_text("Série de 6 jours")
     heros.click()
     expect(page.get_by_role("heading", name="Progression", level=1)).to_be_visible()
+    # Les défis du jour sont ici, sous le niveau
+    expect(page.get_by_role("heading", name="Défis du jour")).to_be_visible()
+    expect(page.locator(".defi").first).to_contain_text("4/10")
     expect(page.get_by_role("heading", name="Ce qui rapporte des points")).to_be_visible()
     expect(page.locator(".niveaux li.ici")).to_contain_text("Apporteur confirmé")
     expect(page.locator(".medailles-grille .medaille")).to_have_count(12)
@@ -495,7 +534,6 @@ def parcours_jeu(page, suffixe):
         page.get_by_role("button", name=re.compile("Pas de réponse")).click()
         expect(page.get_by_text("Essai noté. Fiche suivante : " + suivante + ".").last).to_be_visible()
         expect(page.get_by_role("heading", name=suivante, level=1)).to_be_visible()
-    expect(page.locator(".jeu-puce")).to_contain_text("Niv. 6")
     # Pendant l'appel, les onglets se retirent : on revient à l'accueil par la marque.
     page.get_by_role("link", name="Hiranali, accueil").click()
     sacre = page.locator("dialog.sacre")
@@ -505,6 +543,8 @@ def parcours_jeu(page, suffixe):
     page.screenshot(path=str(CAPTURES / f"51-niveau-{suffixe}.png"))
     sacre.get_by_role("button", name="Continuer").click()
     expect(sacre).to_have_count(0)
+    expect(page.locator(".ligne-progression")).to_contain_text("Faiseur d’affaires")
+    page.goto(URL + "#/progression")
     expect(page.locator(".defi").first).to_contain_text("7/10")
 
     # Un lead neuf : les points et les confettis, pas pour un doublon
@@ -521,11 +561,13 @@ def parcours_jeu(page, suffixe):
     expect(page.get_by_role("heading", name="Lead transmis")).to_be_visible()
     expect(page.get_by_text("Rappel promis")).to_be_visible()
     expect(page.locator(".xp-gain")).to_have_text("+20 XP")
+    # La preuve est demandée, puis signée sous les yeux de l'apporteur
+    expect(page.locator(".preuve-attente")).to_contain_text("Qualifiée eIDAS, signée le", timeout=9000)
     page.wait_for_timeout(650)
     page.screenshot(path=str(CAPTURES / f"52-lead-transmis-{suffixe}.png"))
     page.get_by_role("button", name="Voir mes leads").click()
     expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
-    page.locator(".onglets").get_by_text("Accueil").click()
+    page.goto(URL + "#/progression")
     expect(page.locator(".defi").nth(2)).to_contain_text("Fait")
 
 
