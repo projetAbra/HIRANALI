@@ -42,7 +42,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
-| `outils/marque/fabriquer.py` | Refait les éléments de marque (logos SVG vectorisés, icônes, aperçu de lien, planche) à partir des polices embarquées. |
+| `outils/marque/fabriquer.py` | Refait les éléments de marque (logos SVG vectorisés, icônes, badge, aperçu de lien, planche) à partir des polices embarquées, et `pour-index.json` : les tracés du signe, du mot et du favicon que reprend `index.html`. |
 | `outils/apostrophes_tests.py` | Passe les textes cherchés par les tests en apostrophe typographique, comme l'interface. |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |
 
@@ -133,6 +133,8 @@ L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'int
 
 ## Marque Hiranali
 
+- Le logo est un monogramme. Le signe lie le l et le i de l'Instrument Serif par un délié qui monte ; le point du i est en laiton. Le mot « Hiranali » est vectorisé dans la même police, approche +0,012 em, points des i en laiton, et sa capitale a la hauteur du l du signe. Dans l'application, le mot est dessiné, pas écrit : il a la même hauteur que le signe dans les en-têtes, et sur un téléphone trop étroit pour lui, la barre garde le signe seul.
+- Icônes : le signe dans une bague pour l'écran d'accueil ; sans bague et épaissi pour l'onglet du navigateur et le badge des notifications, où la bague écraserait les lettres.
 - Slogan : « Juste des adultes qui parlent d'affaires. » Logo avec signature : `marque/hiranali-logo-slogan-clair.svg` et `-sombre.svg`.
 - `marque/` : signe, logo clair et sombre (SVG vectorisés, sans police à installer), icônes d'application, aperçu de lien (`apercu.jpg`), planche de marque. Tout se refait avec `python3 outils/marque/fabriquer.py`.
 - Couleurs : nuit #0B111D, ardoise #17223A, ivoire #EFE7D6, laiton #D9B86E et laiton clair #F3E2AE. Thème nuit par défaut ; le thème jour (papier #F3F1EB, encre #101827, laiton #7A5B1A) se choisit dans Mon compte.
