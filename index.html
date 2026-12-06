@@ -4654,7 +4654,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
      ================================================================= */
 
   // Présentation vidéo : 1 min 18, voix, musique et sous-titres incrustés. Le clic qui l'ouvre autorise le son.
-  var VIDEO = { src: "media/hiranali-presentation.mp4?v=registre", affiche: "media/hiranali-presentation.jpg?v=registre", duree: "1 min 18" };
+  var VIDEO = { src: "media/hiranali-presentation.mp4?v=monogramme", affiche: "media/hiranali-presentation.jpg?v=monogramme", duree: "1 min 18" };
   function videoVue() { return lire("hiranali-video-vue") === "1"; }
   function ouvrirVideo() {
     var v = h("video", { src: VIDEO.src, poster: VIDEO.affiche, controls: true, playsinline: true, preload: "auto", "aria-label": "Présentation d'Hiranali en vidéo" });

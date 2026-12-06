@@ -7,14 +7,16 @@ Trois sortes de plans :
     Le radar est filmé horloge en main (l'horloge du navigateur avance de 1/30 s entre deux images) ;
     les animations CSS (sceau, jetons du chemin, bilan) sont arrêtées puis avancées image par image.
 """
-import json, pathlib, re, sys
+import json, os, pathlib, re, sys
 from datetime import datetime, timezone
 
 ICI = pathlib.Path(__file__).parent
 ECR = ICI / "ecrans"
 ECR.mkdir(exist_ok=True)
-sys.argv = ["captures", "/home/claude/plateforme/index.html", "/tmp/captures"]
-src = pathlib.Path("/home/claude/plateforme/tests/interface_demo.py").read_text(encoding="utf-8")
+# La page filmée : la version du film, monogramme compris (outils/video/app_du_film.py), et ses aides de démo.
+APP = pathlib.Path(os.environ.get("FILM_APP", "/tmp/film-app"))
+sys.argv = ["captures", str(APP / "index.html"), "/tmp/captures"]
+src = (APP / "tests" / "interface_demo.py").read_text(encoding="utf-8")
 ns = {}
 exec(compile(src[:src.index("def parcours_apporteur(page, suffixe):")] + src[src.index("def cle_luhn(base):"):src.index("def parcours_recherche(page, suffixe):")], "demo", "exec"), ns)
 from playwright.sync_api import sync_playwright, expect
@@ -36,7 +38,7 @@ FPS = 30
 
 
 def role(page, libelle):
-    page.goto(ns["URL"])
+    page.goto(ns["URL"])   # recharge la page : retour au choix du rôle
     page.get_by_role("button", name=libelle).click()
     page.add_style_tag(content='.bandeau-demo{display:none!important} .z-video,.carte-video{display:none!important} '
                        '.accueil.avec-video{grid-template-areas:"salut" "heros" "racc" "defis" "rappels" "gains" "succes" "missions" "guide"!important}')
