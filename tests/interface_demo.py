@@ -20,9 +20,15 @@ URL = PAGE.as_uri()
 erreurs = []
 
 
+# L'horloge de la page est fixée à un jour ouvré, en pleine journée : l'accueil ne dépend pas du jour où le test tourne
+# (le soir et le week-end, il prépare le lendemain au lieu de presser).
+MAINTENANT = datetime(2026, 12, 8, 11, 0)
+HORLOGE = "2026-12-08T11:00:00+01:00"
+
+
 def mois_dans(k):
     """Le mois situé k mois après le mois en cours, au format AAAA-MM."""
-    n = datetime.now(); t = n.year * 12 + (n.month - 1) + k
+    n = MAINTENANT; t = n.year * 12 + (n.month - 1) + k
     return f"{t // 12}-{t % 12 + 1:02d}"
 
 
@@ -194,6 +200,19 @@ def parcours_vitrine(page, suffixe):
     expect(page.locator("#vit-appels")).to_have_attribute("aria-valuetext", "400\u00a0appels par semaine")
     capture(page, f"00-vitrine-simulateur-{suffixe}")
 
+    # Devenir apporteur : le bouton du premier écran mène au formulaire ; sans accord, rien ne part.
+    page.locator(".vit-heros").get_by_role("button", name="Devenir apporteur").click()
+    form = page.locator("form.vit-candidature")
+    form.get_by_label("Prénom et nom").fill("Léa Morel")
+    form.get_by_label("Adresse mail").fill("lea@example.com")
+    form.get_by_role("button", name="Envoyer ma candidature").click()
+    expect(form.get_by_role("alert")).to_have_text("Cochez la case qui autorise la société à vous recontacter.")
+    form.locator(".case input").check()
+    form.get_by_role("button", name="Envoyer ma candidature").click()
+    expect(page.get_by_role("heading", name="Merci, c’est noté.")).to_be_visible()
+    expect(form).to_be_hidden()
+    page.evaluate("window.scrollTo(0, 0)")
+
     # De la vitrine à la démo, et retour.
     page.locator(".vit-heros").get_by_role("link", name="Essayer la démo").click()
     expect(page.get_by_role("heading", name="Découvrir la plateforme")).to_be_visible()
@@ -355,7 +374,7 @@ def parcours_recherche(page, suffixe):
     # La ville tapée en entier suffit, sans cliquer sur la proposition.
     PAGES_ANNUAIRE.clear()
     page.get_by_role("textbox", name="Ville").fill("caen")
-    page.get_by_role("button", name="Lancer la recherche").click()
+    page.get_by_role("button", name="Chercher", exact=True).click()
     bilan = page.locator("#bilan-recherche")
     expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 3 retenues. Tout le rayon a été lu.")
     for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST"):
@@ -378,8 +397,10 @@ def parcours_recherche(page, suffixe):
     expect(bilan).to_contain_text("3 retenues dont 1 déjà dans votre carnet.")
     # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
     PAGES_ANNUAIRE.clear()
+    # Les filtres sont rangés dans un panneau, résumés en une ligne.
+    page.locator(".filtres-bouton").click()
     page.get_by_text("Inclure les enseignes et les entreprises à plusieurs établissements").click()
-    page.get_by_role("button", name="Lancer la recherche").click()
+    page.get_by_role("button", name="Chercher", exact=True).click()
     # L'arrêt doit tomber pendant la lecture : on n'attend pas la fin du défilement vers le radar, l'annuaire simulé répond trop vite.
     page.get_by_role("button", name="Arrêter la recherche").dispatch_event("click")
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
@@ -397,7 +418,8 @@ def parcours_recherche(page, suffixe):
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
     expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()
     expect(page.get_by_text("Fleurs de Saison")).to_have_count(0)
-    expect(page.get_by_text("Auto-École Horizon")).to_be_visible()
+    # Les fiches closes (ici, une entreprise qui ne veut plus être appelée) sont repliées en bas du carnet.
+    expect(page.locator(".carnet-closes")).to_contain_text("Auto-École Horizon")
     page.goto(URL + "#/demarrer")
     expect(page.get_by_role("heading", name="Prise en main", level=1)).to_be_visible()
     page.get_by_text("4. Les questions clés").click()
@@ -423,7 +445,7 @@ def parcours_recherche(page, suffixe):
     page.get_by_role("button", name="Enregistrer").click()
     expect(page.get_by_text("Cette entreprise était déjà dans votre carnet : voici sa fiche, complétée.")).to_be_visible()
     expect(page.get_by_role("heading", name="JEUNE POUSSE TEST", level=1)).to_be_visible()
-    expect(page.get_by_role("link", name="Appeler")).to_have_attribute("href", re.compile("0231456789"))
+    expect(page.get_by_role("link", name="Appeler", exact=True)).to_have_attribute("href", re.compile("0231456789"))
     expect(page.get_by_role("link", name="Google", exact=True)).to_have_attribute("target", "_blank")
     page.locator(".onglets").get_by_text("Carnet").click()
     expect(page.get_by_text("JEUNE POUSSE TEST", exact=True)).to_have_count(1)
@@ -474,7 +496,8 @@ def parcours_jeu(page, suffixe):
         expect(page.get_by_text("Essai noté. Fiche suivante : " + suivante + ".").last).to_be_visible()
         expect(page.get_by_role("heading", name=suivante, level=1)).to_be_visible()
     expect(page.locator(".jeu-puce")).to_contain_text("Niv. 6")
-    page.locator(".onglets").get_by_text("Accueil").click()
+    # Pendant l'appel, les onglets se retirent : on revient à l'accueil par la marque.
+    page.get_by_role("link", name="Hiranali, accueil").click()
     sacre = page.locator("dialog.sacre")
     expect(sacre.get_by_text("Niveau 6 atteint")).to_be_visible()
     expect(sacre.get_by_role("heading", name="Faiseur d’affaires")).to_be_visible()
@@ -543,7 +566,7 @@ def parcours_droits(page, suffixe):
     expect(page.get_by_text("Accès rétabli pour Sarah Haddad.")).to_be_visible()
 
     # Donner l'accès : Gestion par défaut pour la société, un mot de passe provisoire, aucun mail.
-    page.get_by_role("button", name="Donner l’accès").click()
+    page.get_by_role("button", name="Donner l’accès", exact=True).click()
     dlg = page.locator("dialog")
     dlg.get_by_label("Rôle").select_option("admin")
     expect(dlg.get_by_label("Droit")).to_have_value("gestion")
@@ -587,6 +610,33 @@ def parcours_droits(page, suffixe):
     page.get_by_role("tab", name="Clients").click()
     expect(page.get_by_role("link", name=re.compile("Assurance Exemple"))).to_have_count(0)
 
+    # Les candidatures de la vitrine : contactée, accès créé depuis la candidature (champs déjà remplis), effacée.
+    page.locator(".onglets").get_by_text("Accès").click()
+    cands = page.locator("section.candidatures")
+    expect(cands.get_by_role("heading", name="Candidatures")).to_be_visible()
+    expect(cands).to_contain_text("2 à traiter")
+    clara = cands.locator(".candidature", has_text="Clara Vidal")
+    clara.get_by_role("button", name="Contactée").click()
+    expect(page.get_by_text("Candidature de Clara Vidal : contactée.")).to_be_visible()
+    expect(clara).to_contain_text("Contactée")
+    capture(page, f"64-candidatures-{suffixe}")
+    clara.get_by_role("button", name="Donner l’accès à Clara Vidal").click()
+    dlg = page.locator("dialog")
+    expect(dlg.get_by_label("Adresse mail")).to_have_value("clara.vidal@example.com")
+    expect(dlg.get_by_label("Prénom et nom")).to_have_value("Clara Vidal")
+    dlg.get_by_role("button", name="Créer l’accès").click()
+    expect(page.get_by_role("heading", name="Accès prêt")).to_be_visible()
+    page.get_by_role("button", name="Fermer", exact=True).last.click()
+    cands = page.locator("section.candidatures")
+    expect(cands).to_contain_text("1 à traiter")
+    cands.get_by_role("button", name="Voir la candidature traitée").click()
+    expect(cands.locator(".candidature", has_text="Clara Vidal")).to_contain_text("Accès créé")
+    mehdi = cands.locator(".candidature", has_text="Mehdi Aubert")
+    mehdi.get_by_role("button", name="Effacer").click()
+    page.locator("dialog").get_by_role("button", name="Effacer").click()
+    expect(page.get_by_text("Candidature effacée.")).to_be_visible()
+    expect(cands.locator(".candidature", has_text="Mehdi Aubert")).to_have_count(0)
+
 
 with sync_playwright() as p:
     navigateur = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -604,6 +654,7 @@ with sync_playwright() as p:
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()
+            page.clock.set_system_time(HORLOGE)
             surveiller(page)
             try:
                 parcours(page, suffixe)

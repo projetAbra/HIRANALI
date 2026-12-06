@@ -10,6 +10,7 @@ import re
 import sys
 import pathlib
 import urllib.request
+import urllib.error
 from datetime import datetime, timedelta
 from playwright.sync_api import sync_playwright, expect
 
@@ -136,6 +137,27 @@ with sync_playwright() as p:
     # Hors réseau, le navigateur signale chaque requête coupée : c'est attendu.
     page.on("console", lambda m: erreurs.append(f"console.error: {m.text}") if m.type == "error" and "403" not in m.text and "400" not in m.text and "422" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text else None)
     try:
+        # Un visiteur dépose sa candidature depuis la vitrine, sans compte. Seul le dépôt est ouvert sans compte.
+        page.goto(SITE + "#/decouvrir")
+        page.locator(".vit-heros").get_by_role("button", name="Devenir apporteur").click()
+        form = page.locator("form.vit-candidature")
+        form.get_by_label("Prénom et nom").fill("Bruno Candidat")
+        form.get_by_label("Adresse mail").fill("bruno@candidat.fr")
+        form.get_by_label("Ville ou secteur").fill("Rouen")
+        form.get_by_label("Téléphone").fill("pas de numéro")
+        form.locator(".case input").check()
+        form.get_by_role("button", name="Envoyer ma candidature").click()
+        expect(form.get_by_role("alert")).to_have_text("Numéro de téléphone invalide.")
+        form.get_by_label("Téléphone").fill("06 12 34 56 78")
+        form.get_by_role("button", name="Envoyer ma candidature").click()
+        expect(page.get_by_role("heading", name="Merci, c’est noté.")).to_be_visible()
+        try:
+            api("/rest/v1/rpc/ap_admin_candidatures", {})
+            anonyme = 200
+        except urllib.error.HTTPError as e:
+            anonyme = e.code
+        assert anonyme in (401, 403), f"la liste des candidatures aurait dû être refusée sans compte, statut {anonyme}"
+
         # Mauvais mot de passe
         connexion(page, "admin@societe.fr", "faux")
         expect(page.get_by_text("Adresse ou mot de passe incorrect.")).to_be_visible()
@@ -167,6 +189,14 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Enregistrer la mission").click()
         expect(page.get_by_text("Mission enregistrée.")).to_be_visible()
 
+        # La candidature de la vitrine attend dans Accès et droits.
+        page.locator(".onglets").get_by_text("Accès").click()
+        bruno = page.locator("section.candidatures .candidature", has_text="Bruno Candidat")
+        expect(bruno).to_contain_text("bruno@candidat.fr")
+        expect(bruno).to_contain_text("Rouen")
+        bruno.get_by_role("button", name="Contactée").click()
+        expect(page.get_by_text("Candidature de Bruno Candidat : contactée.")).to_be_visible()
+
         page.locator(".onglets").get_by_text("Réseau").click()
         page.get_by_role("tab", name="Apporteurs").click()
         page.get_by_role("button", name="Inviter un apporteur").click()
@@ -185,7 +215,8 @@ with sync_playwright() as p:
         expect(page.get_by_role("heading", name="Avant de commencer")).to_be_visible()
         page.get_by_text("J’ai lu la charte et je m’engage à la respecter.").click()
         page.get_by_role("button", name="Continuer").click()
-        expect(page.get_by_role("heading", name="Bonjour Alice")).to_be_visible()
+        # Bonjour le jour, bonsoir après 18 h : le test tourne à toute heure.
+        expect(page.get_by_role("heading", name=re.compile(r"^Bon(jour|soir) Alice$"))).to_be_visible()
 
         # Le serveur refuse ce que l'interface ne propose pas
         refus = page.evaluate("""async () => {
@@ -444,7 +475,7 @@ with sync_playwright() as p:
         page.locator(".onglets").get_by_text("Accès").click()
         expect(page.get_by_role("heading", name="Accès et droits", level=1)).to_be_visible()
         expect(page.get_by_text("Dernière connexion").first).to_be_visible()
-        page.get_by_role("button", name="Donner l’accès").click()
+        page.get_by_role("button", name="Donner l’accès", exact=True).click()
         dlg = page.locator("dialog")
         dlg.get_by_label("Rôle").select_option("admin")
         expect(dlg.get_by_label("Droit")).to_have_value("gestion")

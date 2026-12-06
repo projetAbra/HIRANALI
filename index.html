@@ -1831,6 +1831,246 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 @media (min-width: 960px) { .onglets::before { display: none; } }
+
+/* ---------- Écrans de travail ---------- */
+/* Le texte à dire pendant l'appel : une police de lecture, pas de titrage. */
+.script { font-family: var(--sans); font-size: 21px; line-height: 1.5; font-weight: 460; letter-spacing: 0; }
+@media (min-width: 720px) { .script { font-size: 23px; } }
+.relance .script { font-size: 18px; }
+.vit-appel .script { font-size: 18px; }
+@media (min-width: 600px) { .vit-appel .script { font-size: 19.5px; } }
+.vit-reponse .script { font-size: 17px; }
+.fiche-etat { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: -12px 0 22px; color: var(--texte-2); font-size: 15px; line-height: 1.45; }
+.fiche-etat.etat-rouge > span:last-child { color: var(--texte); }
+.fiche-etat.en-retard > span:last-child { color: var(--ambre); font-weight: 560; }
+.file-aide { text-align: center; margin: 14px 0 0; }
+.pied-collant.file-action { margin: 16px 0 0; }
+.appel-client { margin: -4px 0 16px; }
+.appel-client .aide { text-align: center; margin-top: 8px; }
+.courriel { overflow-wrap: normal; word-break: normal; }
+/* Pendant l'appel et la transmission, rien d'autre à l'écran sur téléphone. */
+@media (max-width: 959px) {
+  .mode-focus .onglets { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
+  .mode-focus .page { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  .mode-focus .pied-collant { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .mode-focus .barre .jeu-puce { display: none; }
+  .mode-focus .barre-titre { visibility: visible; text-align: right; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .onglets { transition: transform var(--dur-base) var(--ease-standard), opacity var(--dur-base) var(--ease-standard); }
+}
+/* Le client n'a que deux pages : pas de barre d'onglets, l'en-tête suffit. */
+.sans-onglets .onglets { display: none; }
+.sans-onglets .page { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+/* Une rangée de pastilles qui dépasse se fond au bord : on voit qu'elle continue. */
+.puces { scroll-snap-type: x proximity; scroll-padding-inline: 24px; }
+.puces > * { scroll-snap-align: start; flex: none; }
+.puces.deborde-fin { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+.puces.deborde-debut { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
+.puces.deborde-debut.deborde-fin { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+
+/* ---------- L'or est rare, l'encre fait le reste ---------- */
+/* L'action principale ordinaire : à l'encre (ivoire la nuit, encre bleu nuit le jour). */
+.btn-primaire, .btn-accent {
+  overflow: visible; isolation: auto;
+  background: var(--texte); border-color: var(--texte); color: var(--fond);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 12px 26px -18px rgba(0, 0, 0, .6);
+  text-shadow: none;
+}
+.btn-primaire::before, .btn-accent::before { content: none; }
+.btn-primaire:hover, .btn-accent:hover { background: color-mix(in srgb, var(--texte) 88%, var(--fond)); border-color: color-mix(in srgb, var(--texte) 88%, var(--fond)); filter: none; }
+.btn-primaire.en-cours::after, .btn-accent.en-cours::after { border-color: color-mix(in srgb, var(--fond) 28%, transparent); border-top-color: var(--fond); }
+.btn-primaire[disabled], .btn-accent[disabled] { filter: none; }
+/* L'or : l'argent, le sceau, le rang. */
+.btn-or {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--metal); border-color: var(--metal-bord); color: var(--sur-laiton);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(90, 62, 14, .35), 0 14px 30px -16px color-mix(in srgb, var(--laiton) 85%, transparent);
+  text-shadow: 0 1px 0 rgba(255, 245, 215, .35);
+}
+.btn-or::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .13;
+  background-image: var(--guilloche-bouton, none); background-size: 220px 46px; background-position: center; mix-blend-mode: multiply;
+}
+.btn-or:hover { background: var(--metal); border-color: var(--metal-bord); filter: brightness(1.06) saturate(1.05); }
+.btn-or.en-cours::after { border-color: rgba(25, 19, 10, .22); border-top-color: var(--sur-laiton); }
+.btn-or[disabled] { filter: saturate(.5); }
+@media (max-width: 559px) { .actions > .btn-or:only-child, .actions > .btn-accent:only-child { flex: 1; } }
+.puce[aria-pressed="true"] { background: color-mix(in srgb, var(--texte) 10%, transparent); border-color: color-mix(in srgb, var(--texte) 50%, transparent); color: var(--texte); }
+.raccourci-or .tuile { background: var(--texte); border-color: var(--texte); color: var(--fond); box-shadow: 0 14px 28px -16px rgba(0, 0, 0, .6); }
+.raccourci-or .tuile::before { content: none; }
+
+/* ---------- Le serif pour les titres de page et les grands nombres ---------- */
+h2 { font-family: var(--sans); font-weight: 640; font-size: 19px; line-height: 1.25; letter-spacing: -0.016em; }
+.carte-titre h2, .accueil .carte-titre h2 { font-size: 18px; }
+.fenetre-entete h2, .sacre-carte h2, .enregistre h2, .session-reprise h2, .action-titre { font-family: var(--serif); font-weight: 400; line-height: 1.1; letter-spacing: -0.006em; }
+
+/* ---------- Un fond calme là où l'on travaille ---------- */
+.fond-gravure, .fond-reflet { transition: opacity var(--dur-large) var(--ease-standard); }
+body.fond-calme .fond-gravure { opacity: .3; }
+:root body.fond-calme .fond-reflet.pret { opacity: 0; }
+
+/* ---------- L'accueil : le niveau en une ligne ---------- */
+.bande-niveau {
+  display: flex; align-items: center; gap: 14px; padding: 13px 14px 13px 13px; text-decoration: none; color: var(--texte);
+  border: 1px solid var(--filet); border-radius: 20px; background: color-mix(in srgb, var(--fond-2) 78%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+.bande-niveau:hover { border-color: var(--filet-fort); }
+.bande-rang {
+  position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--serif); font-size: 25px; line-height: 1; padding-top: 2px; color: var(--sur-laiton);
+  background: var(--metal); border: 1px solid var(--metal-bord);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(90, 62, 14, .35), 0 8px 18px -10px color-mix(in srgb, var(--laiton) 80%, transparent);
+}
+.bande-rang::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid rgba(58, 42, 8, .3); }
+.bande-corps { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.bande-haut { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bande-haut strong { font-weight: 620; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bande-xp { color: var(--texte-3); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bande-bas { color: var(--texte-3); font-size: 13px; line-height: 1.3; }
+.bande-niveau .chevron { color: var(--texte-3); }
+.accueil > .bande-niveau { margin: 0; }
+
+/* ---------- Le grand titre se replie dans la barre (téléphone) ---------- */
+.barre-replie { display: none; }
+@media (max-width: 719px) {
+  .barre-replie {
+    display: block; position: absolute; left: 56px; right: 108px; bottom: 0; height: var(--barre); line-height: var(--barre);
+    font-weight: 640; font-size: 16.5px; letter-spacing: -0.012em; color: var(--texte);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none;
+  }
+  .barre:has(.reseau-puce:not([hidden])) .barre-replie { right: 210px; }
+  .marque-nom, .barre .jeu-puce, .barre-replie { transition: opacity var(--dur-base) var(--ease-standard); }
+  .titre-replie:not(.mode-focus) .marque-nom { opacity: 0; }
+  .titre-replie:not(.mode-focus) .barre .jeu-puce { opacity: 0; pointer-events: none; }
+  .titre-replie:not(.mode-focus) .barre-replie { opacity: 1; }
+}
+@media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
+  .marque-nom, .barre-replie { transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard); }
+  .barre-replie { transform: translateY(9px); }
+  .titre-replie:not(.mode-focus) .marque-nom { transform: translateY(-9px); }
+  .titre-replie:not(.mode-focus) .barre-replie { transform: none; }
+}
+
+/* ---------- Le langage des objets ---------- */
+.vol-jeton {
+  position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; display: flex; align-items: center; gap: 7px; max-width: 230px;
+  padding: 7px 12px 7px 10px; border-radius: 12px; background: var(--texte); color: var(--fond);
+  font-size: 13.5px; font-weight: 620; white-space: nowrap; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .65);
+}
+.vol-jeton svg { width: 15px; height: 15px; flex: none; }
+.vol-jeton span { overflow: hidden; text-overflow: ellipsis; }
+.piece-chute {
+  position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font: 400 19px/1 var(--serif); color: var(--sur-laiton);
+  background: var(--metal); border: 1px solid var(--metal-bord);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(90, 62, 14, .4), 0 10px 22px -8px rgba(0, 0, 0, .55);
+}
+.piece-chute::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 1px solid rgba(58, 42, 8, .32); }
+/* Le compteur des montants : des roues d'un chiffre de haut. */
+.rouleau { white-space: nowrap; }
+.rl { display: inline-block; height: 1em; line-height: 1em; overflow: hidden; vertical-align: top; white-space: pre; }
+.rl-chiffre { text-align: center; }
+.rl-bande { display: block; line-height: 1em; white-space: pre; }
+.rl[data-c]::before, .rl-bande::before { content: attr(data-c); }
+/* Les leads du chemin de l'argent : des pièces à leur numéro. */
+.jeton { font: 400 12.5px/1 var(--serif); letter-spacing: 0; font-variant-numeric: lining-nums; padding-top: 1px; }
+@container (min-width: 620px) { .jeton { font-size: 14.5px; } }
+.jeton-plus { font: 600 10px/1 var(--sans); }
+
+/* ---------- Le carnet par prochaine action ---------- */
+.carnet-groupe + .carnet-groupe, .carnet-groupe + .carnet-closes { border-top: 1px solid var(--filet); }
+.carnet-groupe-titre { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 16px 20px 4px; font-size: 13.5px; font-weight: 620; letter-spacing: 0; color: var(--texte-3); }
+.carnet-groupe-titre .compte, .carnet-closes .compte { font-weight: 560; font-variant-numeric: tabular-nums; color: var(--texte-3); }
+.carnet-closes { border-top: 1px solid var(--filet); }
+.carnet-closes > summary { display: flex; align-items: center; gap: 10px; padding: 15px 20px; cursor: pointer; list-style: none; font-weight: 600; font-size: 14.5px; }
+.carnet-closes > summary::-webkit-details-marker { display: none; }
+.carnet-closes > summary .discret { font-weight: 450; font-size: 13.5px; }
+.carnet-closes > summary .compte { margin-left: auto; }
+.carnet-closes > summary svg { width: 16px; height: 16px; color: var(--texte-3); transition: transform var(--dur-base) var(--ease-standard); }
+.carnet-closes[open] > summary svg { transform: rotate(180deg); }
+.carnet-closes .ligne { opacity: .82; }
+a.ligne[aria-current="page"] { background: color-mix(in srgb, var(--texte) 7%, transparent); }
+a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
+/* Sur grand écran, la liste reste à gauche et la fiche s'ouvre à droite. */
+.maitre-detail { display: block; }
+.md-liste { display: none; }
+.md-detail { max-width: 640px; margin: 0 auto; }
+@media (min-width: 1100px) {
+  .maitre-detail { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 680px); gap: 30px; justify-content: center; align-items: start; }
+  .md-liste { display: block; position: sticky; top: calc(var(--barre) + 18px + env(safe-area-inset-top)); max-height: calc(100vh - var(--barre) - 40px); overflow: auto; overscroll-behavior: contain; margin: 0; }
+  .en-demo .md-liste { top: calc(var(--barre) + 50px + env(safe-area-inset-top)); max-height: calc(100vh - var(--barre) - 72px); }
+  .md-liste .ligne { padding-top: 11px; padding-bottom: 11px; }
+  .md-liste .ligne-fin .tres-petit { display: none; }
+  .md-detail { max-width: none; margin: 0; }
+}
+
+/* ---------- La recherche : une question ---------- */
+.recherche-ou .carte-corps { padding-bottom: 10px; }
+.ou-etiquette { display: block; margin-bottom: 10px; font-size: 22px; font-weight: 660; letter-spacing: -0.02em; color: var(--texte); }
+.ou-ligne { display: flex; gap: 10px; align-items: stretch; }
+.ou-ligne > :first-child { flex: 1; min-width: 0; min-height: 52px; font-size: 17px; }
+.ou-lancer { flex: none; min-height: 52px; }
+@media (max-width: 359px) { .ou-lancer span { display: none; } }
+.filtres-bouton { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 10px; padding: 10px 0; border: 0; background: none; color: var(--texte-2); font-size: 14px; text-align: left; }
+.filtres-bouton > svg { width: 17px; height: 17px; flex: none; }
+.filtres-libelle { font-weight: 620; color: var(--texte); }
+.filtres-resume { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texte-3); }
+.filtres-chevron { transition: transform var(--dur-base) var(--ease-standard); }
+.filtres-bouton[aria-expanded="true"] .filtres-chevron { transform: rotate(180deg); }
+.filtres-panneau { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--filet); }
+.filtres-panneau .actions { margin: 4px 0 8px; }
+.radar-bloc.au-repos { display: block; }
+.recherche-grille > .recherche-radar { margin-top: 4px; }
+
+/* ---------- Les missions : d'abord ce qu'elles rapportent ---------- */
+.carte-mission { display: block; text-decoration: none; color: inherit; }
+.mission-gain { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 12px; font-size: 15px; font-weight: 520; line-height: 1.4; color: var(--texte-2); }
+.mission-gain svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--laiton); }
+.mission-gain strong { color: var(--laiton); font-weight: 680; white-space: nowrap; }
+.carte-mission h2 { margin: 0; }
+.mission-client { margin-top: 4px; font-weight: 520; }
+.mission-resume { margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Mes leads : la note sous le chemin ---------- */
+.chemin-hors { display: block; margin-top: 6px; font-size: 13px; color: var(--texte-3); }
+
+/* ---------- Les finances ---------- */
+.finances-vide p:first-child { font-size: 17px; font-weight: 600; }
+.finances-vide .aide { margin-top: 4px; }
+.grille-chiffres .chiffre { display: flex; flex-direction: column; }
+.grille-chiffres .chiffre .aide { margin-top: 8px; }
+
+/* ---------- La vitrine : la valeur dès le premier écran ---------- */
+.vit-heros-radar { order: 0; }
+.vit-valeur { display: flex; align-items: flex-start; gap: 10px; max-width: 40ch; margin-top: 16px; font-size: 15.5px; line-height: 1.5; color: var(--texte); }
+.vit-valeur > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--laiton); }
+.vit-lien-texte { padding: 0; border: 0; background: none; color: var(--laiton); font: inherit; font-weight: 620; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+/* Devenir apporteur */
+.vit-chap-candidature .vit-chap-visuel { max-width: 620px; }
+@media (min-width: 960px) { .vit-chap-candidature { min-height: 0; align-items: start; } .vit-chap-candidature .vit-chap-visuel { margin-left: auto; width: 100%; } }
+.vit-candidature .case { margin: 6px 0 4px; }
+.vit-candidature-envoi { margin-top: 16px; }
+.vit-candidature-envoi .btn { width: 100%; }
+.vit-note { font-size: 14.5px !important; color: var(--texte-3) !important; }
+.vit-piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.vit-merci { padding: 26px 24px; border: 1px solid var(--filet-fort); border-radius: var(--rayon); background: color-mix(in srgb, var(--fond-2) 86%, transparent); }
+.vit-merci h3 { font: 400 30px/1.1 var(--serif); color: var(--vit-ivoire, var(--texte)); }
+.vit-merci p { margin-top: 10px; color: var(--texte-2); line-height: 1.55; }
+.vit-merci:focus { outline: none; }
+/* Côté société : les candidatures */
+.candidatures { margin-bottom: 16px; }
+.candidature { padding: 16px 20px; border-top: 1px solid var(--filet); }
+.candidature.traitee { opacity: .78; }
+.candidature-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.candidature-tete strong { font-weight: 640; font-size: 16px; }
+.candidature-coord { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 14px; color: var(--texte-2); }
+.candidature-profil { margin-top: 8px; font-size: 14px; color: var(--texte-2); }
+.candidature-message { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--filet-fort); font-size: 14.5px; line-height: 1.5; color: var(--texte); }
+.candidature-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.candidature-pied .actions { margin: 0; }
+.candidatures-pied { padding: 8px 12px 12px; border-top: 1px solid var(--filet); }
 </style>
 </head>
 <body>
@@ -2426,6 +2666,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     try { l.click(); } finally { l.remove(); }
   }
   function vibrer(genre) {
+    jouerSon(genre);
     if (!vibrationsVoulues()) return;
     var m = MOTIFS_VIBRATION[genre] || MOTIFS_VIBRATION.leger;
     try {
@@ -2434,6 +2675,70 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       declic();
       if (Array.isArray(m)) for (var i = 2, att = 0; i < m.length; i += 2) { att += m[i - 2] + m[i - 1]; setTimeout(declic, att); }
     } catch (e) { /* sans retour haptique */ }
+  }
+  /* --- Les sons, calculés à la volée (WebAudio) : un « clac » de tampon quand un lead ou une session est scellé,
+     une pièce quand une commission est payée, deux pour un niveau. Discrets, jamais sur l'écran d'appel.
+     Sur iPhone, le son d'une page est « ambiant » : il se mêle à la musique et se tait avec le bouton silence. --- */
+  var audioSons = null;
+  function sonsVoulus() { return lire("hiranali-sons") !== "0"; }
+  function contexteSon() {
+    if (audioSons) return audioSons;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) { /* sans session audio */ }
+    try { audioSons = new AC(); } catch (e) { audioSons = null; }
+    return audioSons;
+  }
+  // Le navigateur n'ouvre le son qu'après un geste : on le prépare au premier toucher.
+  document.addEventListener("pointerdown", function () {
+    if (!sonsVoulus()) return;
+    var c = contexteSon();
+    if (c && c.state === "suspended") c.resume().catch(function () {});
+  }, { capture: true, passive: true });
+  function jouerSon(genre) {
+    if (["net", "argent", "succes"].indexOf(genre) < 0 || !sonsVoulus() || /^#\/appel\//.test(location.hash)) return;
+    var c = contexteSon();
+    if (!c) return;
+    function jouer() {
+      var t = c.currentTime + .015;
+      if (genre === "net") sonTampon(c, t);
+      else if (genre === "argent") sonPiece(c, t, 1650);
+      else { sonPiece(c, t, 1320); sonPiece(c, t + .17, 1760); }
+    }
+    if (c.state === "suspended") c.resume().then(jouer, function () {}); else jouer();
+  }
+  // Le tampon : un choc bref, filtré comme du papier frappé, et une note grave qui tombe.
+  function sonTampon(c, t) {
+    var n = Math.round(c.sampleRate * .07), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+    var src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = .7; g.gain.value = .5;
+    src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
+    var o = c.createOscillator(), go = c.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(52, t + .13);
+    go.gain.setValueAtTime(.0001, t); go.gain.exponentialRampToValueAtTime(.42, t + .005); go.gain.exponentialRampToValueAtTime(.0001, t + .17);
+    o.connect(go); go.connect(c.destination); o.start(t); o.stop(t + .2);
+  }
+  // La pièce posée sur le comptoir : trois partiels inharmoniques, un tintement puis deux petits rebonds.
+  function sonPiece(c, t, base) {
+    [[0, 1], [.085, .4], [.142, .16]].forEach(function (frappe) {
+      [[1, .9, .2], [2.38, .5, .1], [4.17, .26, .05]].forEach(function (p) {
+        var o = c.createOscillator(), g = c.createGain(), t0 = t + frappe[0], fin = t0 + p[1] * (frappe[0] ? .5 : 1);
+        o.type = "sine"; o.frequency.value = base * p[0];
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(p[2] * frappe[1], t0 + .003); g.gain.exponentialRampToValueAtTime(.0001, fin);
+        o.connect(g); g.connect(c.destination); o.start(t0); o.stop(fin + .02);
+      });
+    });
+  }
+  function blocSons() {
+    if (!(window.AudioContext || window.webkitAudioContext)) return null;
+    var c = h("input", { type: "checkbox", switch: true, id: "c-sons" });
+    c.checked = sonsVoulus();
+    c.addEventListener("change", function () { ecrire("hiranali-sons", c.checked ? null : "0"); if (c.checked) jouerSon("argent"); });
+    return h("div", { class: "notif" }, h("h3", null, "Sons"),
+      h("label", { class: "interrupteur-ligne", for: "c-sons" }, c,
+        h("span", null, "Un « clac » quand un lead ou une session est scellé, une pièce quand une commission est payée. Jamais pendant un appel.")),
+      surIos() ? h("p", { class: "tres-petit discret" }, "Sur iPhone, le bouton silence les coupe.") : null);
   }
   function blocVibrations() {
     if (!navigator.vibrate && !surIos()) return null;
@@ -2646,6 +2951,34 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   function euros(n) { return n === null || n === undefined || n === "" ? "" : fmtEuro.format(Number(n)); }
   function eurosCourt(n) { n = Number(n) || 0; return Math.round(n) === n ? fmtEuro0.format(n) : fmtEuro.format(n); }
   function cleJour(d) { return new Intl.DateTimeFormat("fr-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: TZ }).format(d); }
+  // Les heures où l'on appelle une entreprise : du lundi au vendredi, de 8 h à 19 h, hors jours fériés.
+  // Le dimanche de Pâques par l'algorithme de Meeus ; en découlent le lundi de Pâques, l'Ascension et le lundi de Pentecôte.
+  function paques(an) {
+    var a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    var x = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - x - k) % 7, m = Math.floor((a + 11 * x + 22 * l) / 451);
+    var n = x + l - 7 * m + 114;
+    return Date.UTC(an, Math.floor(n / 31) - 1, (n % 31) + 1);
+  }
+  function jourFerie(cle) {
+    if (["01-01", "05-01", "05-08", "07-14", "08-15", "11-01", "11-11", "12-25"].indexOf(cle.slice(5)) >= 0) return true;
+    var p = paques(Number(cle.slice(0, 4)));
+    return [1, 39, 50].some(function (j) { return new Date(p + j * 864e5).toISOString().slice(0, 10) === cle; });
+  }
+  function heureParis(d) { return parseInt(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: TZ }).format(d || new Date()), 10) % 24; }
+  function jourOuvre(cle) { var j = new Date(cle + "T12:00:00Z").getUTCDay(); return j > 0 && j < 6 && !jourFerie(cle); }
+  // journee, tot (avant 8 h), soir (après 19 h) ou repos (week-end, férié) ; et le jour où l'on appellera ensuite.
+  function momentAppels(maintenant) {
+    var d = maintenant || new Date(), cle = cleJour(d);
+    var hh = heureParis(d);
+    var et = !jourOuvre(cle) ? "repos" : hh < 8 ? "tot" : hh >= 19 ? "soir" : "journee";
+    if (et === "journee" || et === "tot") return { etat: et, cle: cle, cible: cle, nom: "aujourd'hui" };
+    var base = Date.parse(cle + "T12:00:00Z");
+    for (var i = 1; i < 12; i++) {
+      var c = new Date(base + i * 864e5).toISOString().slice(0, 10);
+      if (jourOuvre(c)) return { etat: et, cle: cle, cible: c, ferie: jourFerie(cle), nom: i === 1 ? "demain" : new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(c + "T12:00:00Z")) };
+    }
+    return { etat: et, cle: cle, cible: cle, nom: "demain" };
+  }
   function quand(iso) {
     if (!iso) return "";
     var d = new Date(iso), maintenant = new Date();
@@ -2827,6 +3160,18 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     options.forEach(function (o) { s.appendChild(h("option", { value: o[0], selected: String(o[0]) === String(valeur === null || valeur === undefined ? "" : valeur) }, o[1])); });
     return s;
   }
+  // Une adresse mail se coupe après l'arobase ou avant un point, jamais au milieu d'un mot (et se copie intacte).
+  function courriel(adresse) {
+    var a = String(adresse || ""), i = a.indexOf("@");
+    if (i < 0) return a;
+    var morceaux = [a.slice(0, i + 1), h("wbr")];
+    a.slice(i + 1).split(".").forEach(function (m, k) { if (k) morceaux.push(h("wbr"), "." + m); else morceaux.push(m); });
+    return h("span", { class: "courriel" }, morceaux);
+  }
+  // Les montants d'une phrase ressortent : « 40 € par rendez-vous tenu » met 40 € en avant.
+  function montantsEnRelief(texte) {
+    return String(texte).split(/(\d[\d\s\u00a0]*(?:,\d+)?\s?€)/).map(function (m, i) { return i % 2 ? h("strong", null, m) : m; }).filter(function (m) { return m !== ""; });
+  }
   function badge(libelle, ton, sansPoint) { return h("span", { class: "badge ton-" + (ton || "gris") + (sansPoint ? " sans-point" : "") }, libelle); }
   function vide(ico, titre, texte, actions) {
     return h("div", { class: "vide" }, icone(ico), h("h3", null, titre), texte ? h("p", null, texte) : null, actions ? h("div", { class: "actions" }, actions) : null);
@@ -2957,6 +3302,32 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       h("div", { class: "sq sq-titre" }), h("div", { class: "sq sq-ligne" }), h("div", { class: "sq sq-bloc" }), h("div", { class: "sq sq-bloc" }));
   }
   // Les chiffres clés montent jusqu'à leur valeur en 400 ms, sans dépasser. Rien si l'animation est réduite.
+  // Les montants roulent chiffre par chiffre, comme un compteur mécanique : chaque roue tourne jusqu'à son chiffre,
+  // les centimes un peu plus que les euros. Sans rebond : c'est de l'argent.
+  function rouleau(el) {
+    var noeud = el.firstChild;
+    if (reduit || !el.animate || !noeud || noeud.nodeType !== 3 || el.childNodes.length !== 1) return false;
+    var texte = noeud.nodeValue, n = (texte.match(/\d/g) || []).length;
+    if (!n) return false;
+    var r = document.createRange(), larg = [];
+    for (var i = 0; i < texte.length; i++) { r.setStart(noeud, i); r.setEnd(noeud, i + 1); larg.push(r.getBoundingClientRect().width); }
+    // Les chiffres des roues sont dessinés par la feuille de style : le texte de l'élément reste le montant, une seule fois.
+    var visuel = h("span", { class: "rouleau", "aria-hidden": "true" }), k = 0, roues = [];
+    Array.prototype.forEach.call(texte, function (c, i) {
+      if (!/\d/.test(c)) { visuel.appendChild(h("span", { class: "rl", "data-c": c })); return; }
+      var rang = n - 1 - k++, cible = (rang === 0 ? 20 : rang === 1 ? 10 : 0) + Number(c), suite = [];
+      for (var j = 0; j <= cible; j++) suite.push(j % 10);
+      var bande = h("span", { class: "rl-bande", "data-c": suite.join("\n") });
+      visuel.appendChild(h("span", { class: "rl rl-chiffre", style: { width: larg[i].toFixed(2) + "px" } }, bande));
+      roues.push({ bande: bande, cible: cible });
+    });
+    vider(el); el.appendChild(h("span", { class: "cache-visuel" }, texte)); el.appendChild(visuel);
+    roues.forEach(function (w) {
+      w.bande.style.transform = "translateY(" + (-w.cible) + "em)";
+      if (w.cible) w.bande.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + (-w.cible) + "em)" }], { duration: 760 + w.cible * 16, easing: "cubic-bezier(.2, .65, .15, 1)" });
+    });
+    return true;
+  }
   function compter(zone) {
     if (reduit || !window.requestAnimationFrame) return;
     Array.prototype.forEach.call(zone.querySelectorAll("[data-compte]"), function (el) {
@@ -2975,6 +3346,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       if (el.children.length || !/^\d+(,\d+)?€?$/.test(brut)) return;
       var n = Number(brut.replace("€", "").replace(",", ".")), euro = /€/.test(fin);
       if (!(n > 0)) return;
+      if (euro && rouleau(el)) return;
       var t0 = performance.now();
       (function pas(t) {
         var p = Math.min(1, (t - t0) / 800), k = 1 - Math.pow(1 - p, 3);
@@ -3297,7 +3669,13 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         plateforme: { nom: "Hiranali", email_contact: "contact@example.com", tel_contact: "01 99 00 12 34" },
         charte: { texte: MODELE_CHARTE, maj_le: il(30) }
       },
-      clients: [], missions: [], profils: [], carnet: [], depots: [], evenements: []
+      clients: [], missions: [], profils: [], carnet: [], depots: [], evenements: [],
+      candidatures: [
+        { id: "00000000-0000-4000-8000-0000000000c1", nom: "Clara Vidal", email: "clara.vidal@example.com", telephone: "06 39 98 30 11", ville: "Rouen", experience: "prospection", disponibilite: "mi_temps",
+          message: "Dix ans en boutique, deux en télévente. Je cherche une activité à côté, le matin de préférence.", statut: "nouvelle", cree_le: new Date(maintenant - 3 * 36e5).toISOString(), traite_le: null },
+        { id: "00000000-0000-4000-8000-0000000000c2", nom: "Mehdi Aubert", email: "mehdi.aubert@example.com", telephone: "", ville: "Caen", experience: "debut", disponibilite: "quelques_heures",
+          message: "", statut: "contactee", cree_le: il(2, 5), traite_le: il(1) }
+      ]
     };
     var c1 = { id: nid(), nom: "Télécoms Exemple", secteur: "Télécoms et services numériques", contact_nom: "Thomas Garnier", contact_email: "thomas@example.com", contact_tel: "01 99 00 45 10", note_interne: "Données de démonstration.", actif: true, cree_le: il(60) };
     var c2 = { id: nid(), nom: "Énergie Exemple", secteur: "Énergie des professionnels", contact_nom: "Inès Lambert", contact_email: "ines@example.com", contact_tel: "01 99 00 45 20", note_interne: "", actif: true, cree_le: il(40) };
@@ -3653,6 +4031,25 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         if (p.role === "client" && a.p.client_id) p.client_id = a.p.client_id;
         return { user_id: p.user_id };
       },
+      ap_admin_candidatures: function () {
+        exigerDroit(["complet"]);
+        return db.candidatures.filter(function (x) { return x.statut !== "effacee"; }).map(function (x) { return Object.assign({}, x); });
+      },
+      ap_admin_candidature_statut: function (a) {
+        exigerDroit(["complet"]);
+        if (["nouvelle", "contactee", "refusee"].indexOf(a.p_statut) < 0) throw new ErreurApi("Statut inconnu.", "22023", 400);
+        var x = db.candidatures.filter(function (y) { return y.id === a.p_id && y.statut !== "effacee"; })[0];
+        if (!x) throw new ErreurApi("Candidature introuvable.", "P0002", 404);
+        x.statut = a.p_statut; x.traite_le = new Date().toISOString();
+        return Object.assign({}, x);
+      },
+      ap_admin_candidature_effacer: function (a) {
+        exigerDroit(["complet"]);
+        var x = db.candidatures.filter(function (y) { return y.id === a.p_id && y.statut !== "effacee"; })[0];
+        if (!x) throw new ErreurApi("Candidature introuvable.", "P0002", 404);
+        Object.assign(x, { nom: "Candidature effacée", email: "effacee@candidature.invalid", telephone: "", ville: "", message: "", experience: "", disponibilite: "", statut: "effacee" });
+        return { ok: true };
+      },
       ap_admin_acces: function () {
         exigerDroit(["complet"]);
         var ordre = { admin: 0, apporteur: 1, client: 2 };
@@ -3723,6 +4120,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
             var lesMissions = missionsValides(corps.role, corps.missions);
             var p = { user_id: nid(), role: corps.role, email: String(corps.email).toLowerCase(), nom: corps.nom || "", telephone: corps.telephone || "", societe: corps.societe || "", siret: chiffres(corps.siret), ville: corps.ville || "", client_id: corps.role === "client" ? corps.client_id : null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: new Date().toISOString(), droit: droit, missions: lesMissions, derniere_connexion: null };
             db.profils.push(p);
+            if (p.role === "apporteur") db.candidatures.forEach(function (x) { if (x.email.toLowerCase() === p.email && (x.statut === "nouvelle" || x.statut === "contactee")) { x.statut = "invitee"; x.traite_le = new Date().toISOString(); } });
             return { user_id: p.user_id, email: p.email, mot_de_passe: mdp };
           }
           var q = profilDe(corps.user_id); if (!q) throw new ErreurApi("Personne inconnue.", "", 400);
@@ -3938,14 +4336,16 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   function monterCoquille() {
     quitterVitrine();
     vider(racine);
-    document.body.classList.add("avec-onglets");
     var role = etat.moi.role;
+    document.body.classList.toggle("avec-onglets", role !== "client");
+    document.body.classList.toggle("sans-onglets", role === "client");
     var titre = h("div", { class: "barre-titre" });
     var puceReseau = h("button", { class: "reseau-puce", type: "button", hidden: true, onclick: function () { toast(texteReseau()); } }, icone("nuage"), h("span", { class: "lib" }, "Hors réseau"), h("span", { class: "n", hidden: true }, "0"));
     var puceJeu = role === "apporteur" ? h("a", { class: "jeu-puce eteinte", href: "#/progression", "aria-label": "Ma progression" }, icone("flamme"), h("span", { class: "serie" }, "0"), h("span", { class: "sep" }), h("span", { class: "niv" }, "Niv. 1")) : null;
+    var replie = h("div", { class: "barre-replie", "aria-hidden": "true" });
     var barre = h("header", { class: "barre" },
       h("a", { class: "marque", href: "#" + ACCUEILS[role], "aria-label": nomPlateforme() + ", accueil" }, signe(), h("span", { class: "marque-nom" }, nomPlateforme())),
-      titre, puceReseau, puceJeu,
+      replie, titre, puceReseau, puceJeu,
       h("button", { class: "pastille", type: "button", "aria-label": "Recherche rapide", title: "Recherche rapide (Ctrl K)", onclick: function () { ouvrirPalette(); } }, icone("loupe")),
       h("a", { class: "pastille", href: "#/compte", "aria-label": "Mon compte", title: etat.moi.nom || etat.moi.email }, initiales(etat.moi.nom, etat.moi.email))
     );
@@ -3959,14 +4359,55 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     // Ce qui s'ajoute après coup (onglets, listes redessinées) passe aussi par les droits.
     if (window.MutationObserver) new MutationObserver(function (ms) { ms.forEach(function (mu) { Array.prototype.forEach.call(mu.addedNodes, function (n) { if (n.nodeType === 1) appliquerDroits(n); }); }); }).observe(page, { childList: true, subtree: true });
     racine.appendChild(page);
+    if (window.MutationObserver) new MutationObserver(majPucesBientot).observe(page, { childList: true, subtree: true });
     var nav = h("nav", { class: "onglets", "aria-label": "Navigation principale" });
     navDe(role).forEach(function (n) { nav.appendChild(h("a", { class: "onglet" + (n[3] ? " seul-bureau" : ""), href: "#" + n[0], "data-chemin": n[0] }, icone(n[1]), h("span", null, n[2]))); });
     var indic = h("span", { class: "nav-indic", "aria-hidden": "true" });
     nav.appendChild(indic);
     racine.appendChild(nav);
-    coquille = { titre: titre, page: page, nav: nav, indic: indic, jeu: puceJeu, reseau: puceReseau };
+    coquille = { titre: titre, page: page, nav: nav, indic: indic, jeu: puceJeu, reseau: puceReseau, replie: replie, barre: barre };
     majReseau();
   }
+  // La gravure du fond reste sur les écrans qu'on regarde ; les écrans où l'on travaille ont un fond calme.
+  var FONDS_GRAVES = ["/", "/progression", "/session/bilan", "/demarrer"];
+  // Sur téléphone, le grand titre se replie dans la barre quand il passe dessous.
+  var obsTitre = null;
+  function suivreTitre(chemin) {
+    if (obsTitre) { obsTitre.disconnect(); obsTitre = null; }
+    document.body.classList.remove("titre-replie");
+    if (!coquille || !coquille.replie || !window.IntersectionObserver) return;
+    var h1 = chemin === "/" ? null : coquille.page.querySelector("h1");
+    coquille.replie.textContent = h1 ? h1.textContent : "";
+    if (!h1) return;
+    var haut = Math.round(coquille.barre.getBoundingClientRect().height) || 60;
+    obsTitre = new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      document.body.classList.toggle("titre-replie", !e.isIntersecting && e.boundingClientRect.top < haut);
+    }, { rootMargin: "-" + haut + "px 0px 0px 0px" });
+    obsTitre.observe(h1);
+  }
+  function nettoyerCorps() {
+    if (obsTitre) { obsTitre.disconnect(); obsTitre = null; }
+    document.body.classList.remove("sans-onglets", "fond-calme", "mode-focus", "titre-replie");
+  }
+  function majPuces(racineEl) {
+    Array.prototype.forEach.call((racineEl || document).querySelectorAll(".puces"), function (p) {
+      if (!p.dataset.suivi) {
+        p.dataset.suivi = "1";
+        p.addEventListener("scroll", function () { bordsPuces(p); }, { passive: true });
+        // La pastille choisie est visible, même au bout de la rangée.
+        var choisie = p.querySelector('[aria-pressed="true"]');
+        if (choisie && p.scrollWidth > p.clientWidth + 2) p.scrollLeft = Math.max(0, choisie.offsetLeft - 24);
+      }
+      bordsPuces(p);
+    });
+  }
+  function bordsPuces(p) {
+    var debut = p.scrollLeft > 4, fin = p.scrollLeft + p.clientWidth < p.scrollWidth - 4;
+    p.classList.toggle("deborde-debut", debut); p.classList.toggle("deborde-fin", fin);
+  }
+  var majPucesBientot = debounce(function () { if (coquille) majPuces(coquille.page); }, 60);
+  window.addEventListener("resize", majPucesBientot);
   function marquerNav(chemin) {
     if (!coquille) return;
     Array.prototype.forEach.call(coquille.nav.querySelectorAll(".onglet"), function (a) {
@@ -4090,6 +4531,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       function poser(entree, glisse) {
         vider(page);
         coquille.titre.textContent = fr(res.titre || "");
+        document.body.classList.toggle("mode-focus", !!res.focus);
+        document.body.classList.toggle("fond-calme", FONDS_GRAVES.indexOf(chemin) < 0);
         document.title = fr((res.titre ? res.titre + " | " : "") + nomPlateforme());
         var contenu = h("div", { class: (entree ? "vue-entree" : glisse ? "vue-glisse" + (arriere ? " vue-glisse-retour" : "") : "") + (res.etroit ? " page-etroite" : ""), style: res.etroit ? { margin: "0 auto" } : null }, res.contenu);
         page.appendChild(contenu);
@@ -4099,7 +4542,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         if (premiere) { compter(contenu); contenu.classList.add("frais"); setTimeout(function () { contenu.classList.remove("frais"); }, 2400); }
         // Même écran : on garde sa place. Retour en arrière : on retrouve la sienne. Sinon, en haut.
         window.scrollTo(0, meme ? yMeme : arriere && positions[chemin] ? positions[chemin] : 0);
-        placerIndic(); majPuceJeu();
+        placerIndic(); majPuceJeu(); suivreTitre(chemin);
         if (apresRendu) { var suite = apresRendu; apresRendu = null; try { suite(); } catch (e) { /* l'écran reste juste */ } }
       }
       cheminAffiche = chemin;
@@ -4169,6 +4612,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   function ecranAcces(enfants) {
     quitterVitrine();
     document.body.classList.remove("avec-onglets");
+    nettoyerCorps();
     coquille = null;
     vider(racine);
     var carte = h("main", { class: "acces" }, h("div", { class: "acces-carte vue-entree" },
@@ -4723,6 +5167,47 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       { transform: "translate(" + (dx * .45).toFixed(1) + "px," + (dy * .45 - 16).toFixed(1) + "px) scale(1.12)", offset: .55 },
       { transform: "none" }], { duration: 1100, easing: "cubic-bezier(.3, 0, .2, 1)" });
   }
+  // Une entreprise ajoutée rejoint l'onglet Carnet ; une commission payée tombe dans Mes leads.
+  function ongletDe(chemin) { return coquille && coquille.nav ? coquille.nav.querySelector('.onglet[data-chemin="' + chemin + '"]') : null; }
+  function ongletVisible(o) { return !!o && !document.body.classList.contains("mode-focus") && !document.body.classList.contains("sans-onglets") && o.getBoundingClientRect().width > 0; }
+  function saluerOnglet(o, lourd) {
+    var ic = o && o.querySelector("svg");
+    if (!ic || reduit || !ic.animate) return;
+    ic.animate(lourd ? [{ transform: "none" }, { transform: "translateY(4px) scale(.92)", offset: .3 }, { transform: "none" }]
+      : [{ transform: "none" }, { transform: "scale(1.24)", offset: .35 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3, .7, .4, 1)" });
+  }
+  function courbe(x0, y0, x1, y1, haut, n) {
+    var cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - haut, pts = [];
+    for (var i = 0; i <= n; i++) { var t = i / n, u = 1 - t; pts.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1, t]); }
+    return pts;
+  }
+  function envolerVers(chemin, de, texte) {
+    var o = ongletDe(chemin);
+    if (!ongletVisible(o) || !de) return;
+    if (reduit || !document.body.animate) { saluerOnglet(o); return; }
+    var b = o.getBoundingClientRect(), j = h("div", { class: "vol-jeton", "aria-hidden": "true" }, icone("carnet"), h("span", null, texte));
+    document.body.appendChild(j);
+    var w = j.offsetWidth, hj = j.offsetHeight;
+    var x0 = de.left + de.width / 2 - w / 2, y0 = de.top + de.height / 2 - hj / 2, x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - hj / 2;
+    var cles = courbe(x0, y0, x1, y1, Math.min(150, Math.abs(y1 - y0) * .3 + 50), 16).map(function (p) {
+      return { transform: "translate(" + p[0].toFixed(1) + "px," + p[1].toFixed(1) + "px) scale(" + (1 - .78 * p[2] * p[2]).toFixed(3) + ")", opacity: p[2] > .82 ? Math.max(0, (1 - p[2]) / .18) : 1 };
+    });
+    var a = j.animate(cles, { duration: 780, easing: "cubic-bezier(.4, 0, .3, 1)" });
+    a.finished.then(function () { j.remove(); saluerOnglet(o); }, function () { j.remove(); });
+  }
+  // La pièce tombe, tourne sur elle-même, et s'enfonce dans l'onglet. Le son et la vibration à l'arrivée.
+  function tomberPiece() {
+    var o = ongletDe("/leads");
+    if (!ongletVisible(o) || reduit || !document.body.animate) { vibrer("argent"); saluerOnglet(ongletVisible(o) ? o : null, true); return; }
+    var b = o.getBoundingClientRect(), p = h("div", { class: "piece-chute", "aria-hidden": "true" }, "€");
+    document.body.appendChild(p);
+    var t = p.offsetWidth, x = b.left + b.width / 2 - t / 2, y1 = b.top + b.height / 2 - t / 2 - 8, y0 = Math.max(-t, y1 - window.innerHeight * .62);
+    function pos(y, r, k) { return "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotateY(" + r + "deg) scale(" + k + ")"; }
+    var a = p.animate([{ transform: pos(y0, 0, 1), opacity: 0 }, { opacity: 1, offset: .1 }, { transform: pos(y1, 720, 1), opacity: 1, offset: .82 }, { transform: pos(y1 + 10, 720, .55), opacity: 0 }],
+      { duration: 980, easing: "cubic-bezier(.5, 0, .9, .45)" });
+    setTimeout(function () { vibrer("argent"); saluerOnglet(o, true); }, 800);
+    a.finished.then(function () { p.remove(); }, function () { p.remove(); });
+  }
   function surLeadDirect(p) {
     if (!p || !p.id || !etat.moi) return;
     // Ses propres gestes : l'écran est déjà à jour.
@@ -4735,7 +5220,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         var d = depots.filter(function (x) { return x.id === p.id; })[0];
         if (!d) return;
         toast(texteLeadDirect(d, p));
-        if (p.commission_statut === "payee" && d.commission_statut === "payee") vibrer("argent");
+        if (p.commission_statut === "payee" && d.commission_statut === "payee") tomberPiece();
         majPuceJeu(true);
         if (chemin === "/" || chemin === "/leads" || chemin === "/lead/" + d.id) { apresRendu = function () { animerJeton(avant, d.id); }; rendre(); }
       }, function () { /* relu au prochain affichage */ });
@@ -4832,6 +5317,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   }
   function afficherVitrine() {
     document.body.classList.remove("avec-onglets", "en-demo");
+    nettoyerCorps();
     coquille = null;
     vider(racine);
     document.body.classList.add("en-vitrine");
@@ -5303,12 +5789,70 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     }, function () { /* sans contact public : rien à afficher */ });
   }
 
+  // « Devenir apporteur » : un formulaire court, envoyé sans compte. La société le reçoit dans Accès et droits.
+  function candidatureVitrine(demo) {
+    var nom = (CONFIG && CONFIG.nom) || "Hiranali";
+    var c = {
+      nom: saisie({ autocomplete: "name", maxlength: "120" }),
+      email: saisie({ type: "email", autocomplete: "email", maxlength: "200" }),
+      telephone: saisie({ type: "tel", autocomplete: "tel", maxlength: "40" }),
+      ville: saisie({ autocomplete: "address-level2", maxlength: "120" }),
+      experience: liste([["", "À préciser"], ["debut", "Je débute"], ["prospection", "J'ai déjà fait de la prospection"], ["commercial", "Je suis commercial indépendant"]], ""),
+      disponibilite: liste([["", "À préciser"], ["quelques_heures", "Quelques heures par semaine"], ["mi_temps", "Un mi-temps"], ["plein_temps", "Un temps plein"]], ""),
+      message: zoneTexte({ rows: "3", maxlength: "1500" }),
+      site: h("input", { type: "text", name: "site", tabindex: "-1", autocomplete: "off" }),
+      accord: h("input", { type: "checkbox" })
+    };
+    var erreur = h("div", { class: "erreur-form", role: "alert" });
+    var bouton = h("button", { class: "btn btn-primaire btn-grand", type: "submit" }, icone("envoi"), "Envoyer ma candidature");
+    var merci = h("div", { class: "vit-merci", hidden: true, tabindex: "-1" });
+    var form = h("form", { class: "carte carte-corps vit-candidature", novalidate: true, "aria-label": "Candidature d'apporteur", onsubmit: function (e) {
+      e.preventDefault();
+      erreur.textContent = "";
+      var email = c.email.value.trim();
+      if (c.nom.value.trim().length < 2) { erreur.textContent = fr("Indiquez votre prénom et votre nom."); c.nom.focus(); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erreur.textContent = fr("Adresse mail invalide."); c.email.focus(); return; }
+      if (!c.accord.checked) { erreur.textContent = fr("Cochez la case qui autorise la société à vous recontacter."); c.accord.focus(); return; }
+      var p = { nom: c.nom.value, email: email, telephone: c.telephone.value, ville: c.ville.value, experience: c.experience.value, disponibilite: c.disponibilite.value, message: c.message.value, site: c.site.value, accord: "oui" };
+      enCours(bouton, true);
+      var envoi = demo || !api || !api.public ? new Promise(function (ok) { setTimeout(ok, 500); }) : api.public("ap_candidater", { p: p });
+      envoi.then(function () {
+        vider(merci).appendChild(h("h3", null, "Merci, c'est noté."));
+        merci.appendChild(h("p", null, demo ? "En démonstration, rien n'est envoyé. Dans la vraie plateforme, la société reçoit votre candidature et vous recontacte."
+          : "La société étudie votre candidature et vous recontacte, par mail ou par téléphone."));
+        form.hidden = true; merci.hidden = false; merci.focus();
+      }, function (er) { enCours(bouton, false); erreur.textContent = fr(messageErreur(er)); });
+    } },
+      h("div", { class: "rangee rangee-2" }, champ("Prénom et nom", c.nom), champ("Adresse mail", c.email)),
+      h("div", { class: "rangee rangee-2" }, champ("Téléphone", c.telephone, "Facultatif."), champ("Ville ou secteur", c.ville, "Facultatif.")),
+      h("div", { class: "rangee rangee-2" }, champ("Votre expérience", c.experience), champ("Votre temps", c.disponibilite)),
+      champ("Un mot sur vous", c.message, "Facultatif."),
+      h("div", { class: "vit-piege", "aria-hidden": "true" }, h("label", null, "Laissez ce champ vide", c.site)),
+      h("label", { class: "case" }, c.accord, h("span", null, "J'accepte que " + nom + " garde ces informations pour étudier ma candidature et me recontacter.")),
+      erreur, h("div", { class: "vit-candidature-envoi" }, bouton));
+    return h("section", { class: "vit-chap vit-chap-candidature", id: "vit-rejoindre", "aria-labelledby": "vit-rejoindre-t" },
+      h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-rejoindre-t" }, "Devenir apporteur."),
+        h("p", null, "Vous appelez les entreprises de votre secteur avec le guide de la mission, et vous touchez une commission sur chaque lead qui aboutit."),
+        h("p", null, "Il vous faut un téléphone et un statut d'indépendant, une micro-entreprise par exemple, pour facturer vos commissions."),
+        h("p", { class: "vit-note" }, "Vos informations ne servent qu'à étudier votre candidature.")),
+      h("div", { class: "vit-chap-visuel" }, form, merci));
+  }
+
   function construireVitrine() {
     var demo = !api || api.mode === "demo";
+    function aller(id) {
+      return function () {
+        var cible = document.getElementById(id);
+        if (cible) cible.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
+      };
+    }
+    // En démo, on essaie d'abord ; en vrai, on devient apporteur (se connecter reste en haut à droite).
     function actions() {
       return h("div", { class: "vit-actions" },
-        h("a", { class: "btn btn-primaire btn-grand", href: "#/connexion" }, demo ? "Essayer la démo" : "Se connecter"),
-        demo ? null : h("a", { class: "btn btn-grand", href: lienDemo() }, "Essayer la démo"));
+        demo ? h("a", { class: "btn btn-primaire btn-grand", href: "#/connexion" }, "Essayer la démo")
+          : h("button", { class: "btn btn-or btn-grand", type: "button", onclick: aller("vit-rejoindre") }, "Devenir apporteur"),
+        demo ? h("button", { class: "btn btn-grand", type: "button", onclick: aller("vit-rejoindre") }, "Devenir apporteur")
+          : h("a", { class: "btn btn-grand", href: "#/connexion" }, "Se connecter"));
     }
     var tete = h("header", { class: "vit-tete" },
       h("a", { class: "vit-marque", href: "#/decouvrir", "aria-label": "Hiranali, haut de la page", onclick: function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" }); } },
@@ -5332,6 +5876,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           h("div", { class: "vit-heros-texte" },
             h("h1", { id: "vit-titre", class: "vit-titre" }, SLOGAN),
             h("p", { class: "vit-chapeau" }, "L'espace des apporteurs d'affaires indépendants : les entreprises à appeler, le guide pendant l'appel, des leads scellés à la seconde, et chaque commission suivie jusqu'au paiement."),
+            h("p", { class: "vit-valeur" }, icone("euro"), h("span", null, "Payé à la commission, lead par lead : un rendez-vous tenu, une affaire signée. Chaque mission fixe son montant. ",
+              h("button", { class: "vit-lien-texte", type: "button", onclick: aller("vit-simuler") }, "Estimer vos gains"))),
             actions(),
             h("button", { class: "vit-lien vit-film", type: "button", onclick: ouvrirVideo }, h("span", { class: "vit-film-rond" }, icone("lecture")), "Voir le film, " + VIDEO.duree)),
           h("div", { class: "vit-heros-radar" }, radar.el)),
@@ -5362,6 +5908,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
             h("li", null, icone("coche"), h("div", null, h("strong", null, "Un accord à chaque lead."), h("span", null, "La personne a accepté d'être rappelée, au moment qu'elle a choisi."))),
             h("li", null, icone("bouclier"), h("div", null, h("strong", null, "L'antériorité vérifiée."), h("span", null, "Une entreprise déjà transmise pour la mission revient marquée en doublon, jamais comme un lead neuf."))),
             h("li", null, icone("horloge"), h("div", null, h("strong", null, "Un délai de rappel."), h("span", null, "La mission fixe le délai, 72 heures par exemple, et chaque lead l'affiche jusqu'au rappel."))))),
+        candidatureVitrine(demo),
         h("section", { class: "vit-fin", "aria-labelledby": "vit-fin-t" },
           h("h2", { id: "vit-fin-t" }, "Prêt à décrocher ?"),
           h("p", null, demo ? "La démonstration ouvre les trois côtés de la plateforme : l'apporteur, la société, le client. Les données sont fictives." : "L'accès se fait sur invitation : la société qui vous confie des missions vous transmet vos identifiants. La démonstration, elle, est ouverte à tous."),
@@ -5371,7 +5918,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         h("p", null, "Les entreprises proposées dans l'application viennent de l'annuaire des entreprises de l'État, en accès libre."),
         h("p", null, "© " + new Date().getFullYear() + " Hiranali")));
 
-    contactVitrine([{ el: contactEntreprises, libelle: "Parler d'une mission", sujet: "Une mission pour Hiranali" }, { el: contactFin, libelle: "Demander un accès", sujet: "Devenir apporteur avec Hiranali" }]);
+    contactVitrine([{ el: contactEntreprises, libelle: "Parler d'une mission", sujet: "Une mission pour Hiranali" }]);
 
     // La barre prend du verre dès qu'on défile.
     var rafTete = 0;
@@ -5551,6 +6098,18 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Aujourd'hui"), h("div", { class: "v or", "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")),
         h("div", { class: "heros-stat" }, h("div", { class: "lib" }, "Succès"), h("div", { class: "v" }, acquis + " sur " + jeu.succes.length))));
   }
+  // Sur l'accueil, le niveau tient en une ligne : la pièce du rang, la jauge, ce qui reste. Le détail est sur Progression.
+  function bandeNiveau(jeu) {
+    var niv = jeu.niveau;
+    var reste = niv.suivant === null ? "Dernier niveau atteint" : fmtNombre.format(niv.suivant - jeu.xp) + " XP avant " + niv.nomSuivant;
+    return h("a", { class: "bande-niveau z-heros", href: "#/progression", "aria-label": "Ma progression : niveau " + niv.rang + ", " + niv.nom + ". " + fmtNombre.format(jeu.xp) + " XP. " + reste + "." },
+      h("span", { class: "bande-rang", "aria-hidden": "true" }, String(niv.rang)),
+      h("div", { class: "bande-corps" },
+        h("div", { class: "bande-haut" }, h("strong", null, niv.nom), h("span", { class: "bande-xp", "data-compte": String(jeu.xp), "data-apres": " XP" }, fmtNombre.format(jeu.xp) + " XP")),
+        jauge(niv.part),
+        h("div", { class: "bande-bas" }, reste)),
+      icone("chevron", "chevron"));
+  }
   function medaille(s) {
     return h("div", { class: "medaille" + (s.acquis ? " acquise" : ""), title: s.cond },
       h("div", { class: "medaille-rond", style: s.acquis ? null : { "--p": String(s.val / s.but) } }, icone(s.ico)),
@@ -5600,7 +6159,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       var l = par[c[0]].slice().sort(function (a, b) { return a.numero - b.numero; }), vus = l.slice(0, 4), reste = l.length - vus.length;
       var montant = c[0] === "signe" && somme(l) ? eurosCourt(somme(l)) + " à recevoir" : c[0] === "paye" && somme(l) ? eurosCourt(somme(l)) + " payés" : "";
       var jetons = h("div", { class: "chemin-jetons" }, vus.map(function (d, k) {
-        var j = h("a", { class: "jeton", href: "#/lead/" + d.id, title: d.societe + ", lead n° " + d.numero, tabindex: "-1", "aria-hidden": "true" }, initiales(d.societe));
+        var j = h("a", { class: "jeton", href: "#/lead/" + d.id, title: d.societe + ", lead n° " + d.numero, tabindex: "-1", "aria-hidden": "true" }, String(d.numero));
         j.style.setProperty("--k", String(k));
         return j;
       }), reste > 0 ? h("span", { class: "jeton jeton-plus", "aria-hidden": "true" }, "+" + reste) : null);
@@ -5618,9 +6177,10 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       if (p.taux !== null) phrase += " Au rythme de vos leads déjà tranchés (" + p.signes + (p.signes > 1 ? " signés" : " signé") + " sur " + p.tranches + "), comptez plutôt " + eurosCourt(Math.round(p.plafond * p.taux / 10) * 10) + ".";
     }
     return h("section", { class: "carte chemin", "aria-label": "Le chemin de l'argent" },
-      h("div", { class: "carte-titre" }, h("h2", null, "Le chemin de l'argent"), horsChemin ? h("span", { class: "petit attenue" }, pluriel(horsChemin, "lead sans suite", "leads sans suite")) : null),
+      h("div", { class: "carte-titre" }, h("h2", null, "Le chemin de l'argent")),
       voie,
-      h("p", { class: "chemin-projection" }, phrase));
+      h("p", { class: "chemin-projection" }, phrase,
+        horsChemin ? h("span", { class: "chemin-hors" }, horsChemin > 1 ? horsChemin + " leads sans suite n'apparaissent pas sur ce chemin." : "Un lead sans suite n'apparaît pas sur ce chemin.") : null));
   }
 
   /* --- Les effets --- */
@@ -5698,7 +6258,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         h("p", { class: "surtitre" }, "Niveau " + jeu.niveau.rang + " atteint"),
         h("h2", { id: "sacre-titre" }, jeu.niveau.nom),
         h("p", null, jeu.niveau.suivant === null ? "Vous êtes au sommet. Peu de gens tiennent ce rythme." : "Prochain palier : " + jeu.niveau.nomSuivant + ", à " + fmtNombre.format(jeu.niveau.suivant) + " XP."),
-        h("button", { class: "btn btn-primaire", type: "button", onclick: fermer }, "Continuer")));
+        h("button", { class: "btn btn-or", type: "button", onclick: fermer }, "Continuer")));
       d.addEventListener("cancel", function (e) { e.preventDefault(); fermer(); });
       document.body.appendChild(d);
       if (d.showModal) d.showModal(); else d.setAttribute("open", "");
@@ -5873,13 +6433,21 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       var signes = depots.filter(function (d) { return d.statut === "signe"; }).length;
       var dues = depots.filter(function (d) { return d.commission_statut === "due"; }).reduce(function (s, d) { return s + Number(d.commission || 0); }, 0);
       var payees = depots.filter(function (d) { return d.commission_statut === "payee"; }).reduce(function (s, d) { return s + Number(d.commission || 0); }, 0);
-      var heure = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: TZ }).format(new Date()));
+      var heure = heureParis();
       var salut = (heure >= 18 ? "Bonsoir" : "Bonjour") + (prenom(etat.moi.nom) ? " " + prenom(etat.moi.nom) : "");
       var jourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date());
       var objectif = objectifAppels(), restants = Math.max(0, objectif - jeu.jour.appels);
       var aAppeler = carnet.filter(function (f) { return f.etape === "a_appeler"; });
       var prochaine = rappels[0] || aAppeler[aAppeler.length - 1] || null;
-      var phrase = restants === 0 ? "Objectif du jour atteint. Le reste, c'est du bonus."
+      // Hors des heures d'appel, l'accueil prépare la prochaine journée au lieu de compter ce qui manque.
+      var mom = momentAppels(), calme = mom.etat !== "journee";
+      var pourCible = mom.cible === mom.cle ? "aujourd'hui" : mom.nom;
+      var finCible = new Date(mom.cible + "T23:59:59");
+      var rappelsCible = mom.cible === mom.cle ? rappels : carnet.filter(function (f) { return f.etape === "a_rappeler" && f.rappel_le && new Date(f.rappel_le) <= finCible; }).sort(function (a, b) { return a.rappel_le < b.rappel_le ? -1 : 1; });
+      var phrase = calme && mom.etat !== "tot"
+        ? (restants === 0 ? "Objectif du jour atteint. " : jeu.jour.appels ? pluriel(jeu.jour.appels, "appel passé", "appels passés") + " aujourd'hui. " : "")
+          + (mom.etat === "soir" ? "La journée est finie, rien ne presse." : (mom.ferie ? "Jour férié" : "C'est le week-end") + ", rien ne presse.")
+        : restants === 0 ? "Objectif du jour atteint. Le reste, c'est du bonus."
         : jeu.jour.appels ? "Encore " + pluriel(restants, "appel") + " pour boucler votre objectif du jour."
         : rappels.length ? (rappels.length > 1 ? rappels.length + " rappels vous attendent" : "Un rappel vous attend") + " aujourd'hui."
         : "Votre journée, vos leads, vos missions.";
@@ -5909,16 +6477,19 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           defi("batiment", "Ajouter 5 entreprises au carnet", jeu.jour.ajouts, 5),
           defi("envoi", "Transmettre un lead", jeu.jour.leads, 1)),
         h("div", { class: "defis-pied" }, h("span", null, "Gagné aujourd'hui"), h("strong", { "data-compte": String(jeu.xpJour), "data-avant": "+", "data-apres": " XP" }, "+" + fmtNombre.format(jeu.xpJour) + " XP")));
+      if (mom.etat === "repos" && !jeu.jour.appels) blocDefis = h("section", { class: "carte z-defis" },
+        h("div", { class: "carte-titre" }, h("h2", null, "Défis du jour")),
+        h("div", { class: "carte-corps attenue" }, (mom.ferie ? "Jour férié" : "Week-end") + " : pas de défi aujourd'hui. Ils reprennent " + mom.nom + "."));
 
       var blocRappels = h("section", { class: "carte z-rappels" },
-        h("div", { class: "carte-titre" }, h("h2", null, "À rappeler aujourd'hui"), rappels.length ? badge(String(rappels.length), "jaune", true) : null),
-        rappels.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, rappels.map(function (f) {
+        h("div", { class: "carte-titre" }, h("h2", null, "À rappeler " + pourCible), rappelsCible.length ? badge(String(rappelsCible.length), "jaune", true) : null),
+        rappelsCible.length ? h("ul", { class: "liste", style: { marginTop: "8px" } }, rappelsCible.map(function (f) {
           var enRetard = new Date(f.rappel_le) < new Date();
           return h("li", null, h("a", { class: "ligne ligne-agenda" + (enRetard ? " en-retard" : ""), href: "#/appel/" + f.id, "aria-label": (f.societe || f.contact) + ", à rappeler à " + fmtHeure.format(new Date(f.rappel_le)) + (enRetard ? ", en retard" : "") },
             h("span", { class: "heure-agenda" }, fmtHeure.format(new Date(f.rappel_le))),
             h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.contact, f.ville].filter(Boolean).join(", "))),
             icone("chevron", "chevron")));
-        })) : h("div", { class: "carte-corps attenue" }, "Rien de prévu pour aujourd'hui.")
+        })) : h("div", { class: "carte-corps attenue" }, "Rien de prévu " + (pourCible === "aujourd'hui" ? "pour aujourd'hui" : pourCible) + ".")
       );
 
       var proj = projectionLeads(depots);
@@ -5960,7 +6531,15 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         var maint = Date.now(), r0 = rappels[0], s = sessionActive(), a = null;
         var suivant = rappels.filter(function (f) { return new Date(f.rappel_le).getTime() > maint + 30 * 6e4; })[0];
         var ensuite = suivant ? "Prochain rappel à " + heureParlee(new Date(suivant.rappel_le)) + " : " + (suivant.societe || suivant.contact) + "." : null;
-        if (r0 && new Date(r0.rappel_le).getTime() <= maint + 30 * 6e4) {
+        if (calme && !s) {
+          // Avant 8 h, le soir, le week-end : la file de la prochaine journée, sans compte à rebours.
+          var debutCible = new Date(mom.cible + "T00:00:00"), p0 = rappelsCible[0], pour = mom.etat === "tot" ? "Ce matin" : "Pour " + mom.nom;
+          a = nFile ? { sur: pour, titre: pluriel(nFile, "fiche à appeler", "fiches à appeler"),
+              sous: p0 ? (new Date(p0.rappel_le) < debutCible ? "D'abord " + (p0.societe || p0.contact) + ", un rappel en attente." : "Premier rappel à " + heureParlee(new Date(p0.rappel_le)) + " : " + (p0.societe || p0.contact) + ".") : "La file est prête.",
+              bouton: h("a", { class: "btn btn-grand", href: "#/session" }, icone("carnet"), "Voir la file") }
+            : { sur: pour, titre: "Préparer la file", sous: "Ajoutez des entreprises au carnet : par ville, rayon, date de création et secteur.",
+              bouton: h("a", { class: "btn btn-grand", href: "#/recherche" }, icone("loupe"), "Chercher") };
+        } else if (r0 && new Date(r0.rappel_le).getTime() <= maint + 30 * 6e4) {
           var quand = new Date(r0.rappel_le), retard = quand.getTime() < maint - 5 * 6e4, autres = rappels.length - 1;
           a = { ton: retard ? "retard" : "", sur: (retard ? "En retard, rappel prévu à " : "Rappel prévu à ") + heureParlee(quand), titre: "Rappeler " + (r0.societe || r0.contact),
             sous: [r0.contact !== r0.societe ? r0.contact : null, r0.ville].filter(Boolean).join(", ") + (autres > 0 ? ". Puis " + pluriel(autres, "autre rappel", "autres rappels") + " aujourd'hui." : ""),
@@ -5994,7 +6573,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           h("div", { class: "z-salut" }, h("p", { class: "surtitre" }, jourLong), h("h1", null, salut), h("p", { class: "sous" }, phrase)),
           blocAction(),
           neuve ? h("div", { class: "z-video" }, carteVideo()) : null,
-          blocHeros(jeu, true), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
+          bandeNiveau(jeu), raccourcis, blocDefis, blocRappels, blocGains, blocSucces, blocMissions, blocGuide),
         apres: function () { feter(jeu); }
       };
     });
@@ -6115,13 +6694,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           return;
         }
         if (!vus.length) { zoneListe.appendChild(vide("loupe", "Aucune fiche", "Rien ne correspond à ce filtre.")); return; }
-        zoneListe.appendChild(h("ul", { class: "liste" }, vus.map(function (f) {
-          var sous = [f.contact, f.ville].filter(Boolean).join(", ");
-          return h("li", null, h("a", { class: "ligne", href: "#/fiche/" + f.id },
-            h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, sous || "Sans contact")),
-            h("div", { class: "ligne-fin" }, badgeEtape(f.etape), f.etape === "a_rappeler" && f.rappel_le ? h("span", { class: "tres-petit discret" }, quand(f.rappel_le)) : null),
-            icone("chevron", "chevron")));
-        })));
+        zoneListe.appendChild(listeCarnet(vus, { groupes: filtreCarnet === "tout" && !q }));
       }
       var champRecherche = saisie({ type: "search", placeholder: "Entreprise, contact, ville…", "aria-label": "Rechercher dans le carnet", value: rechercheCarnet,
         oninput: debounce(function (e) { rechercheCarnet = e.target.value; dessiner(); }, 120) });
@@ -6137,6 +6710,56 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       };
     });
   });
+
+  // Le carnet dans l'ordre de la prochaine action : rappels dus, leads à transmettre, rappels du jour, fiches à appeler
+  // (la plus ancienne d'abord, comme la file de session), rappels plus lointains. Les fiches closes se replient en bas.
+  function groupesCarnet(liste) {
+    var maint = Date.now(), finJour = new Date(cleJour(new Date()) + "T23:59:59").getTime();
+    var g = { dus: [], transmettre: [], jour: [], appeler: [], tard: [], closes: [] };
+    liste.forEach(function (f) {
+      var t = f.rappel_le ? new Date(f.rappel_le).getTime() : null;
+      if (f.etape === "a_rappeler") (t === null || t <= maint ? g.dus : t <= finJour ? g.jour : g.tard).push(f);
+      else if (f.etape === "interesse") g.transmettre.push(f);
+      else if (f.etape === "a_appeler") g.appeler.push(f);
+      else g.closes.push(f);
+    });
+    function parRappel(a, b) { return (a.rappel_le || "") < (b.rappel_le || "") ? -1 : 1; }
+    g.dus.sort(parRappel); g.jour.sort(parRappel); g.tard.sort(parRappel);
+    g.appeler.reverse();
+    return [["Maintenant", g.dus.concat(g.transmettre, g.jour)], ["À appeler", g.appeler], ["Plus tard", g.tard], ["closes", g.closes]];
+  }
+  function ligneCarnet(f, courant) {
+    var sous = [f.contact, f.ville].filter(Boolean).join(", ");
+    var indice = f.etape === "a_rappeler" && f.rappel_le ? quand(f.rappel_le) : f.etape === "interesse" ? "à transmettre" : null;
+    return h("li", null, h("a", { class: "ligne", href: "#/fiche/" + f.id, "aria-current": courant ? "page" : null },
+      h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, sous || "Sans contact")),
+      h("div", { class: "ligne-fin" }, badgeEtape(f.etape), indice ? h("span", { class: "tres-petit discret" }, indice) : null),
+      icone("chevron", "chevron")));
+  }
+  function listeCarnet(vus, opts) {
+    opts = opts || {};
+    var groupes = groupesCarnet(vus);
+    function ul(l) { return h("ul", { class: "liste" }, l.map(function (f) { return ligneCarnet(f, f.id === opts.courant); })); }
+    if (!opts.groupes) return ul(groupes.reduce(function (t, g) { return t.concat(g[1]); }, []));
+    var bloc = h("div", { class: "carnet-groupes" });
+    groupes.forEach(function (g) {
+      if (!g[1].length) return;
+      if (g[0] === "closes") {
+        var ouvert = opts.courant && g[1].some(function (f) { return f.id === opts.courant; });
+        bloc.appendChild(h("details", { class: "carnet-closes", open: !!ouvert },
+          h("summary", null, h("span", null, "Fiches closes"), h("span", { class: "discret" }, "transmises ou refusées"), h("span", { class: "compte" }, String(g[1].length)), icone("bas")), ul(g[1])));
+      } else bloc.appendChild(h("section", { class: "carnet-groupe" }, h("h3", { class: "carnet-groupe-titre" }, g[0], h("span", { class: "compte" }, String(g[1].length))), ul(g[1])));
+    });
+    return bloc;
+  }
+  var defilementMd = 0;
+  // Une attente se dit en minutes, en heures, puis en jours.
+  function attenteLisible(ms) {
+    var min = Math.max(1, Math.round(ms / 6e4));
+    if (min < 60) return pluriel(min, "minute");
+    var hh = Math.round(min / 60);
+    return hh < 24 ? hh + " h" : pluriel(Math.floor(hh / 24), "jour");
+  }
 
   // Aide à la saisie : annuaire public des entreprises.
   function chercherEntreprise(q) {
@@ -6226,7 +6849,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           vider(propositions);
           if (!l.length) { propositions.appendChild(h("p", { class: "aide", style: { marginTop: "6px" } }, "Aucune commune à ce nom.")); return; }
           propositions.appendChild(h("div", { class: "resultats-entreprise" }, l.map(function (v) {
-            return h("button", { type: "button", onclick: function () { rech.ville = v; champVille.value = v.nom; vider(propositions); } }, h("span", { style: { fontWeight: "600" } }, v.nom), h("span", { class: "attenue" }, ", " + [v.cp, v.dep && "dép. " + v.dep].filter(Boolean).join(", ")));
+            return h("button", { type: "button", onclick: function () { rech.ville = v; champVille.value = v.nom; vider(propositions); basculerFiltres(false); chercher(true); } }, h("span", { style: { fontWeight: "600" } }, v.nom), h("span", { class: "attenue" }, ", " + [v.cp, v.dep && "dép. " + v.dep].filter(Boolean).join(", ")));
           })));
         }, function () { vider(propositions).appendChild(h("p", { class: "aide", style: { marginTop: "6px" } }, "La liste des communes ne répond pas. Réessayez dans un instant.")); });
       }, 250);
@@ -6250,7 +6873,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       var selAge = liste([["6", "Moins de 6 mois"], ["12", "Moins d'un an"], ["24", "Moins de 2 ans"], ["36", "Moins de 3 ans"], ["0", "Peu importe"]], String(rech.age), { onchange: function (e) { rech.age = Number(e.target.value); } });
       var selSecteur = liste([["", "Tous les secteurs"]].concat(SECTIONS), rech.section, { onchange: function (e) { rech.section = e.target.value; } });
       var selMission = liste([["", "Aucune pour l'instant"]].concat(missions.map(function (m) { return [m.id, m.titre + " (" + m.client + ")"]; })), rech.mission, { onchange: function (e) { rech.mission = e.target.value; } });
-      var bLancer = h("button", { class: "btn btn-primaire btn-grand btn-plein", type: "submit" }, icone("loupe"), "Lancer la recherche");
+      var bLancer = h("button", { class: "btn btn-primaire ou-lancer", type: "submit" }, icone("loupe"), h("span", null, "Chercher"));
       var caseReseaux = h("input", { type: "checkbox", checked: !!rech.reseaux, onchange: function (e) { rech.reseaux = e.target.checked; } });
 
       // L'annuaire range les entreprises d'un rayon par nombre d'établissements ouverts, du plus grand au plus petit,
@@ -6404,7 +7027,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         return { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 };
       }
       // Ajout en série : une entreprise déjà au carnet n'est jamais ajoutée deux fois (la base le refuse aussi).
-      function toutAjouter(lot2) {
+      function toutAjouter(lot2, depart) {
         var r = rech;
         r.ajout = { faits: 0, deja: 0, total: lot2.length };
         rafraichir();
@@ -6419,6 +7042,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           });
         }, Promise.resolve()).then(function () {
           var a = r.ajout; r.ajout = null; etat.carnet = null;
+          if (a.faits && depart) envolerVers("/carnet", depart, pluriel(a.faits, "fiche", "fiches"));
           toast(pluriel(a.faits, "fiche ajoutée", "fiches ajoutées") + " au carnet" + (a.deja ? ", " + pluriel(a.deja, "déjà présente", "déjà présentes") : "") + ".");
           rafraichir();
         }, function (er) { r.ajout = null; etat.carnet = null; surErreur(er); rafraichir(); });
@@ -6427,6 +7051,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         enCours(bouton, true);
         appel("ap_carnet_enregistrer", { p: ficheDepuis(e) }).then(function (f) {
           etat.carnet = null; dansCarnet[e.siren] = f.id;
+          if (!f.deja && bouton.isConnected) envolerVers("/carnet", bouton.getBoundingClientRect(), e.societe);
           toast(f.deja ? "Déjà dans votre carnet." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
           if (vueRecherche.remplacer) vueRecherche.remplacer(e);
         }, function (er) { enCours(bouton, false); surErreur(er); });
@@ -6718,7 +7343,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         vue.tri = enRoute ? r.liste : r.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
         var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren]; });
         if (vue.tri.length && !enRoute) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
-          aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function () { toutAjouter(aAjouter); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
+          aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget.getBoundingClientRect()); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
           h("a", { class: "btn btn-plat", href: "#/carnet" + (r.mission ? "?mission=" + r.mission : "") }, "Voir ma liste à appeler", icone("chevron"))));
         vue.liste = h("ul", { class: "liste" });
         vue.reste = h("div", { class: "aide", style: { padding: "12px 16px" } });
@@ -6735,21 +7360,36 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       vueRecherche = { dessiner: dessiner, suivre: suivre, remplacer: remplacer, bilan: majBilan, erreur: erreur, bouton: bLancer };
       dessiner();
 
-      var form = h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); chercher(true); } },
-        h("div", { class: "carte carte-corps" },
-          h("div", { class: "champ" }, h("label", { for: "r-ville" }, "Ville"), (champVille.id = "r-ville", champVille), propositions),
+      // Les filtres se résument en une ligne ; le panneau ne s'ouvre que si on le demande.
+      var AGES_RECH = { 6: "moins de 6 mois", 12: "moins d'un an", 24: "moins de 2 ans", 36: "moins de 3 ans" };
+      var resumeFiltres = h("span", { class: "filtres-resume" });
+      function majResume() {
+        var sect = SECTIONS.filter(function (x) { return x[0] === rech.section; })[0];
+        var eff = GROUPES_EFFECTIF.filter(function (g) { return rech.groupes.indexOf(g[0]) >= 0; }).map(function (g) { return g[1].toLowerCase(); });
+        resumeFiltres.textContent = fr([rech.rayon + " km", AGES_RECH[rech.age] ? "créées depuis " + AGES_RECH[rech.age] : "tout âge", sect ? sect[1] : "tous secteurs", eff.length ? "effectif " + eff.join(" ou ") : null].filter(Boolean).join(", "));
+      }
+      var bFiltres = h("button", { class: "filtres-bouton", type: "button", "aria-expanded": "false", "aria-controls": "filtres-recherche", onclick: function () { basculerFiltres(panneauFiltres.hidden); } },
+        icone("reglages"), h("span", { class: "filtres-libelle" }, "Filtres"), resumeFiltres, icone("bas", "filtres-chevron"));
+      var panneauFiltres = h("div", { class: "filtres-panneau", id: "filtres-recherche", hidden: true },
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Rayon"), rayons),
           h("div", { class: "rangee rangee-2" }, champ("Entreprise créée depuis", selAge), champ("Secteur d'activité", selSecteur)),
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Effectif"), effectifs, h("div", { class: "aide" }, "Sans choix, tous les effectifs. Pour une entreprise récente, l'effectif est souvent « non renseigné »." )),
           h("label", { class: "case", style: { marginBottom: "16px" } }, caseReseaux, h("span", null, "Inclure les enseignes et les entreprises à plusieurs établissements",
             h("small", null, "Sinon, la recherche passe directement aux entreprises d'un seul établissement."))),
           champ("Mission visée pour les fiches ajoutées", selMission),
-          erreur,
-          h("div", { style: { marginTop: "16px" } }, bLancer)));
+          h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: function () { basculerFiltres(false); if (rech.ville) chercher(true); else champVille.focus(); } }, "Appliquer les filtres")));
+      function basculerFiltres(ouvrir) { panneauFiltres.hidden = !ouvrir; bFiltres.setAttribute("aria-expanded", ouvrir ? "true" : "false"); }
+      panneauFiltres.addEventListener("change", majResume); panneauFiltres.addEventListener("click", majResume);
+      majResume();
+      var form = h("form", { class: "recherche-ou", novalidate: true, onsubmit: function (e) { e.preventDefault(); basculerFiltres(false); chercher(true); } },
+        h("div", { class: "carte carte-corps" },
+          h("label", { class: "ou-etiquette", for: "r-ville" }, "Où ?"),
+          h("div", { class: "ou-ligne" }, (champVille.id = "r-ville", champVille), bLancer),
+          propositions, erreur, bFiltres, panneauFiltres));
       return {
         titre: "Recherche",
         contenu: [
-          entete("Trouver des entreprises", "L'annuaire public, filtré par ville, rayon, date de création, secteur et effectif."),
+          entete("Trouver des entreprises", "L'annuaire public des entreprises, autour d'une ville."),
           h("div", { class: "recherche-grille" }, form, radarPlace, zone),
           h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "Source : annuaire des entreprises de l'État. Il ne donne pas les numéros de téléphone. Les entreprises opposées à la prospection n'apparaissent jamais dans cette recherche.")
         ]
@@ -6758,8 +7398,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   });
 
   route("/fiche/:id", function (id) {
-    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions")]).then(function (r) {
-      var carnet = r[0], missions = r[1];
+    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions"), charger("depots", "ap_mes_depots").catch(function () { return []; })]).then(function (r) {
+      var carnet = r[0], missions = r[1], depots = r[2] || [];
       var nouvelle = id === "nouvelle";
       var f = nouvelle ? null : carnet.find(function (x) { return x.id === id; });
       if (!nouvelle && !f) throw new ErreurApi("Cette fiche n'existe plus.");
@@ -6808,11 +7448,26 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         }, function (e) { enCours(bEnr, false); erreur.textContent = fr(messageErreur(e)); throw e; });
       }
 
-      var actionsHaut = nouvelle ? null : [
-        f.telephone ? h("a", { class: "btn btn-accent", href: telLien(f.telephone) }, icone("telephone"), "Appeler") : null,
-        h("a", { class: "btn", href: "#/appel/" + f.id }, icone("cible"), "Guide d'appel"),
-        f.societe ? h("a", { class: "btn btn-plat", href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer", title: "Ouvre Google dans un nouvel onglet : numéro, fiche Google, site web" }, icone("loupe"), f.telephone ? "Google" : "Trouver le numéro sur Google") : null
-      ];
+      // Une seule action principale, celle de l'étape où en est la fiche ; aucune pour qui ne veut plus être appelé.
+      var et = f.etape || "a_appeler", tel = f.telephone ? telLien(f.telephone) : null;
+      function btnAppeler(principal, libelle) { return tel ? h("a", { class: "btn" + (principal ? " btn-accent" : ""), href: tel }, icone("telephone"), libelle || "Appeler") : null; }
+      var btnGuide = h("a", { class: "btn", href: "#/appel/" + f.id }, icone("cible"), "Guide d'appel");
+      var btnGoogle = f.societe ? h("a", { class: "btn btn-plat", href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer", title: "Ouvre Google dans un nouvel onglet : numéro, fiche Google, site web" }, icone("loupe"), f.telephone ? "Google" : "Trouver le numéro sur Google") : null;
+      var leadLie = et === "transmis" && f.siren ? depots.filter(function (d) { return d.siren === f.siren; })[0] : null;
+      var enRetard = et === "a_rappeler" && f.rappel_le && new Date(f.rappel_le) < new Date();
+      var essais = f.tentatives ? pluriel(f.tentatives, "appel") + (f.dernier_appel ? ", le dernier " + quand(f.dernier_appel) : "") + "." : "Pas encore appelée.";
+      var etats = {
+        a_appeler: [essais, [btnAppeler(true), btnGuide, btnGoogle]],
+        a_rappeler: [(enRetard ? "Rappel en retard, prévu " : "Rappel prévu ") + quand(f.rappel_le) + ".", [btnAppeler(true, "Rappeler"), btnGuide, btnGoogle]],
+        interesse: ["Intéressée : le lead reste à transmettre.", [h("button", { class: "btn btn-accent", type: "button", onclick: function () { enregistrer(function (x) { aller("/transmettre/" + x.id); }).catch(function () {}); } }, icone("envoi"), "Transmettre le lead"), btnAppeler(false), btnGuide]],
+        transmis: ["Le lead est transmis.", [h("a", { class: "btn", href: leadLie ? "#/lead/" + leadLie.id : "#/leads" }, icone("envoi"), leadLie ? "Voir le lead n° " + leadLie.numero : "Voir mes leads")]],
+        pas_interesse: ["Pas intéressée" + (f.dernier_appel ? ", noté " + quand(f.dernier_appel) : "") + ".", [h("button", { class: "btn", type: "button", onclick: function () { c.etape.value = "a_appeler"; majRappel(); enregistrer().catch(function () {}); } }, icone("telephone"), "Remettre à appeler")]],
+        ne_plus_appeler: ["La personne a demandé à ne plus être appelée" + (f.dernier_appel ? ", " + quand(f.dernier_appel) : "") + ". Ne la rappelez pas.", null]
+      };
+      var etatFiche = nouvelle ? null : (etats[et] || etats.a_appeler);
+      var actionsHaut = etatFiche ? etatFiche[1] : null;
+      var bandeauEtat = etatFiche ? h("p", { class: "fiche-etat etat-" + ((ETAPES[et] || ETAPES.a_appeler)[1]) + (enRetard ? " en-retard" : "") },
+        badge((ETAPES[et] || ETAPES.a_appeler)[0], (ETAPES[et] || ETAPES.a_appeler)[1]), h("span", null, etatFiche[0])) : null;
       var form = h("form", { novalidate: true, onsubmit: function (e) { e.preventDefault(); enregistrer(); } },
         h("div", { class: "carte carte-corps" },
           h("h2", { class: "titre-section" }, "L'entreprise"),
@@ -6841,7 +7496,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         erreur,
         h("div", { class: "actions", style: { marginTop: "16px" } },
           bEnr,
-          !nouvelle && f.etape !== "transmis" ? h("button", { class: "btn", type: "button", onclick: function () { enregistrer(function (x) { aller("/transmettre/" + x.id); }).catch(function () {}); } }, icone("envoi"), "Transmettre") : null,
+          !nouvelle && ["a_appeler", "a_rappeler", "interesse"].indexOf(f.etape) >= 0 ? h("button", { class: "btn", type: "button", onclick: function () { enregistrer(function (x) { aller("/transmettre/" + x.id); }).catch(function () {}); } }, icone("envoi"), "Transmettre") : null,
           !nouvelle ? h("button", { class: "btn btn-plat btn-danger", type: "button", onclick: function () {
             confirmer("Supprimer cette fiche ?", "Elle disparaîtra de votre carnet. Les leads déjà transmis ne sont pas touchés.", "Supprimer", true).then(function (oui) {
               if (!oui) return;
@@ -6850,10 +7505,23 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           } }, icone("poubelle"), "Supprimer") : null
         )
       );
+      var avecListe = !nouvelle, listeMd = null;
+      if (avecListe) listeMd = h("aside", { class: "md-liste carte", "aria-label": "Le carnet" },
+        listeCarnet(missionCarnet ? carnet.filter(function (x) { return x.mission_id === missionCarnet; }) : carnet, { groupes: true, courant: f.id }));
       return {
         titre: nouvelle ? "Nouvelle fiche" : (f.societe || f.contact),
-        etroit: true,
-        contenu: [retour("/carnet", "Carnet"), entete(nouvelle ? "Nouvelle fiche" : (f.societe || f.contact), nouvelle ? "Les fiches restent privées. Vous pourrez les transmettre ensuite." : [f.contact, f.ville].filter(Boolean).join(", "), actionsHaut), form]
+        etroit: !avecListe,
+        // La liste garde sa place d'une fiche à l'autre, et la fiche ouverte y reste visible.
+        apres: avecListe ? function () {
+          var l = listeMd;
+          if (!l || !l.offsetParent) return;
+          l.scrollTop = defilementMd;
+          var cur = l.querySelector('[aria-current="page"]');
+          if (cur) { var b = cur.getBoundingClientRect(), lb = l.getBoundingClientRect(); if (b.top < lb.top + 8 || b.bottom > lb.bottom - 8) l.scrollTop += b.top - lb.top - lb.height / 3; }
+          l.addEventListener("scroll", function () { defilementMd = l.scrollTop; }, { passive: true });
+        } : null,
+        contenu: avecListe ? h("div", { class: "maitre-detail" }, listeMd, h("div", { class: "md-detail" }, retour("/carnet", "Carnet"), entete(nouvelle ? "Nouvelle fiche" : (f.societe || f.contact), nouvelle ? "Les fiches restent privées. Vous pourrez les transmettre ensuite." : [f.contact, f.ville].filter(Boolean).join(", "), actionsHaut && actionsHaut.length ? actionsHaut : null), bandeauEtat, form))
+          : [retour("/carnet", "Carnet"), entete("Nouvelle fiche", "Les fiches restent privées. Vous pourrez les transmettre ensuite.", null), form]
       };
     });
   });
@@ -7028,15 +7696,17 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 
       return {
         titre: enSession ? "Session d'appels" : "Guide d'appel",
+        focus: true,
         contenu: [
           enSession ? barreSession(sess, f) : retour("/fiche/" + f.id, "Fiche"),
           h("div", { class: "carte carte-corps", style: { marginBottom: "14px" } },
             h("div", { style: { display: "flex", gap: "12px", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" } },
               h("div", { style: { minWidth: "0" } }, h("h1", { style: { fontSize: "23px" } }, f.societe || f.contact), h("p", { class: "attenue", style: { marginTop: "4px" } }, [f.contact, f.fonction, f.ville].filter(Boolean).join(", ")),
                 h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, mission.titre + ", pour " + mission.client)),
-              f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone"))),
+              f.etape === "ne_plus_appeler" ? null : f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone")),
+            f.etape === "ne_plus_appeler" ? h("p", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette personne a demandé à ne plus être appelée.") : null),
           avant, segs, zone,
-          enSession
+          f.etape === "ne_plus_appeler" ? null : enSession
             ? h("div", { class: "pied-collant pied-session" },
                 h("button", { class: "btn btn-grand", type: "button", onclick: function (ev) {
                   var b = ev.currentTarget; enCours(b, true);
@@ -7117,9 +7787,9 @@ body.en-vitrine .fond-reflet { opacity: .4; }
               h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.societe ? f.contact : "", f.ville].filter(Boolean).join(", "))), tag);
           })),
           file.length > 5 ? h("p", { class: "file-reste" }, "Puis " + pluriel(file.length - 5, "autre fiche", "autres fiches") + ".") : null));
-        zone.appendChild(h("div", { class: "file-action" },
-          h("button", { class: "btn btn-primaire btn-grand btn-plein", type: "button", onclick: function (ev) { commencer(file, ev.currentTarget); } }, icone("telephone"), "Commencer la session"),
-          h("p", { class: "aide" }, "Arrêtez quand vous voulez : le bilan compte ce qui a été fait.")));
+        zone.appendChild(h("p", { class: "aide file-aide" }, "Arrêtez quand vous voulez : le bilan compte ce qui a été fait."));
+        zone.appendChild(h("div", { class: "pied-collant file-action" },
+          h("button", { class: "btn btn-primaire btn-grand btn-plein", type: "button", onclick: function (ev) { commencer(file, ev.currentTarget); } }, icone("telephone"), "Commencer la session")));
       }
       dessiner();
       return { titre: "Session d'appels", contenu: h("div", { class: "page-session" }, entetePage, puces, zone, blocHist) };
@@ -7142,6 +7812,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       }
       return {
         titre: "Session n° " + x.n,
+        apres: entree ? function () { setTimeout(function () { vibrer("net"); }, 560); } : null,
         contenu: h("div", { class: "page-bilan" },
           h("div", { class: "enregistre bilan-sceau" },
             sceau(x.n, x.scelle || x.fin, false, { mot: "SESSION", libelle: "session" }),
@@ -7291,7 +7962,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       c.contact.addEventListener("input", function () { majAccord(); majRappel(); }); majAccord(); majRappel(); majEngagement();
 
       var erreur = h("div", { class: "erreur-form", role: "alert" });
-      var bouton = h("button", { class: "btn btn-primaire btn-plein btn-grand", type: "submit" }, icone("envoi"), "Transmettre le lead");
+      var bouton = h("button", { class: "btn btn-or btn-plein btn-grand", type: "submit" }, icone("envoi"), "Transmettre le lead");
       var form = h("form", { novalidate: true, onsubmit: function (e) {
         e.preventDefault();
         erreur.textContent = "";
@@ -7360,6 +8031,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       return {
         titre: "Transmettre un lead",
         etroit: true,
+        focus: true,
         contenu: [f.id ? retour("/fiche/" + f.id, "Fiche") : null, entete("Transmettre un lead", "Horodaté à la seconde. L'antériorité se règle sur le SIREN ou le téléphone."), form]
       };
     });
@@ -7420,7 +8092,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
     return h("dl", { class: "cles" },
       h("dt", null, "Contact"), h("dd", null, [d.contact, d.fonction].filter(Boolean).join(", ")),
       h("dt", null, "Téléphone"), h("dd", null, d.telephone ? h("a", { href: telLien(d.telephone) }, d.telephone) : ""),
-      d.email ? [h("dt", null, "E-mail"), h("dd", null, h("a", { href: "mailto:" + d.email }, d.email))] : null,
+      d.email ? [h("dt", null, "E-mail"), h("dd", null, h("a", { href: "mailto:" + d.email }, courriel(d.email)))] : null,
       d.siren ? [h("dt", null, "SIREN"), h("dd", { class: "mono" }, d.siren)] : null,
       (d.adresse || d.ville) ? [h("dt", null, "Adresse"), h("dd", null, [d.adresse, [d.code_postal, d.ville].filter(Boolean).join(" ")].filter(Boolean).join(", "))] : null,
       d.activite ? [h("dt", null, "Activité"), h("dd", null, d.activite)] : null,
@@ -7476,11 +8148,11 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         contenu: [
           entete("Missions ouvertes", "Pour qui prospecter, qui cibler, et comment."),
           missions.length ? h("div", { class: "grille grille-2" }, missions.map(function (m) {
-            return h("a", { class: "carte carte-corps", href: "#/mission/" + m.id, style: { textDecoration: "none", color: "inherit", display: "block" } },
-              h("div", { class: "petit discret", style: { fontWeight: "540" } }, m.client + (m.secteur ? ", " + m.secteur.toLowerCase() : "")),
-              h("h2", { style: { margin: "6px 0 8px" } }, m.titre),
-              m.resume ? h("p", { class: "attenue petit" }, m.resume) : null,
-              m.remuneration ? h("p", { class: "petit", style: { marginTop: "10px", fontWeight: "600" } }, m.remuneration) : null);
+            return h("a", { class: "carte carte-corps carte-mission", href: "#/mission/" + m.id },
+              m.remuneration ? h("p", { class: "mission-gain" }, icone("euro"), h("span", null, montantsEnRelief(m.remuneration))) : null,
+              h("h2", null, m.titre),
+              h("div", { class: "petit discret mission-client" }, m.client + (m.secteur ? ", " + m.secteur.toLowerCase() : "")),
+              m.resume ? h("p", { class: "attenue petit mission-resume" }, m.resume) : null);
           })) : h("div", { class: "carte" }, vide("cible", "Aucune mission ouverte", "La société vous préviendra dès qu'une mission s'ouvre."))
         ]
       };
@@ -7583,7 +8255,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         carteVideo("Revoir la présentation, " + VIDEO.duree + "."),
         donnees,
         moi.role === "admin" && peut("reglages") ? h("a", { class: "carte ligne", href: "#/a/reglages" }, h("span", { class: "tuile-mono" }, icone("reglages")), h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, "Réglages de la plateforme"), h("div", { class: "ligne-sous" }, "Nom, contact et charte des apporteurs")), icone("chevron", "chevron")) : null,
-        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications(), blocVibrations()),
+        h("div", { class: "carte carte-corps carte-application" }, h("h2", { style: { marginBottom: "8px" } }, "L'application"), blocInstallation(), blocNotifications(), blocVibrations(), blocSons()),
         h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Apparence"), segTheme),
         moi.plateforme && (moi.plateforme.email_contact || moi.plateforme.tel_contact) ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Contact"),
           h("p", null, moi.plateforme.email_contact ? h("a", { href: "mailto:" + moi.plateforme.email_contact }, moi.plateforme.email_contact) : null, moi.plateforme.email_contact && moi.plateforme.tel_contact ? ", " : null, moi.plateforme.tel_contact ? h("a", { href: telLien(moi.plateforme.tel_contact) }, moi.plateforme.tel_contact) : null)) : null,
@@ -7634,7 +8306,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       }
       var choix = !peut("qualifier") ? [] : d.statut === "recu" ? [["recevable", "Valider", "btn-primaire"], ["deja_connu", "Déjà connu", ""], ["hors_cible", "Hors cible", ""]]
         : d.statut === "recevable" ? [["rdv_tenu", "RDV tenu", "btn-primaire"], ["signe", "Signé", ""], ["perdu", "Sans suite", ""]]
-        : d.statut === "rdv_tenu" ? [["signe", "Signé", "btn-primaire"], ["perdu", "Sans suite", ""]]
+        : d.statut === "rdv_tenu" ? [["signe", "Signé", "btn-or"], ["perdu", "Sans suite", ""]]
         : d.statut === "signe" ? [["annule", "Vente annulée", "btn-danger"]] : [];
       var boutons = choix.map(function (x) { var b = h("button", { class: "btn " + x[2], type: "button" }, x[1]); b.addEventListener("click", function () { maj(x[0], b); }); return b; });
       return {
@@ -7644,9 +8316,12 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           retour("/c/leads", "Leads reçus"),
           enteteLead(d, d.mission + ", reçu le " + date(d.depose_le), [badgeStatut(d.statut), echeance(d)]),
           !peut("qualifier") ? h("div", { class: "note", style: { marginBottom: "14px" } }, icone("info"), "Votre accès est en lecture seule : vous suivez ce lead sans le modifier.") : null,
-          boutons.length ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Où en est ce lead ?"), champ("Commentaire", motif, "Visible par la société et par l'apporteur."), h("div", { class: "decisions" }, boutons)) : null,
+          d.telephone && ["recu", "recevable"].indexOf(d.statut) >= 0 ? h("div", { class: "appel-client" },
+            h("a", { class: "btn btn-accent btn-grand btn-plein", href: telLien(d.telephone) }, icone("telephone"), "Appeler " + (d.contact || d.societe)),
+            h("p", { class: "aide" }, d.rappel_avant ? "Rappel attendu avant " + jourHeure(d.rappel_avant) + "." : d.telephone)) : null,
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Le prospect"), blocProspect(d)),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Qualification"), blocQualification(d)),
+          boutons.length ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, d.statut === "recu" ? "Après l'appel" : "Où en est ce lead ?"), champ("Commentaire", motif, "Visible par la société et par l'apporteur."), h("div", { class: "decisions" }, boutons)) : null,
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "12px" } }, "Historique"), frise(d.evenements))
         ]
       };
@@ -7686,6 +8361,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         vider(puces);
         groupes.forEach(function (g) { puces.appendChild(h("button", { class: "puce", type: "button", "aria-pressed": filtresAdmin.statut === g[0] ? "true" : "false", onclick: function () { filtresAdmin.statut = g[0]; dessiner(); } }, g[1], h("span", { class: "compte" }, String(b.filter(g[2]).length)))); });
         var vus = b.filter(groupes.find(function (g) { return g[0] === filtresAdmin.statut; })[2]);
+        if (filtresAdmin.statut === "a_traiter") vus.sort(function (x, y) { return x.depose_le < y.depose_le ? -1 : 1; });
         vider(zone);
         if (!vus.length) { zone.appendChild(vide("envoi", depots.length ? "Rien dans ce filtre" : "Aucun lead pour l'instant", depots.length ? null : "Les leads transmis par les apporteurs arrivent ici.")); return; }
         zone.appendChild(h("ul", { class: "liste" }, vus.map(function (d) {
@@ -7699,23 +8375,27 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       return {
         titre: "Leads",
         contenu: [
-          entete("Leads", "Tout ce que le réseau a transmis, horodaté.", [h("button", { class: "btn", type: "button", onclick: function () {
+          entete("Leads", (function () {
+            var at = depots.filter(function (d) { return d.statut === "recu"; }).sort(function (a, b) { return a.depose_le < b.depose_le ? -1 : 1; });
+            return at.length ? pluriel(at.length, "lead à traiter", "leads à traiter") + ". Le plus ancien attend depuis " + attenteLisible(Date.now() - new Date(at[0].depose_le).getTime()) + "."
+              : "Rien à traiter. Tout ce que le réseau a transmis est ici, horodaté.";
+          })(), [h("button", { class: "btn btn-plat", type: "button", onclick: function () {
             var cols = [["numero", "N°"], ["depose_le", "Transmis le"], ["client", "Client"], ["mission", "Mission"], ["apporteur_nom", "Apporteur"], ["societe", "Entreprise"], ["siren", "SIREN"], ["contact", "Contact"], ["telephone", "Téléphone"], ["ville", "Ville"], ["statut", "Statut"], ["montant_client", "Montant client"], ["facturation", "Facturation"], ["commission", "Commission"], ["commission_statut", "Statut commission"]];
             if (!peut("argent")) cols = cols.filter(function (c) { return ["montant_client", "facturation", "commission", "commission_statut"].indexOf(c[0]) < 0; });
             telechargerCsv("leads.csv", [cols.map(function (c) { return c[1]; })].concat(base().map(function (d) { return cols.map(function (c) { var v = d[c[0]]; return c[0] === "depose_le" ? horodatage(v) : c[0] === "statut" ? (STATUTS[v] || [v])[0] : c[0] === "facturation" ? FACTURATION[v] : c[0] === "commission_statut" ? COMMISSIONS[v] : v; }); })));
           } }, icone("telecharger"), "Exporter")]),
           videoVue() ? null : h("div", { style: { marginBottom: "14px" } }, carteVideo("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, puis le pilotage.")),
+          h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
+          puces, zone,
           depots.length ? (function () {
             var mois = leadsParMois(depots, 6), nb = function (v) { return pluriel(v, "lead"); };
-            return h("div", { class: "grille grille-2", style: { marginBottom: "18px" } },
+            return h("div", { class: "grille grille-2", style: { marginTop: "22px" } },
               h("section", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Leads transmis"), h("span", { class: "petit attenue" }, "6 derniers mois")),
                 h("div", { class: "carte-corps graphe-dans-carte" }, plotBarres(mois.map(function (m) { return { v: m.v, court: m.lib, long: m.lib2 }; }), nb, { resume: "Leads transmis par le réseau sur six mois", enCours: true, fmtAxe: function (v) { return fmtNombre.format(v); }, fmtVal: function (v) { return fmtNombre.format(v); } })
                   || h("p", { class: "attenue" }, "Aucun lead sur ces six mois.")),
                 tableauMois(mois, nb, "Leads")),
               h("section", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Où en est le réseau")), entonnoir(depots, "Où en est le réseau")));
-          })() : null,
-          h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
-          puces, zone
+          })() : null
         ]
       };
     });
@@ -7759,7 +8439,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
           enteteLead(d, d.mission + ", pour " + d.client, [badgeStatut(d.statut)]),
           d.statut === "doublon" ? h("div", { class: "note ton-orange", style: { marginBottom: "14px" } }, icone("info"), "Doublon : l'entreprise avait déjà été transmise (lead n° " + (d.anteriorite_numero || "?") + "). L'antériorité revient au premier dépôt.") : null,
           h("div", { class: "carte carte-corps" }, h("dl", { class: "cles" },
-            h("dt", null, "Apporteur"), h("dd", null, d.apporteur_nom + " (" + d.apporteur_email + ")"),
+            h("dt", null, "Apporteur"), h("dd", null, d.apporteur_nom, h("br"), h("span", { class: "discret petit" }, courriel(d.apporteur_email))),
             h("dt", null, "Transmis le"), h("dd", { class: "mono" }, horodatage(d.depose_le)),
             h("dt", null, "Accord du prospect"), h("dd", null, d.accord_prospect ? "Oui, déclaré par l'apporteur" : "Non"))),
           h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "14px" } }, "Suivi"), form),
@@ -7995,7 +8675,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
       [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f.fermer(); } }, "Fermer"), bCopier]);
   }
 
-  function inviter(roleDefaut, clients, clientId) {
+  function inviter(roleDefaut, clients, clientId, pre) {
     return charger("admin.missions", "ap_admin_missions").then(function (missions) {
       missions = missions || [];
       var c = {
@@ -8009,6 +8689,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         ville: saisie(),
         client_id: liste((clients || []).map(function (x) { return [x.id, x.nom]; }), clientId || "")
       };
+      if (pre) { c.email.value = pre.email || ""; c.nom.value = pre.nom || ""; c.telephone.value = pre.telephone || ""; c.ville.value = pre.ville || ""; }
       var aideDroit = h("p", { class: "aide-droit" });
       var toutes = h("input", { type: "checkbox", checked: true });
       var choisies = [];
@@ -8172,8 +8853,57 @@ body.en-vitrine .fond-reflet { opacity: .4; }
   /* Accès et droits : qui entre, et ce que chacun peut faire. Réservé à l'administrateur. */
   var filtreAcces = "tous", rechercheAcces = "";
   route("/a/acces", function () {
-    return Promise.all([appel("ap_admin_acces"), charger("admin.clients", "ap_admin_clients"), charger("admin.missions", "ap_admin_missions")]).then(function (r) {
+    return Promise.all([appel("ap_admin_acces"), charger("admin.clients", "ap_admin_clients"), charger("admin.missions", "ap_admin_missions"),
+      appel("ap_admin_candidatures").catch(function () { return null; })]).then(function (r) {
       var gens = r[0] || [], clients = r[1] || [], missions = r[2] || [];
+      // Les candidatures déposées sur la vitrine : à traiter d'abord, les traitées sur demande.
+      var cands = r[3], voirTraitees = false, zoneCand = h("section", { class: "carte candidatures", "aria-labelledby": "candidatures-t" });
+      var EXPERIENCES = { debut: "Débute", prospection: "A déjà fait de la prospection", commercial: "Commercial indépendant" };
+      var DISPOS = { quelques_heures: "quelques heures par semaine", mi_temps: "mi-temps", plein_temps: "temps plein" };
+      var ETATS_CAND = { nouvelle: ["Nouvelle", "bleu"], contactee: ["Contactée", "jaune"], invitee: ["Accès créé", "vert"], refusee: ["Refusée", "gris"] };
+      function majCand(y) { cands = cands.map(function (z) { return z.id === y.id ? y : z; }); dessinerCandidatures(); }
+      function statutCand(x, statut, b, message) {
+        enCours(b, true);
+        appel("ap_admin_candidature_statut", { p_id: x.id, p_statut: statut }).then(function (y) { majCand(y); toast(message); }, function (e) { enCours(b, false); surErreur(e); });
+      }
+      function effacerCand(x, b) {
+        confirmer("Effacer la candidature de " + x.nom + " ?", "Son nom, son adresse, son téléphone et son message disparaissent. Cela ne s'annule pas.", "Effacer", true).then(function (oui) {
+          if (!oui) return;
+          enCours(b, true);
+          appel("ap_admin_candidature_effacer", { p_id: x.id }).then(function () { cands = cands.filter(function (z) { return z.id !== x.id; }); dessinerCandidatures(); toast("Candidature effacée."); }, function (e) { enCours(b, false); surErreur(e); });
+        });
+      }
+      function ligneCand(x) {
+        var et = ETATS_CAND[x.statut] || ["Traitée", "gris"], ouverte = x.statut === "nouvelle" || x.statut === "contactee";
+        var profil = [EXPERIENCES[x.experience], DISPOS[x.disponibilite]].filter(Boolean).join(", ");
+        return h("li", { class: "candidature" + (ouverte ? "" : " traitee") },
+          h("div", { class: "candidature-tete" }, h("strong", null, x.nom), badge(et[0], et[1])),
+          h("div", { class: "candidature-coord" }, h("a", { href: "mailto:" + x.email }, courriel(x.email)), x.telephone ? h("a", { href: telLien(x.telephone) }, x.telephone) : null, x.ville ? h("span", null, x.ville) : null),
+          profil ? h("p", { class: "candidature-profil" }, majuscule(profil) + ".") : null,
+          x.message ? h("p", { class: "candidature-message" }, x.message) : null,
+          h("div", { class: "candidature-pied" },
+            h("span", { class: "tres-petit discret" }, "Reçue " + quand(x.cree_le)),
+            h("div", { class: "actions" },
+              ouverte ? h("button", { class: "btn btn-petit btn-primaire", type: "button", "aria-label": "Donner l'accès à " + x.nom, onclick: function () { inviter("apporteur", clients, null, { email: x.email, nom: x.nom, telephone: x.telephone, ville: x.ville }); } }, icone("plus"), "Donner l'accès") : null,
+              x.statut === "nouvelle" ? h("button", { class: "btn btn-petit", type: "button", onclick: function (e) { statutCand(x, "contactee", e.currentTarget, "Candidature de " + x.nom + " : contactée."); } }, "Contactée") : null,
+              ouverte ? h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function (e) { statutCand(x, "refusee", e.currentTarget, "Candidature de " + x.nom + " refusée."); } }, "Refuser") : null,
+              x.statut === "refusee" ? h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function (e) { statutCand(x, "nouvelle", e.currentTarget, "Candidature de " + x.nom + " rouverte."); } }, "Rouvrir") : null,
+              h("button", { class: "btn btn-petit btn-plat btn-danger", type: "button", onclick: function (e) { effacerCand(x, e.currentTarget); } }, "Effacer"))));
+      }
+      function dessinerCandidatures() {
+        vider(zoneCand);
+        zoneCand.hidden = !cands || !cands.length;
+        if (zoneCand.hidden) return;
+        var ouvertes = cands.filter(function (x) { return x.statut === "nouvelle" || x.statut === "contactee"; });
+        var traitees = cands.filter(function (x) { return x.statut === "invitee" || x.statut === "refusee"; });
+        zoneCand.appendChild(h("div", { class: "carte-titre" }, h("h2", { id: "candidatures-t" }, "Candidatures"), ouvertes.length ? badge(ouvertes.length + " à traiter", "jaune", true) : null));
+        if (!ouvertes.length) zoneCand.appendChild(h("p", { class: "carte-corps attenue" }, "Aucune candidature en attente. Elles arrivent du formulaire « Devenir apporteur » de la vitrine."));
+        var vues = voirTraitees ? ouvertes.concat(traitees) : ouvertes;
+        if (vues.length) zoneCand.appendChild(h("ul", { class: "liste" }, vues.map(ligneCand)));
+        if (traitees.length) zoneCand.appendChild(h("div", { class: "candidatures-pied" }, h("button", { class: "btn btn-plat btn-petit", type: "button", onclick: function () { voirTraitees = !voirTraitees; dessinerCandidatures(); } },
+          voirTraitees ? "Masquer les candidatures traitées" : "Voir " + (traitees.length > 1 ? "les " + traitees.length + " candidatures traitées" : "la candidature traitée"))));
+      }
+      dessinerCandidatures();
       var moiId = etat.moi.id;
       var zone = h("div", { class: "carte acces-liste" });
       var puces = h("div", { class: "puces", role: "group", "aria-label": "Filtrer les accès" });
@@ -8344,6 +9074,7 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         titre: "Accès et droits",
         contenu: [
           entete("Accès et droits", "Qui entre dans " + nomPlateforme() + ", et ce que chacun peut y faire.", [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { inviter("apporteur", clients); } }, icone("plus"), "Donner l'accès")]),
+          zoneCand,
           puces,
           h("div", { class: "recherche", style: { marginBottom: "12px" } }, icone("loupe"), champR),
           zone, matrice
@@ -8380,11 +9111,15 @@ body.en-vitrine .fond-reflet { opacity: .4; }
         var payees = depots.filter(function (d) { return d.commission_statut === "payee" && (d.commission_payee_le ? new Date(d.commission_payee_le) >= dd : new Date(d.maj_le) >= dd); });
         var comSignes = somme(signes, "commission");
         vider(zone);
-        zone.appendChild(h("div", { class: "grille grille-chiffres grille-4" },
-          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Signé"), h("div", { class: "val" }, euros(ca)), h("div", { class: "aide" }, signes.length + " affaire" + (signes.length > 1 ? "s" : ""))),
-          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Encaissé"), h("div", { class: "val" }, euros(encaisse))),
-          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Commissions de ces affaires"), h("div", { class: "val" }, euros(comSignes))),
-          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Marge brute"), h("div", { class: "val accent" }, euros(ca - comSignes)), h("div", { class: "aide" }, "Signé moins commissions"))));
+        var periode = { mois: "ce mois-ci", annee: "cette année", tout: "pour l'instant" }[periodeFinances];
+        if (!signes.length && !encaisse && !payees.length) zone.appendChild(h("div", { class: "carte carte-corps finances-vide" },
+          h("p", null, "Rien de signé ni d'encaissé " + periode + "."),
+          h("p", { class: "aide" }, periodeFinances === "tout" ? "Les montants apparaîtront ici dès la première affaire signée." : "Les tableaux ci-dessous, eux, couvrent tout ce qui reste à facturer et à payer.")));
+        else zone.appendChild(h("div", { class: "grille grille-chiffres grille-4" },
+          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Signé"), h("div", { class: "val" }, eurosCourt(ca)), h("div", { class: "aide" }, pluriel(signes.length, "affaire"))),
+          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Encaissé"), h("div", { class: "val" }, eurosCourt(encaisse)), h("div", { class: "aide" }, "Payé par les clients")),
+          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Commissions"), h("div", { class: "val" }, eurosCourt(comSignes)), h("div", { class: "aide" }, "Sur ces affaires")),
+          h("div", { class: "carte chiffre" }, h("div", { class: "lib" }, "Marge brute"), h("div", { class: "val accent" }, eurosCourt(ca - comSignes)), h("div", { class: "aide" }, "Signé moins commissions"))));
         var mois = [];
         for (var km = 11; km >= 0; km--) { var dm = new Date(); dm.setDate(1); dm.setMonth(dm.getMonth() - km); mois.push({ cle: dm.getFullYear() + "-" + dm.getMonth(), court: new Intl.DateTimeFormat("fr-FR", { month: "narrow" }).format(dm).toUpperCase(), long: new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(dm), v: 0 }); }
         depots.forEach(function (d) {

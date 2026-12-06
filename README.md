@@ -35,6 +35,8 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0010_planification.sql` | Chaque minute, la base prépare les rappels dus et n'appelle la fonction `push` que s'il y a quelque chose à envoyer (pg_cron, pg_net). L'adresse du projet y est écrite : à adapter pour un autre projet. |
 | `supabase/migrations/0011_temps_reel.sql` | Le temps réel : à chaque changement d'un lead, un message sur des canaux privés (l'apporteur, la société, le client de la mission), ouverts par la base à qui y a droit. |
 | `supabase/migrations/0012_sessions.sql` | La session d'appels en cours et les trente derniers bilans, gardés côté serveur pour passer d'un appareil à l'autre. |
+| `supabase/migrations/0013_candidatures.sql` | Les candidatures d'apporteurs déposées sur la vitrine, sans compte : champs vérifiés, champ piège contre les robots, trois dépôts par adresse et par jour, soixante par heure en tout. Seule la société, avec tous les droits, les lit et les traite ; un accès créé à la même adresse les marque d'elles-mêmes. Aucune ligne n'est supprimée : effacer une candidature retire tout ce qui désigne la personne. |
+| `supabase/migrations/0014_candidatures_droits.sql` | Rattrapage de 0013 : retire au rôle anonyme l'exécution des fonctions de la société (Supabase la donne d'office). |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `supabase/functions/push/index.ts` | L'envoi des notifications, chiffrées de bout en bout (Web Push, RFC 8291 et 8292), sans bibliothèque. |
 | `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
@@ -46,7 +48,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0012` (SQL Editor, ou `supabase db push`).
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0014` (SQL Editor, ou `supabase db push`).
 2. **Fonctions.** Déployer `comptes` et `push` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour `push`. Chaque fonction fait le contrôle elle-même.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
@@ -67,6 +69,7 @@ node base.test.mjs          # règles d'accès et fonctions, sur un Postgres loc
 node comptes.test.mjs       # fonction comptes, réseau simulé
 node notifications.test.mjs # file d'envoi, chiffrement Web Push (vecteur de la RFC 8291), signature VAPID
 node temps_reel.test.mjs    # canaux privés du temps réel, sessions partagées
+node candidatures.test.mjs  # candidatures de la vitrine : dépôt sans compte, limites, traitement par la société
 python3 interface_demo.py ../index.html /tmp/captures      # parcours en démo, mobile et ordinateur
 cd e2e && ln -s ../node_modules node_modules && node passerelle.mjs &   # Supabase simulé en local
 python3 parcours_reel.py    # parcours complet en mode réel : hors réseau, notifications, temps réel, session sur deux appareils
@@ -95,13 +98,26 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - **L'action du moment.** L'accueil de l'apporteur s'ouvre sur une seule chose à faire, calculée : le rappel dont c'est l'heure (ou en retard), sinon la session en cours, sinon la file à appeler, sinon chercher des entreprises. Le prochain rappel de la journée est rappelé en dessous.
 - **La barre en verre.** La barre d'onglets du téléphone est un verre dépoli plus transparent, avec un liseré de lumière sur l'arête haute. D'un onglet à l'autre, la lentille couvre d'abord les deux puis se resserre sur le nouveau, aux positions mesurées dans la page.
 
+## Ajouts de décembre 2026, le rendu et l'usage
+
+- **L'or est rare.** Il marque l'argent, le sceau et le rang : transmettre un lead, signer une affaire, monter de niveau, devenir apporteur, les montants et les pièces. Les autres actions principales sont à l'encre (ivoire la nuit, bleu nuit le jour). Les écrans où l'on travaille ont un fond calme ; la gravure reste sur ceux qu'on regarde.
+- **L'accueil selon l'heure.** De 8 h à 19 h les jours ouvrés, l'accueil mène à l'action du moment. Avant 8 h, le soir, le week-end et les jours fériés (calculés, Pâques compris), il prépare la prochaine journée sans compte à rebours. Le niveau tient en une ligne : la pièce du rang, la jauge, ce qui reste.
+- **La fiche dit où elle en est.** Son étape en clair sous le titre, et une seule action principale : appeler, rappeler, transmettre le lead, voir le lead transmis, remettre à appeler. Aucun bouton d'appel pour qui a demandé à ne plus être appelé.
+- **L'appel en plein écran.** Pendant le guide d'appel et la transmission, la barre d'onglets se retire ; le texte à dire est dans une police de lecture. Le bouton « Commencer la session » reste sous le pouce. Sur téléphone, le grand titre de chaque page se replie dans la barre quand on fait défiler.
+- **Les objets voyagent.** Une entreprise ajoutée depuis la recherche vole jusqu'à l'onglet Carnet ; une commission payée tombe dans Mes leads, en pièce. Les montants roulent chiffre par chiffre ; sur le chemin de l'argent, chaque lead est une pièce à son numéro.
+- **Les sons.** Un « clac » de tampon quand un lead ou une session est scellé, une pièce quand une commission est payée. Calculés dans le navigateur, discrets, jamais sur l'écran d'appel ; sur iPhone, le bouton silence les coupe. Interrupteur dans le compte.
+- **Le carnet par prochaine action.** Rappels dus, leads à transmettre, rappels du jour, fiches à appeler, puis rappels plus lointains ; les fiches closes se replient en bas. Sur grand écran, la fiche s'ouvre à côté de la liste.
+- **La recherche en une question.** « Où ? », le radar tout de suite, et les filtres résumés en une ligne, dans un panneau. Choisir une ville lance la lecture.
+- **Les autres écrans.** Les missions commencent par ce qu'elles rapportent. La société ouvre sur les leads à traiter, du plus ancien au plus récent, les graphiques après. Les finances parlent en euros ronds et le disent quand une période est vide. Le client n'a plus de barre d'onglets ; sur un lead à traiter, il voit d'abord qui appeler, puis décide.
+- **Devenir apporteur.** La vitrine dit d'abord ce qu'est Hiranali, comment elle paie, puis montre le radar. Son formulaire de candidature part sans compte ; la société le reçoit dans Accès et droits (notification comprise), donne l'accès en un geste avec les champs déjà remplis, ou refuse, ou efface.
+
 ## Le dessin de l'interface : le Registre
 
 L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'interface en a pris l'esthétique, celle d'un registre et des papiers de valeur.
 
-- **Gravure.** Les fonds, le cadran du jour, les sceaux des leads et les boutons dorés portent un guilloché calculé (des courbes r(θ) = R + A·sin(k(θ + iΔ)) qui se croisent), comme sur un billet ou un acte. Rien n'est une image : tout se dessine à la taille de l'écran.
+- **Gravure.** Le fond des écrans qu'on regarde (accueil, progression, bilan, prise en main, vitrine), le cadran, les sceaux et les pièces portent un guilloché calculé (des courbes r(θ) = R + A·sin(k(θ + iΔ)) qui se croisent), comme sur un billet ou un acte. Rien n'est une image : tout se dessine à la taille de l'écran.
 - **Le sceau.** Chaque lead transmis reçoit un sceau numéroté et horodaté à la seconde. La transmission se termine sur ce sceau, pas sur des confettis. Là où WebGL existe, le sceau devient une pièce d'or en relief (voir plus bas) ; sinon, le sceau dessiné.
-- **Typographie.** Instrument Serif pour les titres et les chiffres, Instrument Sans pour le reste. Typographie française appliquée à tout texte affiché : apostrophe typographique, espaces insécables avant ? ! : ; et entre un nombre et son unité, guillemets « ».
+- **Typographie.** Instrument Serif pour les titres de page et les grands nombres, Instrument Sans pour tout le reste, titres de carte compris. Typographie française appliquée à tout texte affiché : apostrophe typographique, espaces insécables avant ? ! : ; et entre un nombre et son unité, guillemets « ».
 - **Mouvement.** Une transition native entre deux écrans : le fond, la barre et le dock restent immobiles, le contenu glisse dans le sens du trajet (de droite quand on avance, de gauche quand on revient, simple fondu entre deux onglets). La chorégraphie d'arrivée d'un écran ne se joue qu'à la première visite. Un retour en arrière retrouve la position de lecture. Tout respecte la réduction des animations.
 - **Graphiques.** Des colonnes pour les totaux par période, la valeur écrite sur le record et la période en cours, le reste au survol, au toucher ou au clavier, et le tableau des chiffres sous chaque graphique.
 - **Accessibilité.** Tous les couples texte et fond passent 4,5:1 dans les deux thèmes, focus visible partout, aucun débordement de 320 à 1920 pixels de large.
