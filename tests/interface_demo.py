@@ -529,6 +529,24 @@ def parcours_jeu(page, suffixe):
     expect(page.locator(".defi").nth(2)).to_contain_text("Fait")
 
 
+def parcours_rappel(page, suffixe):
+    # Les raccourcis de rappel tombent sur une heure d'appel : le mardi 8 décembre à 11 h, « Lundi 10 h » vise le 14.
+    choisir_role(page, "Apporteur d’affaires")
+    page.locator(".onglets").get_by_text("Carnet").click()
+    page.get_by_role("link", name="Cabinet Lefèvre").click()
+    page.get_by_role("link", name="Guide d’appel").click()
+    expect(page.get_by_role("heading", name="Cabinet Lefèvre", level=1)).to_be_visible()
+    page.get_by_role("button", name="Noter l’issue de l’appel").click()
+    page.get_by_role("button", name=re.compile("^À rappeler")).click()
+    dlg = page.locator("dialog", has_text="Quand rappeler ?")
+    expect(dlg.locator(".puce")).to_have_text(["Dans 2 h", "Demain 9 h", "Demain 14 h", "Lundi 10 h"])
+    dlg.get_by_role("button", name="Lundi 10 h").click()
+    expect(dlg.locator('input[type="datetime-local"]')).to_have_value("2026-12-14T10:00")
+    capture(page, f"53-rappel-{suffixe}")
+    dlg.get_by_role("button", name="Annuler").click()
+    expect(dlg).to_have_count(0)
+
+
 def parcours_droits(page, suffixe):
     choisir_role(page, "La société")
     page.locator(".onglets").get_by_text("Accès").click()
@@ -650,7 +668,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits):
+        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()

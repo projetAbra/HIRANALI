@@ -70,6 +70,7 @@ node comptes.test.mjs       # fonction comptes, réseau simulé
 node notifications.test.mjs # file d'envoi, chiffrement Web Push (vecteur de la RFC 8291), signature VAPID
 node temps_reel.test.mjs    # canaux privés du temps réel, sessions partagées
 node candidatures.test.mjs  # candidatures de la vitrine : dépôt sans compte, limites, traitement par la société
+node jours.test.mjs         # calendrier : jours fériés, série, raccourcis de rappel
 python3 interface_demo.py ../index.html /tmp/captures      # parcours en démo, mobile et ordinateur
 cd e2e && ln -s ../node_modules node_modules && node passerelle.mjs &   # Supabase simulé en local
 python3 parcours_reel.py    # parcours complet en mode réel : hors réseau, notifications, temps réel, session sur deux appareils

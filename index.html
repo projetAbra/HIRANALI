@@ -2979,6 +2979,36 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     }
     return { etat: et, cle: cle, cible: cle, nom: "demain" };
   }
+  // Les raccourcis de rappel tombent toujours sur une heure d'appel : un jour ouvré, entre 8 h et 19 h, heure de Paris.
+  function ouvreSuivant(cle, minJours) {
+    var base = Date.parse(cle + "T12:00:00Z");
+    for (var i = minJours || 1; i < 40; i++) { var c = new Date(base + i * 864e5).toISOString().slice(0, 10); if (jourOuvre(c)) return c; }
+    return cle;
+  }
+  // L'instant où il est hh heures pile à Paris ce jour-là, heure d'été comprise.
+  function aHeureParis(cle, hh) {
+    var t = Date.parse(cle + "T" + String(hh).padStart(2, "0") + ":00:00Z");
+    for (var k = 0; k < 2; k++) t += (hh - heureParis(new Date(t))) * 36e5;
+    return new Date(t);
+  }
+  function nomJour(cle) {
+    var t = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(cle + "T12:00:00Z"));
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // Dans 2 h (si l'on reste dans la journée d'appel), le prochain jour ouvré à 9 h et à 14 h, la semaine suivante à 10 h.
+  function raccourcisRappel(maintenant) {
+    var n = maintenant || new Date(), m = momentAppels(n), r = [];
+    var dans2 = new Date(n.getTime() + 2 * 36e5), m2 = momentAppels(dans2);
+    if (m.etat === "journee" && m2.etat === "journee" && m2.cle === m.cle) r.push(["Dans 2 h", dans2]);
+    else if (m.etat === "tot") r.push(["Ce matin 9 h", aHeureParis(m.cle, 9)]);
+    var midi = Date.parse(m.cle + "T12:00:00Z"), demain = new Date(midi + 864e5).toISOString().slice(0, 10);
+    var j1 = ouvreSuivant(m.cle, 1), nom1 = j1 === demain ? "Demain" : nomJour(j1);
+    r.push([nom1 + " 9 h", aHeureParis(j1, 9)], [nom1 + " 14 h", aHeureParis(j1, 14)]);
+    var lundi = new Date(midi + ((8 - new Date(midi).getUTCDay()) % 7 || 7) * 864e5).toISOString().slice(0, 10);
+    var j7 = jourOuvre(lundi) ? lundi : ouvreSuivant(lundi, 1);
+    if (j7 !== j1) r.push([nomJour(j7) + " 10 h", aHeureParis(j7, 10)]);
+    return r;
+  }
   function quand(iso) {
     if (!iso) return "";
     var d = new Date(iso), maintenant = new Date();
@@ -5996,23 +6026,23 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     return { rang: n + 1, nom: NIVEAUX[n][1], base: NIVEAUX[n][0], suivant: s ? s[0] : null, nomSuivant: s ? s[1] : null, part: s ? (xp - NIVEAUX[n][0]) / (s[0] - NIVEAUX[n][0]) : 1 };
   }
   function xpDuJour(j) { return BAREME.appel * Math.min(j.appels, PLAFOND.appels) + BAREME.ajout * Math.min(j.ajouts, PLAFOND.ajouts) + BAREME.lead * j.leads; }
-  // Les jours ouvrés seulement : un week-end sans appel ne casse pas la série.
+  // Les jours ouvrés seulement : un week-end ou un jour férié sans appel ne casse pas la série.
   function series(parJour, premier, auj) {
     function actif(k) { var j = parJour[k]; return !!j && j.appels + j.ajouts + j.leads > 0; }
     var d = new Date(auj + "T12:00:00Z"), en = 0, debut = true;
     for (var i = 0; i < 800; i++) {
-      var k = d.toISOString().slice(0, 10), sem = d.getUTCDay();
+      var k = d.toISOString().slice(0, 10);
       if (actif(k)) en++;
-      else if (!debut && sem !== 0 && sem !== 6) break;
+      else if (!debut && jourOuvre(k)) break;
       debut = false; d.setUTCDate(d.getUTCDate() - 1);
     }
     var record = en, cours = 0;
     if (premier) {
       var c = new Date(premier + "T12:00:00Z"), fin = new Date(auj + "T12:00:00Z");
       for (var n = 0; c <= fin && n < 4000; n++) {
-        var kk = c.toISOString().slice(0, 10), s2 = c.getUTCDay();
+        var kk = c.toISOString().slice(0, 10);
         if (actif(kk)) { cours++; record = Math.max(record, cours); }
-        else if (s2 !== 0 && s2 !== 6 && kk !== auj) cours = 0;
+        else if (jourOuvre(kk) && kk !== auj) cours = 0;
         c.setUTCDate(c.getUTCDate() + 1);
       }
     }
@@ -7634,9 +7664,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       }
       function demanderRappel() {
         var champD = saisie({ type: "datetime-local" });
-        function a(j2, hh, mm) { var d = new Date(); d.setDate(d.getDate() + j2); d.setHours(hh, mm || 0, 0, 0); return d; }
-        function lundi() { var d = new Date(); var n = (8 - d.getDay()) % 7 || 7; d.setDate(d.getDate() + n); d.setHours(10, 0, 0, 0); return d; }
-        var vite = [["Dans 2 h", new Date(Date.now() + 2 * 36e5)], ["Demain 9 h", a(1, 9)], ["Demain 14 h", a(1, 14)], ["Lundi 10 h", lundi()]];
+        var vite = raccourcisRappel(new Date());
         var f2;
         var corps = h("div", null,
           h("div", { class: "choix-boutons", style: { marginBottom: "14px" } }, vite.map(function (v) { return h("button", { class: "puce", type: "button", onclick: function () { champD.value = versChampDate(v[1].toISOString()); } }, v[0]); })),
