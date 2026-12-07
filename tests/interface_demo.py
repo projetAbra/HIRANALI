@@ -6,8 +6,10 @@ import json
 Lancer : python3 tests/interface_demo.py [chemin/vers/index.html] [dossier_captures]
 Échoue si la page lève une erreur JavaScript ou si une étape du parcours ne s’affiche pas.
 """
+import io
 import sys
 import pathlib
+import openpyxl  # relit l'export Excel du radar comme un tableur
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
@@ -434,6 +436,25 @@ def parcours_recherche(page, suffixe):
     expect(google).to_have_attribute("target", "_blank")
     expect(google).to_have_attribute("href", re.compile(r"google\.com/search\?q=JEUNE%20POUSSE%20TEST%20Caen$"))
     expect(bilan).to_contain_text("3 retenues dont 1 déjà dans votre carnet.")
+    # L'export Excel : toutes les retenues, numéros en texte, dates en dates, liens cliquables, la recherche dans une seconde feuille.
+    with page.expect_download() as telechargement:
+        page.get_by_role("button", name="Exporter en Excel").click()
+    fichier = telechargement.value
+    assert re.match(r"^Hiranali radar Caen 10 km \d{4}-\d{2}-\d{2}\.xlsx$", fichier.suggested_filename), fichier.suggested_filename
+    # Le fichier téléchargé n'a pas d'extension : openpyxl le lit depuis la mémoire.
+    classeur = openpyxl.load_workbook(io.BytesIO(pathlib.Path(fichier.path()).read_bytes()))
+    assert classeur.sheetnames == ["Entreprises", "Recherche"], classeur.sheetnames
+    feuille = classeur["Entreprises"]
+    assert [c.value for c in feuille[1]][:4] == ["Entreprise", "SIREN", "SIRET", "Créée le"], [c.value for c in feuille[1]]
+    lignes = list(feuille.iter_rows(min_row=2, values_only=True))
+    assert sorted(l[0] for l in lignes) == ["DEUX ADRESSES TEST", "JEUNE POUSSE TEST", "SECONDE POUSSE TEST"], lignes
+    jeune = [l for l in lignes if l[0] == "JEUNE POUSSE TEST"][0]
+    assert jeune[1] == SIREN_JEUNE and isinstance(jeune[1], str), jeune
+    assert isinstance(jeune[3], datetime) and isinstance(jeune[12], (int, float)) and jeune[14] == "Oui", jeune
+    assert str(feuille["P2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["P2"].value
+    assert feuille.auto_filter.ref == "A1:Q4" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
+    assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "3", recherche
     # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
     PAGES_ANNUAIRE.clear()
     # Les filtres sont rangés dans un panneau, résumés en une ligne.
