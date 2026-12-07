@@ -15,7 +15,8 @@ from playwright.sync_api import sync_playwright, expect
 PAGE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "index.html").resolve()
 CAPTURES = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/captures")
 CAPTURES.mkdir(parents=True, exist_ok=True)
-URL = PAGE.as_uri()
+# La page a une configuration réelle : la démonstration s'ouvre avec ?demo.
+URL = PAGE.as_uri() + "?demo"
 
 erreurs = []
 
@@ -189,23 +190,23 @@ TITRE_VITRINE = re.compile(r"^Trouvez qui appeler\.\s+Prouvez que le\s+lead est 
 
 
 def parcours_vitrine(page, suffixe):
-    """La page publique : radar, chapitres, simulateur, chemin vers la démo."""
-    page.goto(URL)
+    """La page publique, de jour comme le film : la ville du radar, chapitres et objets, simulateur, chemin vers la démo."""
+    # Avec ?demo, la page s'ouvre sur le choix du rôle ; la vitrine se demande ensuite par l'adresse.
+    page.goto(URL + "#/connexion")
+    page.evaluate("location.hash = '#/decouvrir'")
     expect(page.get_by_role("heading", name=TITRE_VITRINE, level=1)).to_be_visible()
-    radar = page.locator("figure.vit-radar .radar")
-    expect(radar).to_be_visible()
-    expect(radar).to_have_attribute("aria-label", re.compile(r"entreprises retenues sur \d+ examinées autour de Caen"))
-    page.wait_for_function("document.querySelector('.vit-radar .radar-nb strong').textContent !== '0'")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    expect(page.locator(".vit-heros-objet img.vit-objet-ville")).to_be_visible()
+    page.wait_for_function("(() => { const i = document.querySelector('.vit-objet-ville'); return !!i && i.complete && i.naturalWidth > 0; })()")
+    expect(page.locator("img.vit-objet")).to_have_count(6)
     capture(page, f"00-vitrine-{suffixe}")
-    page.get_by_role("button", name="Arrêter le radar").click()
-    expect(page.get_by_role("button", name="Relancer le radar")).to_have_attribute("aria-pressed", "true")
-    page.get_by_role("button", name="Relancer le radar").click()
-    expect(page.get_by_role("button", name="Arrêter le radar")).to_have_attribute("aria-pressed", "false")
 
     # Chaque chapitre joue son interface quand il arrive à l'écran.
     page.locator("#vit-trouver").scroll_into_view_if_needed()
     expect(page.locator("#vit-trouver .vit-ajouter.fait")).to_have_count(1, timeout=6000)
     page.locator("#vit-transmettre").scroll_into_view_if_needed()
+    # L'objet du film se charge à l'approche : la pièce frappée sur le formulaire.
+    page.wait_for_function("(() => { const i = document.querySelector('#vit-transmettre .vit-objet-sceau'); return !!i && i.complete && i.naturalWidth > 0; })()")
     expect(page.locator("#vit-transmettre .vit-sceau-titre")).to_have_text(re.compile(r"Lead n°\s128"))
     expect(page.locator("#vit-transmettre .vit-sceau-detail")).to_have_text(re.compile(r"Atelier Vasseur, transmis le .+ à\s\d\d:\d\d:\d\d\."))
     # La preuve : l'empreinte calculée sur place, l'horodatage qualifié annoncé (démo), l'antériorité

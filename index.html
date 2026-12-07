@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0B111D">
+<meta name="theme-color" content="#F3F1EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B111D" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Hiranali, l’espace des apporteurs d’affaires indépendants : les entreprises à appeler, le guide pendant l’appel, des leads horodatés et prouvés, des commissions suivies jusqu’au paiement.">
 <meta property="og:type" content="website">
@@ -43,8 +44,10 @@ window.PLATEFORME = {
 
 /* =====================================================================
    Hiranali, le Registre.
-   Encre de nuit, ivoire, laiton. Une seule audace : la gravure guillochée
-   (fond, cadran du jour, sceaux des leads). Tout le reste se tait.
+   Encre de nuit, ivoire, laiton. Une seule audace : la gravure guillochée,
+   gardée pour les sceaux des leads, le cadran du jour et la rosace de la marque.
+   Depuis le film (décembre 2026) : le thème suit le téléphone, l'or est en aplat
+   et le fond est un papier calme ; voir « Le dessin du film » en fin de feuille.
    ===================================================================== */
 
 /* ---------- Jetons : jour (papier) ---------- */
@@ -93,7 +96,7 @@ window.PLATEFORME = {
   color-scheme: light;
 }
 
-/* ---------- Jetons : nuit (par défaut) ---------- */
+/* ---------- Jetons : nuit (au choix, ou quand le téléphone est en sombre) ---------- */
 :root[data-theme="dark"] {
   --fond: #0B111D;
   --fond-2: #111A2A;
@@ -1628,8 +1631,6 @@ dialog.fenetre-ceremonie .fenetre-pied .btn { min-width: 200px; }
    Un écran par idée ; ce qu'on y voit est l'interface elle-même.
    ===================================================================== */
 .vitrine { --vit-marge: clamp(20px, 5.5vw, 96px); --vit-large: 1260px; --vit-ivoire: #F4EEDF; }
-body.en-vitrine .fond-gravure { opacity: .5; }
-body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-tete { position: fixed; z-index: 40; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(var(--vit-marge), env(safe-area-inset-right)) 0 max(var(--vit-marge), env(safe-area-inset-left));
   transition: background-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
@@ -1647,18 +1648,8 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-entrer { min-height: 40px; padding: 0 16px; }
 @media (max-width: 419px) { .vit-nav .vit-lien { display: none; } }
 
-/* L'ouverture : le radar d'abord sur téléphone, à droite sur grand écran */
+/* L'ouverture : le titre d'abord sur téléphone, la ville du radar à droite sur grand écran */
 .vit-heros { display: grid; gap: 26px; max-width: var(--vit-large); margin: 0 auto; padding: calc(76px + env(safe-area-inset-top)) var(--vit-marge) 64px; }
-.vit-heros-radar { order: -1; min-width: 0; }
-.vit-radar { position: relative; width: min(100%, 52svh); max-width: none; margin: 0 auto; }
-.vit-radar .radar-tete { margin-bottom: 12px; }
-.vit-legende { margin: 12px 0 0; font-size: 12.5px; line-height: 1.3; color: var(--texte-3); text-align: center; }
-.vit-pause { position: absolute; right: 0; bottom: 30px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  border: 1px solid rgba(221, 189, 117, .32); background: rgba(13, 21, 36, .84); color: #E8C982; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  transition: border-color var(--dur-micro) var(--ease-standard), transform var(--dur-base) var(--ressort); }
-.vit-pause:hover { border-color: rgba(221, 189, 117, .7); }
-.vit-pause:active { transform: scale(.92); }
-.vit-pause svg { width: 15px; height: 15px; }
 .vit-titre { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 2.6vw + 33px, 82px); line-height: .98; letter-spacing: -0.016em; color: var(--vit-ivoire); }
 .vit-titre > span { display: block; }
 .vit-titre > span + span { margin-top: .08em; }
@@ -1672,8 +1663,6 @@ body.en-vitrine .fond-reflet { opacity: .4; }
 .vit-film-rond svg { width: 13px; height: 13px; margin-left: 2px; }
 @media (min-width: 960px) {
   .vit-heros { min-height: 100vh; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; column-gap: clamp(32px, 5vw, 96px); padding-top: 96px; padding-bottom: 56px; }
-  .vit-heros-radar { order: 0; }
-  .vit-radar { width: min(100%, calc(100vh - 240px)); }
 }
 
 /* Les chapitres : un titre, deux phrases, l'interface en marche */
@@ -2137,7 +2126,6 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
 .grille-chiffres .chiffre .aide { margin-top: 8px; }
 
 /* ---------- La vitrine : la valeur dès le premier écran ---------- */
-.vit-heros-radar { order: 0; }
 .vit-valeur { display: flex; align-items: flex-start; gap: 10px; max-width: 40ch; margin-top: 16px; font-size: 15.5px; line-height: 1.5; color: var(--texte); }
 .vit-valeur > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--laiton); }
 .vit-lien-texte { padding: 0; border: 0; background: none; color: var(--laiton); font: inherit; font-weight: 620; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
@@ -2165,6 +2153,105 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
 .candidature-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .candidature-pied .actions { margin: 0; }
 .candidatures-pied { padding: 8px 12px 12px; border-top: 1px solid var(--filet); }
+
+/* =====================================================================
+   Le dessin du film (décembre 2026)
+   Le jour par défaut, des objets en relief, l'or en aplat. La gravure ne reste
+   que sur les sceaux et sur la rosace de la marque.
+   ===================================================================== */
+
+/* L'or en aplat : ni biseau ni gravure dans l'épaisseur. */
+:root { --metal: linear-gradient(180deg, #E5C981 0%, #D6B263 100%); --metal-bord: #C9A65A; }
+:root[data-theme="dark"] { --metal: linear-gradient(180deg, #E8CD8A 0%, #D7B467 100%); --metal-bord: #D2B068; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --metal: linear-gradient(180deg, #E8CD8A 0%, #D7B467 100%); --metal-bord: #D2B068; } }
+.btn-or, .btn-primaire, .btn-accent { text-shadow: none; }
+.btn-or { box-shadow: 0 10px 22px -14px rgba(122, 91, 26, .55); }
+.btn-or::before, .btn-primaire::before, .btn-accent::before { content: none; }
+.btn-or:hover { background: var(--metal); filter: brightness(1.04); }
+
+/* La vitrine de jour : le papier du film, l'encre pour les titres. */
+body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
+.vitrine { --vit-ivoire: var(--texte); overflow-x: clip; }
+.vit-tete.colle { background: rgba(246, 244, 239, .82); box-shadow: inset 0 -1px 0 rgba(16, 24, 39, .08), 0 16px 30px -28px rgba(16, 24, 39, .45); }
+.vit-lien:hover { background: rgba(16, 24, 39, .05); }
+.vit-film-rond { background: var(--texte); color: var(--fond); box-shadow: none; }
+.vit-empreinte { color: var(--laiton); }
+.vit-engagements li, .vit-engagements li:last-child { border-color: var(--filet-fort); }
+.vit-curseur::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--laiton-vif) var(--p), var(--filet-fort) var(--p)); }
+.vit-curseur::-moz-range-track { background: var(--filet-fort); }
+.vit-curseur::-moz-range-progress { background: var(--laiton-vif); }
+.vit-curseur::-webkit-slider-thumb { box-shadow: 0 4px 12px -4px rgba(122, 91, 26, .7); }
+.vit-curseur::-moz-range-thumb { box-shadow: 0 4px 12px -4px rgba(122, 91, 26, .7); }
+
+/* Les objets du film. */
+.vit-objet { display: block; width: 100%; height: auto; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.vit-heros-objet { min-width: 0; }
+.vit-heros-objet .vit-objet { max-width: 720px; margin: 0 auto; }
+.vit-chap-objet { width: min(100%, 360px); margin: 0 0 18px -6px; }
+.vit-chap-centre .vit-chap-objet { margin-left: auto; margin-right: auto; width: min(100%, 420px); }
+.vit-chap-large .vit-chap-texte > .vit-chap-objet { grid-column: 1 / -1; width: min(100%, 260px); }
+.vit-objet-chemin { max-width: 260px; }
+@media (min-width: 960px) {
+  .vit-heros-objet .vit-objet { width: calc(100% + 40px + min(26%, var(--vit-marge))); max-width: none; margin: 0 calc(-1 * min(26%, var(--vit-marge))) 0 -40px; }
+}
+@media (max-width: 959px) {
+  .vit-heros-objet { margin: 4px calc(-1 * var(--vit-marge)) 0; }
+  .vit-chap-objet { width: min(78%, 320px); }
+  .vit-chap-large .vit-chap-texte > .vit-chap-objet { width: min(58%, 220px); }
+}
+
+/* Les titres se lèvent de leur ligne, une fois. */
+.vit-ligne { display: block; overflow: hidden; padding: .1em .04em .16em; margin: -.1em -.04em -.16em; }
+.vit-ligne > span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .vitrine.anime .vit-titre .vit-ligne > span { animation: vit-leve 500ms var(--ease-enter) backwards; animation-delay: calc(80ms + var(--i, 0) * 70ms); }
+  .vitrine.anime .vit-heros-objet .vit-objet { animation: vit-pose 500ms var(--ease-enter) 160ms backwards; }
+  .vitrine.anime .vit-chap .vit-ligne > span { transition: transform 500ms var(--ease-enter) 60ms; }
+  .vitrine.anime .vit-chap:not(.vu) .vit-ligne > span { transform: translateY(110%); }
+  .vitrine.anime .vit-chap .vit-chap-objet { transition: opacity 500ms var(--ease-standard), transform 500ms var(--ease-enter); }
+  .vitrine.anime .vit-chap:not(.vu) .vit-chap-objet { opacity: 0; transform: translateY(14px); }
+}
+@keyframes vit-leve { from { transform: translateY(110%); } }
+@keyframes vit-pose { from { opacity: 0; transform: translateY(16px); } }
+
+/* La fin, de nuit, comme la dernière image du film : la marque, la rosace, l'appel, le slogan. */
+.vit-fin, .vit-pied {
+  --fond: #0B111D; --fond-2: #111A2A; --fond-3: #17223A; --fond-4: #1F2C46;
+  --texte: #EFE7D6; --texte-2: #AEB5C2; --texte-3: #8C95A6;
+  --filet: rgba(239, 231, 214, .085); --filet-fort: rgba(239, 231, 214, .16);
+  --laiton: #D9B86E; --laiton-vif: #E8C982; --laiton-clair: #F3E2AE; --vit-ivoire: #F4EEDF;
+  --bord-nuit: max(var(--vit-marge), calc((100% - var(--vit-large)) / 2 + var(--vit-marge)));
+  max-width: none; background: #0B111D; color: var(--texte); color-scheme: dark;
+}
+.vit-fin { position: relative; isolation: isolate; overflow: hidden; display: grid; justify-items: center; margin-top: 56px; padding: 112px var(--bord-nuit) 88px; text-align: center;
+  background: radial-gradient(90% 70% at 50% 34%, #17223A 0%, #0B111D 62%, #080C15 100%); }
+.vit-fin-rosace { position: absolute; z-index: -1; left: 50%; top: 40px; width: 720px; height: 720px; margin-left: -360px; color: var(--laiton); opacity: .42; pointer-events: none; }
+.vit-fin-rosace svg { display: block; width: 100%; height: 100%; }
+.vit-fin-marque { margin-bottom: 34px; gap: 12px; color: var(--texte); }
+.vit-fin-marque .marque-signe { width: 46px; height: 46px; }
+.vit-fin-marque .marque-nom { font-size: 44px; }
+.vit-fin h2 { max-width: 16ch; margin: 0 auto; }
+.vit-fin > p { margin-left: auto; margin-right: auto; }
+.vit-fin .vit-actions { justify-content: center; }
+.vit-fin > p.vit-signature { margin-top: 64px; border-top-color: rgba(221, 189, 117, .3); }
+.vit-pied { padding-left: var(--bord-nuit); padding-right: var(--bord-nuit); border-top: 1px solid rgba(239, 231, 214, .08); }
+
+/* Le papier du film dans l'application : sans grain en clair, une lumière douce au centre. */
+:root[data-theme="light"] .fond-voile, body.en-vitrine .fond-voile { background: radial-gradient(130% 100% at 50% 24%, #FCFBF7 0%, #F3F1EB 55%, #ECE7DC 100%); }
+:root[data-theme="light"] .fond-grain { display: none; }
+.fond-grain { opacity: .035; }
+
+/* L'ouverture suit le thème : de jour, le signe et le nom se posent sur le papier, comme au début du film. */
+:root[data-theme="light"] .ouverture-fond { background: radial-gradient(130% 100% at 50% 40%, #FCFBF7 0%, #F3F1EB 55%, #ECE7DC 100%); }
+:root[data-theme="light"] .ouverture-rosace { display: none; }
+:root[data-theme="light"] .ouverture-signe, :root[data-theme="light"] .ouverture-nom { color: #101827; }
+:root[data-theme="light"] .ouverture-signe { filter: drop-shadow(0 12px 22px rgba(16, 24, 39, .16)); }
+
+/* Le bon du simulateur reste de nuit : c'est l'argent, en or sur l'encre. */
+.vit-bon { --texte: #EFE7D6; --texte-2: #AEB5C2; --texte-3: #8C95A6; --filet: rgba(239, 231, 214, .085); --laiton: #D9B86E; --laiton-clair: #F3E2AE;
+  color: var(--texte); background: linear-gradient(160deg, #17223A, #0D1524); box-shadow: 0 30px 60px -36px rgba(16, 24, 39, .55); }
+.vit-bon-gravure { height: 18px; margin-bottom: 14px; }
+.vit-bon-gravure svg { display: none; }
 </style>
 </head>
 <body>
@@ -2974,8 +3061,9 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     setTimeout(fin, 2300);
   }
   function monterFond() {
-    if (document.querySelector(".fond-gravure")) return;
-    var couches = [h("div", { class: "fond-voile", "aria-hidden": "true" }), h("canvas", { class: "fond-gravure", "aria-hidden": "true" }), h("div", { class: "fond-reflet", "aria-hidden": "true" }, h("i")),
+    if (document.querySelector(".fond-voile")) return;
+    // Le fond du film : un papier calme. La gravure reste aux sceaux et à la rosace de la marque.
+    var couches = [h("div", { class: "fond-voile", "aria-hidden": "true" }),
       h("div", { class: "fond-lumiere", "aria-hidden": "true" }), h("div", { class: "fond-grain", "aria-hidden": "true" })];
     couches.slice().reverse().forEach(function (c) { document.body.insertBefore(c, document.body.firstChild); });
     var racineStyle = document.documentElement.style;
@@ -5605,7 +5693,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
   });
   function lienDemo() { return location.pathname + "?demo"; }
 
-  // La vitrine est toujours de nuit : c'est l'heure du radar.
+  // La vitrine est de jour, comme le film. La nuit ne revient qu'à la fin, pour la signature.
   function quitterVitrine() {
     if (!document.body.classList.contains("en-vitrine")) return;
     document.body.classList.remove("en-vitrine");
@@ -5617,9 +5705,8 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     coquille = null;
     vider(racine);
     document.body.classList.add("en-vitrine");
-    document.documentElement.setAttribute("data-theme", "dark");
-    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", "#0B111D"); });
-    dessinerFond.force = true; dessinerFond();
+    document.documentElement.setAttribute("data-theme", "light");
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", "#F3F1EB"); });
     document.title = fr("Hiranali, l'espace des apporteurs d'affaires indépendants");
     racine.appendChild(construireVitrine());
     window.scrollTo(0, 0);
@@ -5648,189 +5735,6 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
     ajouter(disque, [svg, balayage, points, ondes, h("span", { class: "radar-centre", "aria-hidden": "true" }),
       h("div", { class: "radar-etiquettes", "aria-hidden": "true" }, echelle, h("b", { class: "radar-nord" }, "N"))]);
     return { disque: disque, balayage: balayage, points: points, ondes: ondes, echelle: echelle };
-  }
-
-  // Des entreprises fictives autour de Caen : nom, activité, création il y a tant de jours.
-  var SOCIETES_VITRINE = [
-    ["Atelier Vasseur", "Menuiserie", 6], ["Studio Lumière", "Photographie", 12], ["Café des Arts", "Café, bar", 19],
-    ["Transports Hamel", "Transport routier de fret", 27], ["Cabinet Lefèvre", "Conseil juridique", 33], ["Fleurs de Saison", "Fleuriste", 41],
-    ["La Marée", "Restaurant", 48], ["Garage des Tilleuls", "Réparation automobile", 55], ["Salon Élégance", "Coiffure", 63],
-    ["Pressing du Centre", "Pressing", 70], ["Boucherie Lemaire", "Boucherie", 82], ["Maison Perrin", "Décoration intérieure", 95],
-    ["Clé de Voûte", "Maçonnerie", 104], ["Optique Marin", "Opticien", 118], ["Le Fournil d'Ifs", "Boulangerie", 131],
-    ["Cycles de l'Orne", "Vente de vélos", 146], ["Agence du Littoral", "Agence immobilière", 160], ["Ô Jardin", "Paysagiste", 178],
-    ["Bureau Delmas", "Expertise comptable", 196], ["Électricité Morin", "Électricien", 214], ["Kiné des Quais", "Kinésithérapie", 236],
-    ["Atelier Quinze", "Graphisme", 259], ["Les Toits d'Odon", "Couverture", 288], ["Épicerie Bayard", "Épicerie fine", 320]
-  ];
-
-  // Le radar d'ouverture : il lit le rayon une première fois, chaque entreprise à son cap, puis veille.
-  // À chaque tour, les entreprises retenues s'avivent sous le faisceau ; de temps en temps, l'une d'elles montre sa fiche.
-  function radarVitrine() {
-    var TOUR = 2 * Math.PI, VITESSE = TOUR / 2800, RAYON = 10, JOUR = 864e5, maint = Date.now();
-    var cad = cadranRadar(), disque = cad.disque;
-    cad.echelle.forEach(function (sp, i) { sp.textContent = fr(fmtNombre.format(RAYON * (i + 1) / 4) + (i === 3 ? " km" : "")); });
-    var num = h("strong", null, "0"), mot = h("span", null, "retenue"), sous = h("small", null, "Lecture de l'annuaire");
-    var bulle = h("div", { class: "radar-bulle", hidden: true, "aria-hidden": "true" });
-    var pause = h("button", { class: "vit-pause", type: "button", "aria-pressed": "false", "aria-label": "Arrêter le radar", title: "Arrêter le radar" }, icone("pause"));
-    var bloc = h("figure", { class: "radar-bloc vit-radar" },
-      h("div", { class: "radar-tete" },
-        h("div", { class: "radar-lieu" }, h("strong", null, "Caen"), h("span", null, "Rayon de 10 km")),
-        h("div", { class: "radar-compte", "aria-hidden": "true" }, h("div", { class: "radar-nb" }, num, mot), sous)),
-      disque, bulle, reduit ? null : pause,
-      h("figcaption", { class: "vit-legende" }, "Démonstration sur des entreprises fictives."));
-
-    // Un centre dense, des bourgs autour, le reste semé. Le tirage est fixe : le radar est le même à chaque visite.
-    var graine = 9157;
-    function alea() { graine = graine * 48271 % 2147483647; return graine / 2147483647; }
-    function normal() { return Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(TOUR * alea()); }
-    var brut = [];
-    [[0, 0, .17, 64], [.3, .31, .08, 15], [.37, -.05, .07, 11], [-.05, -.34, .07, 11], [-.35, -.02, .07, 10], [.1, .62, .06, 8], [-.52, .42, .06, 6], [.58, -.5, .06, 6], [-.2, .78, .05, 4]].forEach(function (t) {
-      for (var i = 0; i < t[3]; i++) brut.push([t[0] + normal() * t[2], t[1] + normal() * t[2]]);
-    });
-    for (var i = 0; i < 40; i++) { var rr = Math.sqrt(alea()) * .97, aa = alea() * TOUR; brut.push([rr * Math.sin(aa), rr * Math.cos(aa)]); }
-    var tous = brut.filter(function (p) { return p[0] * p[0] + p[1] * p[1] < .95; }).map(function (p) {
-      var b = Math.atan2(p[0], p[1]);
-      return { x: p[0], y: p[1], b: b < 0 ? b + TOUR : b, ok: false, e: null };
-    });
-    var nOk = 0;
-    tous.forEach(function (q, k) {
-      if (k % 7 !== 3 || nOk >= SOCIETES_VITRINE.length) return;
-      var s = SOCIETES_VITRINE[nOk++];
-      q.ok = true;
-      q.e = { societe: s[0], activite: s[1], creation: new Date(maint - s[2] * JOUR).toISOString(), distance: Math.sqrt(q.x * q.x + q.y * q.y) * RAYON };
-    });
-    disque.setAttribute("aria-label", fr("Radar de démonstration : " + nOk + " entreprises retenues sur " + tous.length + " examinées autour de Caen, dans un rayon de 10 km."));
-
-    var dpr = Math.min(2, window.devicePixelRatio || 1), taille = 0, raf = 0, tPrec = 0, angle = 0;
-    var attente = tous.slice(), peints = [], places = [], vivantes = [], examinees = 0, retenues = 0;
-    var visible = false, enPause = false, cible = null, finBulle = 0, bulleAuto = false, prochaine = 0;
-    function dessinerPoint(ctx, q) {
-      var x = taille / 2 + q.x * taille * .468, y = taille / 2 - q.y * taille * .468;
-      if (q.ok) {
-        ctx.shadowColor = "rgba(232, 201, 130, .9)"; ctx.shadowBlur = 7 * dpr;
-        ctx.fillStyle = "#E8C982";
-        ctx.beginPath(); ctx.arc(x * dpr, y * dpr, 3.2 * dpr, 0, TOUR); ctx.fill();
-        ctx.shadowBlur = 0;
-        places.push([x, y, q]);
-      } else {
-        ctx.fillStyle = "rgba(174, 181, 194, .34)";
-        ctx.fillRect((x - .9) * dpr, (y - .9) * dpr, 1.8 * dpr, 1.8 * dpr);
-      }
-      return [x, y];
-    }
-    function peindre(q, frais) {
-      peints.push(q); examinees++; if (q.ok) retenues++;
-      if (!taille) return;
-      var c = dessinerPoint(cad.points.getContext("2d"), q);
-      if (q.ok && frais) vivantes.push({ x: c[0], y: c[1], t: performance.now() });
-    }
-    function repeindre() {
-      if (!taille) return;
-      var ctx = cad.points.getContext("2d");
-      ctx.clearRect(0, 0, cad.points.width, cad.points.height);
-      places = [];
-      peints.forEach(function (q) { dessinerPoint(ctx, q); });
-    }
-    function compte() {
-      num.textContent = fmtNombre.format(retenues);
-      mot.textContent = retenues > 1 ? "retenues" : "retenue";
-      sous.textContent = fr(examinees ? "sur " + fmtNombre.format(examinees) + " examinées" : "Lecture de l'annuaire");
-    }
-    function tourner() {
-      if (raf || reduit || enPause || !visible || document.hidden || !bloc.isConnected) return;
-      tPrec = 0; raf = requestAnimationFrame(boucle);
-    }
-    function boucle(t) {
-      raf = 0;
-      if (!bloc.isConnected) { document.removeEventListener("visibilitychange", tourner); return; }
-      var dt = tPrec ? Math.min(64, t - tPrec) : 16; tPrec = t;
-      var avant = angle, pas = dt * VITESSE;
-      angle = (angle + pas) % TOUR;
-      if (attente.length) {
-        var reste = [], avantN = retenues;
-        attente.forEach(function (q) { var k = q.b - avant; k -= Math.floor(k / TOUR) * TOUR; if (k < pas) peindre(q, true); else reste.push(q); });
-        attente = reste;
-        compte();
-        if (retenues > avantN && num.animate) num.animate([{ transform: "scale(1.18)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2, 0, 0, 1)" });
-        if (!attente.length) prochaine = t + 1800;
-      } else if (!cible && bulle.hidden && t > prochaine && places.length) {
-        // Le faisceau va passer sur une entreprise retenue : sa fiche s'ouvrira à cet instant.
-        var devant = places.filter(function (p) { var d = p[2].b - angle; d -= Math.floor(d / TOUR) * TOUR; return d > .5 && d < 2.4; });
-        if (devant.length) cible = devant[Math.floor(alea() * devant.length)];
-      }
-      if (cible) { var d = cible[2].b - avant; d -= Math.floor(d / TOUR) * TOUR; if (d < pas) { montrer(cible, true); cible = null; } }
-      if (bulleAuto && !bulle.hidden && t > finBulle) { cacherBulle(); prochaine = t + 2600; }
-      cad.balayage.style.transform = "rotate(" + angle.toFixed(4) + "rad)";
-      dessinerOndes(t);
-      tourner();
-    }
-    function dessinerOndes(t) {
-      var ctx = cad.ondes.getContext("2d");
-      ctx.clearRect(0, 0, cad.ondes.width, cad.ondes.height);
-      places.forEach(function (p) {
-        var d = angle - p[2].b; d -= Math.floor(d / TOUR) * TOUR;
-        if (d > 1.3) return;
-        var k = 1 - d / 1.3, a = k * k, x = p[0] * dpr, y = p[1] * dpr, R = 14 * dpr, g = ctx.createRadialGradient(x, y, 0, x, y, R);
-        g.addColorStop(0, "rgba(255, 241, 204," + (.8 * a).toFixed(3) + ")"); g.addColorStop(.35, "rgba(232, 201, 130," + (.32 * a).toFixed(3) + ")"); g.addColorStop(1, "rgba(232, 201, 130, 0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TOUR); ctx.fill();
-      });
-      vivantes = vivantes.filter(function (o) { return t - o.t < (o.fort ? 1500 : 1100); });
-      vivantes.forEach(function (o) {
-        var k = Math.max(0, (t - o.t) / (o.fort ? 1500 : 1100)), e = 1 - Math.pow(1 - k, 3);
-        ctx.strokeStyle = "rgba(243, 226, 174," + ((o.fort ? 1 : .85) * (1 - k)).toFixed(3) + ")"; ctx.lineWidth = (o.fort ? 1.8 : 1.4) * dpr;
-        ctx.beginPath(); ctx.arc(o.x * dpr, o.y * dpr, (4 + (o.fort ? 30 : 20) * e) * dpr, 0, TOUR); ctx.stroke();
-      });
-    }
-    function cacherBulle() {
-      bulle.hidden = true; bulleAuto = false;
-      document.removeEventListener("pointerdown", fermerBulle, true);
-    }
-    function fermerBulle(ev) { if (!bulle.contains(ev.target) && !disque.contains(ev.target)) cacherBulle(); }
-    function montrer(p, auto) {
-      var e = p[2].e;
-      vider(bulle);
-      ajouter(bulle, [h("strong", null, e.societe),
-        h("span", null, "Créée le " + date(e.creation) + ", " + (e.distance < 1 ? "à moins d'1 km" : "à " + fmtNombre.format(Math.round(e.distance)) + " km")),
-        h("span", null, e.activite)]);
-      bulle.hidden = false;
-      var bw = bulle.offsetWidth, cx = disque.offsetLeft + p[0];
-      bulle.style.left = Math.max(bw / 2 + 2, Math.min(bloc.clientWidth - bw / 2 - 2, cx)) + "px";
-      bulle.style.top = (disque.offsetTop + p[1]) + "px";
-      bulle.classList.toggle("dessous", p[1] < taille * .42);
-      bulleAuto = auto; finBulle = performance.now() + 2900;
-      if (!reduit) vivantes.push({ x: p[0], y: p[1], t: performance.now(), fort: true });
-      if (!auto) document.addEventListener("pointerdown", fermerBulle, true);
-      tourner();
-    }
-    // Toucher un point retenu ouvre sa fiche, comme dans l'application.
-    disque.addEventListener("click", function (ev) {
-      var b = disque.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, mieux = null, dmin = 26 * 26;
-      places.forEach(function (q) { var d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < dmin) { dmin = d; mieux = q; } });
-      if (mieux) montrer(mieux, false); else cacherBulle();
-    });
-    pause.addEventListener("click", function () {
-      enPause = !enPause;
-      var lib = enPause ? "Relancer le radar" : "Arrêter le radar";
-      pause.setAttribute("aria-pressed", enPause ? "true" : "false"); pause.setAttribute("aria-label", lib); pause.setAttribute("title", lib);
-      vider(pause).appendChild(icone(enPause ? "lecture" : "pause"));
-      disque.classList.toggle("balaie", !enPause);
-      if (enPause && raf) { cancelAnimationFrame(raf); raf = 0; }
-      tourner();
-    });
-    function dimensionner() {
-      var w = Math.round(disque.clientWidth);
-      if (!w || w === taille) return;
-      taille = w;
-      [cad.points, cad.ondes].forEach(function (c) { c.width = c.height = Math.round(w * dpr); c.style.width = c.style.height = w + "px"; });
-      // Sans animation, le rayon s'affiche lu d'un coup.
-      if (reduit && attente.length) { attente.forEach(function (q) { peindre(q, false); }); attente = []; compte(); }
-      repeindre();
-    }
-    if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(disque); else setTimeout(dimensionner, 0);
-    if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; tourner(); }).observe(disque);
-    else { visible = true; setTimeout(tourner, 0); }
-    document.addEventListener("visibilitychange", tourner);
-    if (!reduit) disque.classList.add("balaie");
-    return { el: bloc };
   }
 
   // Trouver : les premières entreprises retenues, les plus récentes en tête. L'une rejoint le carnet.
@@ -6155,13 +6059,22 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("label", { class: "case" }, c.accord, h("span", null, "J'accepte que " + nom + " garde ces informations pour étudier ma candidature et me recontacter.")),
       erreur, h("div", { class: "vit-candidature-envoi" }, bouton));
     return h("section", { class: "vit-chap vit-chap-candidature", id: "vit-rejoindre", "aria-labelledby": "vit-rejoindre-t" },
-      h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-rejoindre-t" }, "Devenir apporteur."),
+      h("div", { class: "vit-chap-texte" }, h("div", { class: "vit-chap-objet" }, objetVitrine("carnet", 900, 615)), h("h2", { id: "vit-rejoindre-t" }, ligneTitre("Devenir apporteur.")),
         h("p", null, "Vous appelez les entreprises de votre secteur avec le guide de la mission, et vous touchez une commission sur chaque lead qui aboutit."),
         h("p", null, "Il vous faut un téléphone et un statut d'indépendant, une micro-entreprise par exemple, pour facturer vos commissions."),
         h("p", { class: "vit-note" }, "Vos informations ne servent qu'à étudier votre candidature.")),
       h("div", { class: "vit-chap-visuel" }, form, merci));
   }
 
+  // Les objets du film, en relief, posés sur le papier de la vitrine. Ils illustrent le texte voisin : rien à lire de plus.
+  function objetVitrine(nom, largeur, hauteur, prioritaire) {
+    return h("img", { class: "vit-objet vit-objet-" + nom, src: "media/vitrine/" + nom + ".webp", width: String(largeur), height: String(hauteur), alt: "",
+      decoding: "async", loading: prioritaire ? "eager" : "lazy", fetchpriority: prioritaire ? "high" : null });
+  }
+  // Un titre qui se lève de sa ligne, comme dans le film. Sans animation, il est simplement là.
+  function ligneTitre(texte, rang) {
+    return h("span", { class: "vit-ligne", style: rang ? "--i:" + rang : null }, h("span", null, texte));
+  }
   function construireVitrine() {
     var demo = !api || api.mode === "demo";
     function aller(id) {
@@ -6184,49 +6097,48 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("nav", { class: "vit-nav", "aria-label": "Accès" },
         h("button", { class: "vit-lien", type: "button", onclick: ouvrirVideo }, icone("lecture"), "Le film"),
         h("a", { class: "btn btn-petit vit-entrer", href: "#/connexion" }, demo ? "Démo" : "Se connecter")));
-    function chapitre(id, titre, textes, visuel, classe) {
+    function chapitre(id, titre, textes, visuel, classe, objet) {
       var s = h("section", { class: "vit-chap" + (classe ? " " + classe : ""), id: "vit-" + id, "aria-labelledby": "vit-" + id + "-t" },
-        h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-" + id + "-t" }, titre),
+        h("div", { class: "vit-chap-texte" }, objet ? h("div", { class: "vit-chap-objet" }, objet) : null, h("h2", { id: "vit-" + id + "-t" }, ligneTitre(titre)),
           h("div", { class: "vit-chap-corps" }, textes.map(function (t) { return typeof t === "string" ? h("p", null, t) : t; }))),
         h("div", { class: "vit-chap-visuel" }, visuel.el));
       s._vitrine = visuel;
       return s;
     }
-    var radar = radarVitrine();
     var contactEntreprises = h("div", { class: "vit-actions" }), contactFin = actions();
     var page = h("div", { class: "vitrine" + (reduit ? "" : " anime") },
       tete,
       h("main", { id: "vitrine" },
         h("section", { class: "vit-heros", "aria-labelledby": "vit-titre" },
           h("div", { class: "vit-heros-texte" },
-            h("h1", { id: "vit-titre", class: "vit-titre" }, h("span", null, "Trouvez qui appeler."), " ", h("span", null, "Prouvez que le lead est à vous."), " ", h("span", null, "Encaissez.")),
+            h("h1", { id: "vit-titre", class: "vit-titre" }, ligneTitre("Trouvez qui appeler."), " ", ligneTitre("Prouvez que le lead est à vous.", 1), " ", ligneTitre("Encaissez.", 2)),
             h("p", { class: "vit-chapeau" }, "L'espace des apporteurs d'affaires indépendants : les entreprises à appeler, le guide pendant l'appel, des leads scellés à la seconde, et chaque commission suivie jusqu'au paiement."),
             h("p", { class: "vit-valeur" }, icone("euro"), h("span", null, "Payé à la commission, lead par lead : un rendez-vous tenu, une affaire signée. Chaque mission fixe son montant. ",
               h("button", { class: "vit-lien-texte", type: "button", onclick: aller("vit-simuler") }, "Estimer vos gains"))),
             actions(),
             h("button", { class: "vit-lien vit-film", type: "button", onclick: ouvrirVideo }, h("span", { class: "vit-film-rond" }, icone("lecture")), "Voir le film, " + VIDEO.duree)),
-          h("div", { class: "vit-heros-radar" }, radar.el)),
+          h("div", { class: "vit-heros-objet" }, objetVitrine("ville", 1400, 866, true))),
         chapitre("trouver", "Trouver les entreprises autour de vous.", [
           "Une ville, un rayon, un secteur, une date de création : Hiranali lit l'annuaire public des entreprises et place chacune sur le radar.",
-          "Les plus récentes passent en tête. Elles ont tout à mettre en place, et personne ne les a encore appelées."], listeVitrine()),
+          "Les plus récentes passent en tête. Elles ont tout à mettre en place, et personne ne les a encore appelées."], listeVitrine(), null, objetVitrine("fiche", 900, 688)),
         chapitre("appeler", "Appeler avec le guide sous les yeux.", [
           "La présentation, les questions, la réponse à chaque objection : la société qui vous confie la mission les écrit, Hiranali les déroule pendant l'appel.",
-          "En session, les fiches s'enchaînent et chaque issue se note d'un geste."], appelVitrine(), "vit-chap-inverse"),
+          "En session, les fiches s'enchaînent et chaque issue se note d'un geste."], appelVitrine(), "vit-chap-inverse", objetVitrine("telephone", 900, 712)),
         chapitre("transmettre", "Transmettre un lead, avec sa preuve.", [
           "La personne a accepté d'être rappelée : le lead part au client avec son numéro de registre, la date et l'heure, à la seconde.",
-          "Si la même entreprise arrive deux fois pour une mission, l'antériorité revient au premier lead enregistré. Pas de discussion."], preuveVitrine(demo), "vit-chap-centre"),
+          "Si la même entreprise arrive deux fois pour une mission, l'antériorité revient au premier lead enregistré. Pas de discussion."], preuveVitrine(demo), "vit-chap-centre", objetVitrine("sceau", 1000, 478)),
         chapitre("encaisser", "Encaisser, et voir chaque euro venir.", [
           "Transmis, validé, rendez-vous tenu, signé, payé : chaque lead avance sous vos yeux.",
-          "Hiranali calcule aussi ce que les leads en route peuvent encore rapporter, au rythme de ceux déjà tranchés."], cheminVitrine(), "vit-chap-large"),
+          "Hiranali calcule aussi ce que les leads en route peuvent encore rapporter, au rythme de ceux déjà tranchés."], cheminVitrine(), "vit-chap-large", objetVitrine("chemin", 760, 868)),
         (function () {
           var sim = simulateurVitrine();
           return h("section", { class: "vit-chap vit-chap-simulateur", id: "vit-simuler", "aria-labelledby": "vit-simuler-t" },
-            h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-simuler-t" }, "Ce que vos appels peuvent rapporter."),
+            h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-simuler-t" }, ligneTitre("Ce que vos appels peuvent rapporter.")),
               h("p", null, "Réglez votre rythme et la mission. Les valeurs de départ ne sont que des exemples.")),
             h("div", { class: "vit-chap-visuel" }, sim.el));
         })(),
         h("section", { class: "vit-chap vit-chap-entreprises", id: "vit-entreprises", "aria-labelledby": "vit-entreprises-t" },
-          h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-entreprises-t" }, "Vous cherchez des clients ? Confiez une mission."),
+          h("div", { class: "vit-chap-texte" }, h("h2", { id: "vit-entreprises-t" }, ligneTitre("Vous cherchez des clients ? Confiez une mission.")),
             h("p", null, "Vous décrivez la cible, ce qui rend un lead recevable et ce que vous payez. Les apporteurs appellent avec votre guide ; vous recevez des leads complets et vous les validez un par un."),
             contactEntreprises),
           h("ul", { class: "vit-engagements" },
@@ -6235,12 +6147,13 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
             h("li", null, icone("horloge"), h("div", null, h("strong", null, "Un délai de rappel."), h("span", null, "La mission fixe le délai, 72 heures par exemple, et chaque lead l'affiche jusqu'au rappel."))))),
         candidatureVitrine(demo),
         h("section", { class: "vit-fin", "aria-labelledby": "vit-fin-t" },
-          h("h2", { id: "vit-fin-t" }, "Prêt à décrocher ?"),
+          h("div", { class: "vit-fin-rosace", "aria-hidden": "true" }, rosaceGrande()),
+          h("div", { class: "vit-marque vit-fin-marque", "aria-hidden": "true" }, signe(), h("span", { class: "marque-nom" }, motMarque("Hiranali"))),
+          h("h2", { id: "vit-fin-t" }, ligneTitre("Prêt à décrocher ?")),
           h("p", null, demo ? "La démonstration ouvre les trois côtés de la plateforme : l'apporteur, la société, le client. Les données sont fictives." : "L'accès se fait sur invitation : la société qui vous confie des missions vous transmet vos identifiants. La démonstration, elle, est ouverte à tous."),
           contactFin,
           h("p", { class: "vit-signature" }, SLOGAN))),
       h("footer", { class: "vit-pied" },
-        h("div", { class: "vit-marque" }, signe(), h("span", { class: "marque-nom" }, motMarque("Hiranali"))),
         h("p", null, "Les entreprises proposées dans l'application viennent de l'annuaire des entreprises de l'État, en accès libre."),
         h("p", null, "© " + new Date().getFullYear() + " Hiranali")));
 
@@ -6262,12 +6175,13 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           var s = e.target, v = s._vitrine;
-          if (e.isIntersecting && e.intersectionRatio >= .3) {
+          // Un chapitre plus haut que l'écran n'atteint jamais 30 % : la moitié de l'écran occupée suffit.
+          if (e.isIntersecting && (e.intersectionRatio >= .3 || e.intersectionRect.height >= window.innerHeight * .5)) {
             s.classList.add("vu");
             if (v && !v.joue) { v.joue = true; if (v.jouer) v.jouer(); }
           } else if (!e.isIntersecting && v && v.joue) { v.joue = false; if (v.arreter) v.arreter(); }
         });
-      }, { threshold: [0, .3] });
+      }, { threshold: [0, .1, .2, .3] });
       chapitres.forEach(function (s) { io.observe(s); });
     } else chapitres.forEach(function (s) { s.classList.add("vu"); if (s._vitrine && s._vitrine.jouer) s._vitrine.jouer(); });
     return page;
@@ -8539,7 +8453,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       api.changerMdp(m1.value).then(function () { enCours(bMdp, false); m1.value = ""; m2.value = ""; toast("Mot de passe changé."); }, function (er) { enCours(bMdp, false); errMdp.textContent = fr(messageErreur(er)); });
     } }, h("div", { class: "rangee rangee-2" }, champ("Nouveau mot de passe", m1), champ("Confirmation", m2)), errMdp, h("div", { class: "actions", style: { marginTop: "16px" } }, bMdp));
 
-    var theme = lire("apporteurs-theme") || "dark";
+    var theme = themeVoulu();
     var segTheme = h("div", { class: "segments", role: "tablist", "aria-label": "Apparence" });
     [["auto", "Automatique"], ["light", "Clair"], ["dark", "Sombre"]].forEach(function (o) {
       segTheme.appendChild(h("button", { class: "segment", type: "button", role: "tab", "aria-selected": theme === o[0] ? "true" : "false", onclick: function (e) {
@@ -9511,15 +9425,25 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
      Démarrage
      ================================================================= */
 
+  // Le thème suit le téléphone tant que rien n'est choisi dans le compte. La page reçoit toujours le thème effectif,
+  // clair ou sombre, pour que chacune de ses règles s'applique.
+  function themeVoulu() { return lire("apporteurs-theme") || "auto"; }
   function appliquerTheme() {
-    var t = lire("apporteurs-theme") || "dark";
-    document.documentElement.setAttribute("data-theme", t);
-    var sombre = t === "dark" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if (document.body.classList.contains("en-vitrine")) return;
+    var t = themeVoulu();
+    var sombre = t === "dark" || (t === "auto" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", sombre ? "dark" : "light");
     Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { m.setAttribute("content", sombre ? "#0B111D" : "#F3F1EB"); });
     dessinerFond.force = true; dessinerFond();
   }
   monterFond();
   appliquerTheme();
+  if (window.matchMedia) {
+    var mqSombre = window.matchMedia("(prefers-color-scheme: dark)");
+    var suivreTelephone = function () { if (themeVoulu() === "auto") appliquerTheme(); };
+    if (mqSombre.addEventListener) mqSombre.addEventListener("change", suivreTelephone);
+    else if (mqSombre.addListener) mqSombre.addListener(suivreTelephone);
+  }
   ouverture();
 
   var veutDemo = /[?&]demo\b/.test(location.search);
