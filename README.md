@@ -45,6 +45,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
 | `media/hiranali-presentation.mp4` | La présentation vidéo (1 min 18, format vertical 720 x 1280), et son affiche `hiranali-presentation.jpg`. |
 | `outils/video/` | Les sources du film : captures de la démo, voix, musique, rendu image par image. Voir son `LISEZMOI.md`. |
+| `film.html`, `media/hiranali-film.mp4` | Le film de 52 s en 3D isométrique (16:9, musique et bruitages, sans voix) sur une page à partager, avec son affiche `hiranali-film.jpg`. Sources dans `outils/film-3d/`. |
 | `outils/marque/fabriquer.py` | Refait les éléments de marque (logos SVG vectorisés, icônes, badge, aperçu de lien, planche) à partir des polices embarquées, et `pour-index.json` : les tracés du signe, du mot et du favicon que reprend `index.html`. |
 | `outils/apostrophes_tests.py` | Passe les textes cherchés par les tests en apostrophe typographique, comme l'interface. |
 | `tests/` | Tests de la base, de la fonction, de l'interface (démo) et parcours de bout en bout. |

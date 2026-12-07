@@ -1,0 +1,7 @@
+{
+  "name": "hiranali-film-3d",
+  "private": true,
+  "type": "module",
+  "description": "Le film de Hiranali en 3D isométrique (52 s, 16:9), rendu image par image par HyperFrames.",
+  "dependencies": { "esbuild": "^0.28.2", "gsap": "3.15.0", "three": "0.187.0" }
+}
