@@ -1,6 +1,7 @@
 # Le film de Hiranali en 3D isométrique
 
 Film de 52 secondes au format 16:9, sans voix, avec de la musique et des bruitages. Il est publié sur `film.html`, à la racine du site.
+Une version verticale (9:16) avec voix off et sous-titres sert de présentation dans l'application et sur TikTok ou les Reels : voir plus bas.
 Il dure 26 mesures à 120 temps par minute. Chaque coupe tombe sur un temps.
 
 Les plans, dans l'ordre :
@@ -24,7 +25,8 @@ Les plans, dans l'ordre :
 | `src/ville.js` | La ville du radar. Elle est tirée d'une graine fixe, donc identique à chaque rendu. |
 | `src/textures.js` | Les textures dessinées à la main : fiche, écran du téléphone, formulaire, gravure des pièces, rosace. |
 | `build.mjs` | Fabrique le projet HyperFrames, c'est-à-dire la page, le script groupé et les polices embarquées. Il écrit aussi `sons.json`. |
-| `audio.py` | Synthétise la bande-son avec et sans musique. Rien ne vient d'une banque de sons. |
+| `audio.py` | Synthétise la bande-son avec et sans musique, et le mixage de la version verticale sous la voix. Rien ne vient d'une banque de sons. |
+| `voix.py` | Le texte de la voix off, sa synthèse et le découpage des sous-titres de la version verticale. |
 | `page-film.mjs` | Régénère `film.html`, la page publique du film. |
 | `polices/` | Instrument Serif et Instrument Sans (licence SIL OFL), les mêmes que dans l'application. |
 
@@ -46,6 +48,26 @@ ffmpeg -i projet/film.mp4 -i bande-avec-musique.wav -map 0:v -map 1:a -c:v copy 
 Pour la version web publiée dans `media/hiranali-film.mp4`, on réencode en H.264 (CRF 21, preset slow) avec un son AAC à 160 kb/s. L'affiche `media/hiranali-film.jpg` est l'image à 49,2 s.
 
 Le rendu dure environ 12 minutes sur deux cœurs, sans carte graphique. Il est déterministe : aucun tirage au hasard sans graine fixe, aucune horloge murale.
+
+## La version verticale, avec voix
+
+Même chronologie, recadrée en 1080 x 1920 : les titres passent au-dessus et au-dessous de la scène, la caméra recule et se décale à chaque plan. Une voix off explique chaque étape et des sous-titres l'accompagnent.
+
+La voix est une voix de synthèse générée hors ligne avec Kokoro (voix française « ff_siwis », licence Apache 2.0). Il faut le paquet Python `kokoro-onnx` et ses deux fichiers de modèle, `kokoro-v1.0.onnx` et `voices-v1.0.bin`, publiés sur GitHub par thewh1teagle/kokoro-onnx. `MODELES_VOIX` donne le dossier qui les contient.
+
+```bash
+MODELES_VOIX=/chemin/des/modeles python3 voix.py
+node build.mjs projet-vertical vertical
+cd projet-vertical && npx hyperframes@0.10.15 render -o film.mp4 --quality delivery --quiet && cd ..
+python3 audio.py vertical
+ffmpeg -i projet-vertical/film.mp4 -i bande-verticale.wav -map 0:v -map 1:a -c:v copy -af volume=-1.5dB -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest Hiranali-vertical.mp4
+```
+
+- `voix.py` écrit `voix/*.wav` et `voix.json` (répliques, instants, sous-titres). « Lead » y est écrit « lide » pour que la voix le prononce comme en anglais.
+- Les sous-titres tiennent sur une ligne de 40 signes au plus. Ils sont coupés de préférence après une ponctuation, jamais après un article ou une préposition, sans mot orphelin.
+- Au mixage, la voix passe environ 9 dB au-dessus de la musique. Le fichier final mesure environ -14 LUFS, avec une crête vraie vers -1,9 dB.
+- La version de l'application, `media/hiranali-presentation.mp4`, est réencodée en H.264 (CRF 24, preset slow, 3,5 Mb/s au plus) avec un son AAC à 128 kb/s. Son affiche, `media/hiranali-presentation.jpg`, est l'image à 51,5 s.
+- Sur TikTok, la voix étant synthétique et réaliste, la vidéo se publie avec l'étiquette de contenu généré par l'IA.
 
 ## Règles tenues
 

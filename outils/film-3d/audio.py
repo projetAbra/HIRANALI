@@ -5,7 +5,7 @@ film de Hiranali ; la rythmique est plus franche, à la manière des films produ
 import json, pathlib, sys
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 
 ICI = pathlib.Path(__file__).parent
 SR = 48000
@@ -276,5 +276,49 @@ def main():
     db = lambda y: 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)
     print(f"avec musique : {db(avec):.1f} dB eff., crête {20*np.log10(np.abs(avec).max()):.1f} dB | sans musique : {db(sans):.1f} dB eff.")
 
+def voix_off():
+    """Piste de voix de la version verticale (voix.json, fichiers dans voix/), et l'enveloppe qui sert à baisser le reste dessous."""
+    V = json.loads((ICI / "voix.json").read_text(encoding="utf-8"))
+    vx = np.zeros((N, 2)); env = np.zeros(N)
+    for r in V:
+        x, fe = sf.read(ICI / "voix" / r["fichier"], dtype="float64")
+        if x.ndim > 1: x = x.mean(axis=1)
+        if fe != SR: x = resample_poly(x, SR // 1000, fe // 1000)
+        x = filtre(x, 90, "high")
+        x = x + filtre(x, (2500, 6000)) * .22          # un peu de présence
+        x = np.tanh(2.0 * x / (np.abs(x).max() + 1e-9)) / np.tanh(2.0)
+        x *= .2 / np.sqrt((x ** 2).mean())
+        poser(vx, x, r["debut"], 1.0)
+        i = int(r["debut"] * SR); env[i:i + len(x)] = np.maximum(env[i:i + len(x)], 1.0)
+    lis = np.zeros(N); a, rr = np.exp(-1 / (.08 * SR)), np.exp(-1 / (.45 * SR)); y = 0.0
+    for i in range(N):
+        y = (a * y + (1 - a) * env[i]) if env[i] > y else (rr * y + (1 - rr) * env[i]); lis[i] = y
+    return vx, lis
+
+def vertical():
+    pistes = musique()
+    mus = sum(pistes[k] * g for k, g in (("piano", .85), ("nappe", .5), ("basse", .9), ("perc", .75), ("cloches", .55)))
+    fx = np.zeros((N, 2)); cache = {}; k_ping = 0
+    for s_ in M["sons"]:
+        if s_["type"] == "ping":
+            x = norm(ping(k_ping)); k_ping += 1
+            poser(fx, x, s_["t"], NIVEAUX["ping"] * s_["gain"], pan=(rng.random() - .5) * .7); continue
+        if s_["type"] not in cache: cache[s_["type"]] = FABRIQUES[s_["type"]]()
+        x = cache[s_["type"]]; x = x / (np.abs(x).max() + 1e-9)
+        poser(fx, x, s_["t"], NIVEAUX[s_["type"]] * s_["gain"], pan=.2 if s_["type"] in ("tap", "jeton") else 0)
+    vx, lis = voix_off()
+    # la musique se range sous la voix, les bruitages un peu moins
+    mus *= (1 - .65 * lis)[:, None]; fx *= (1 - .3 * lis)[:, None]
+    fin = np.ones(N); i0 = int((DUREE - 1.4) * SR); fin[i0:] = np.clip(1 - np.arange(N - i0) / (1.4 * SR), 0, 1)
+    mix = mastering((mus * .55 + fx * .8 + vx * 1.0) * fin[:, None], -15.0)[: int(DUREE * SR)]
+    sf.write(ICI / "bande-verticale.wav", mix.astype(np.float32), SR, subtype="FLOAT")
+    parle = lis[: int(DUREE * SR)] > .5
+    db = lambda y: 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)
+    m = mix.mean(axis=1)
+    print(f"vertical : {db(mix):.1f} dB eff. ; pendant la voix {db(m[parle]):.1f} dB ; hors voix {db(m[~parle]):.1f} dB ; crête {20*np.log10(np.abs(mix).max()):.1f} dB")
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "vertical":
+        vertical()
+    else:
+        main()

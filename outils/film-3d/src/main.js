@@ -4,12 +4,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import logoSVG from '../../../marque/hiranali-logo-sombre.svg';
+import logoSVG from '../marque/hiranali-logo-sombre.svg';
 import { DUREE, T, RADAR, angleRadar, instantAllumage, VILLE, HEROS, IMPACT_SCEAU, SAUTS, APPARITIONS_PIECES, DUREE_SAUT } from './montage.js';
 import { R_VILLE } from './ville.js';
 import * as TX from './textures.js';
 
-const W = 1920, H = 1080;
+const RACINE = document.getElementById('root');
+const W = Number(RACINE.dataset.width), H = Number(RACINE.dataset.height);
+const P = H > W; // version verticale (9:16)
 const gsap = window.gsap;
 const PI = Math.PI;
 const ISO = Math.atan(1 / Math.SQRT2); // 35,26° : l'élévation de l'isométrie vraie
@@ -28,15 +30,15 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const cam = new THREE.PerspectiveCamera(16, W / H, 0.1, 600);
-const rig = { tx: 0, ty: 0, tz: 0, dist: 40, az: 0, el: 0.2, fov: 16, dAz: 0, secX: 0, secY: 0, decal: 0 };
+const rig = { tx: 0, ty: 0, tz: 0, dist: 40, az: 0, el: 0.2, fov: 16, dAz: 0, secX: 0, secY: 0, decal: 0, k: 1, azP: 0, decalY: 0 };
 function appliquerCamera() {
-  const az = rig.az + rig.dAz, el = Math.min(rig.el, 1.562);
-  const ce = Math.cos(el);
-  cam.position.set(rig.tx + rig.dist * ce * Math.sin(az), rig.ty + rig.dist * Math.sin(el), rig.tz + rig.dist * ce * Math.cos(az));
+  const az = rig.az + rig.dAz + rig.azP, el = Math.min(rig.el, 1.562);
+  const ce = Math.cos(el), d = rig.dist * rig.k;
+  cam.position.set(rig.tx + d * ce * Math.sin(az), rig.ty + d * Math.sin(el), rig.tz + d * ce * Math.cos(az));
   cam.up.set(0, 1, 0);
   cam.lookAt(rig.tx, rig.ty, rig.tz);
   cam.fov = rig.fov;
-  cam.setViewOffset(W, H, -rig.decal + rig.secX, rig.secY, W, H);
+  cam.setViewOffset(W, H, -rig.decal + rig.secX, -rig.decalY + rig.secY, W, H);
   cam.updateProjectionMatrix();
 }
 
@@ -453,6 +455,7 @@ function fouet(tc, sens = 1, amp = 0.55) {
 
 // ---------- plan 1 : le signe se lève, le mot suit (0 à 5 s)
 tl.set(rig, { tx: logo.point.position.x + 0.2, ty: 1.0, tz: 0, dist: 10.5, el: 0.16, az: -0.32, fov: 22, decal: 0 }, 0);
+if (P) tl.set(rig, { k: 2.55, azP: 0, decalY: 0 }, 0);
 for (const m of [...logo.tiges, ...logo.lettres]) tl.set(m.position, { y: -2.6 }, 0);
 tl.set(logo.delie.scale, { x: 0.0001 }, 0);
 tl.set(logo.point.position, { y: POINT_SIGNE_Y + 1.5 }, 0);
@@ -476,9 +479,11 @@ fouet(T.promesse, 1);
 
 // ---------- plan 2 : la promesse (5 à 9 s)
 tl.set(rig, { tx: 0, ty: 2.35, tz: 0, dist: 30, el: 0.07, az: 0, fov: 18 }, T.promesse);
+if (P) tl.set(rig, { k: 2.1, ty: 1.2 }, T.promesse);
 const R2 = roulante.r;
-tl.set(roulante.etat, { x: -10, y: R2, z: 0, incl: PI / 2, prec: 0, rot: 0, s: 1 }, 0);
-tl.to(roulante.etat, { x: -0.5, rot: 9.5 / R2, duration: 2.9, ease: 'power1.out' }, T.promesse);
+const ROULE0 = P ? -4.6 : -10;
+tl.set(roulante.etat, { x: ROULE0, y: R2, z: 0, incl: PI / 2, prec: 0, rot: 0, s: 1 }, 0);
+tl.to(roulante.etat, { x: -0.5, rot: (-0.5 - ROULE0) / R2, duration: 2.9, ease: 'power1.out' }, T.promesse);
 tl.to(roulante.etat, { incl: 0, duration: 0.6, ease: 'power2.in' }, 7.85);
 tl.to(roulante.etat, { prec: 5 * PI, duration: 0.6, ease: 'power3.in' }, 7.85);
 ['m1', 'm2', 'm3'].forEach((id, i) => {
@@ -495,6 +500,7 @@ fouet(T.radar, 1);
 
 // ---------- plan 3 : le radar sur la ville (9 à 15 s)
 tl.set(rig, { tx: 0, ty: 0.9, tz: 0, dist: 60, el: 0.9, az: PI / 4 - 0.45, fov: 16, decal: 0 }, T.radar);
+if (P) tl.set(rig, { k: 1.72, ty: 0.4, decalY: -130 }, T.radar);
 tl.to(rig, { el: ISO, az: PI / 4, dist: 56, duration: 1.7, ease: 'power3.inOut' }, T.radar + 0.05);
 tl.to(rig, { az: PI / 4 + 0.16, dist: 52, duration: 3.3, ease: 'none' }, T.radar + 1.75);
 tl.to([faisceau.material, bord.material], { opacity: 1, duration: 0.4, ease: 'power2.out' }, RADAR.debut - 0.2);
@@ -522,6 +528,7 @@ tl.to(ficheEtat, { s: 1, y: HEROS_HAUT.y + 1.2, duration: 0.45, ease: 'back.out(
 tl.to(ficheEtat, { vol: 1, duration: 1.15, ease: 'power2.inOut' }, T.carnet + 0.45);
 tl.to(ficheEtat, { ry: -0.3 + 2 * PI, duration: 1.15, ease: 'power2.inOut' }, T.carnet + 0.45);
 tl.to(rig, { tx: CARNET_POS.x - 1.4, ty: 1.9, tz: CARNET_POS.z + 0.5, dist: 38, el: 0.86, az: 0.62, duration: 1.6, ease: 'power2.inOut' }, T.carnet + 0.1);
+if (P) tl.to(rig, { k: 2.35, decalY: -40, duration: 1.6, ease: 'power2.inOut' }, T.carnet + 0.1);
 titre('t4', 16.2, 18.45);
 legende('l4', 16.5, 18.45);
 tl.to(rig, { dist: 36, duration: 2.0, ease: 'none' }, 16.7);
@@ -529,6 +536,7 @@ fouet(T.session, 1);
 
 // ---------- plan 5 : la session d'appels (19 à 25 s)
 tl.set(rig, { tx: 0.3, ty: 1.4, tz: -0.4, dist: 33, el: ISO, az: PI / 4, fov: 16, decal: 0 }, T.session);
+if (P) tl.set(rig, { k: 2.05, ty: 1.9, decalY: -210 }, T.session);
 tl.to(rig, { az: PI / 4 + 0.2, dist: 31, duration: 5.6, ease: 'none' }, T.session);
 pastilles.forEach((p, i) => tl.to(p.scale, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'back.out(1.4)' }, 20.0 + i * 0.12));
 tl.set(pastilles[1].userData.face.material, { map: pastilles[1].userData.texActive }, 21.0);
@@ -542,6 +550,7 @@ fouet(T.sceau, 1);
 
 // ---------- plan 6 : le sceau (25 à 33 s)
 tl.set(rig, { tx: 0, ty: 0, tz: 0.6, dist: 34, el: 0.92, az: 0.55, fov: 16, decal: 0 }, T.sceau);
+if (P) tl.set(rig, { k: 1.55, decalY: -90 }, T.sceau);
 tl.to(rig, { dist: 30, duration: 2.4, ease: 'power1.out' }, T.sceau);
 tl.to(cocheMesh.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'back.out(2)' }, 25.4);
 tl.to(souligne.scale, { x: 1, duration: 0.4, ease: 'power3.out' }, 26.0);
@@ -566,6 +575,7 @@ fouet(T.argent, 1);
 
 // ---------- plan 7 : le chemin de l'argent (33 à 41 s)
 tl.set(rig, { tx: 0.2, ty: 1.1, tz: 0.2, dist: 44, el: 0.5, az: PI / 4, fov: 16, decal: 0 }, T.argent);
+if (P) tl.set(rig, { k: 1.6, azP: -PI / 2 + 0.3, el: 0.42, ty: 0.9, decalY: -40 }, T.argent);
 tl.to(rig, { dist: 41, az: PI / 4 - 0.06, duration: 7.6, ease: 'none' }, T.argent);
 piecesChemin.forEach((p, i) => {
   const s0 = STATIONS[0];
@@ -585,17 +595,21 @@ for (const [ip, de, vers, t0] of SAUTS) {
 tl.set('.etiq', { xPercent: -50 }, 0);
 tl.fromTo('.etiq', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.07, ease: 'power3.out', immediateRender: false }, 33.3);
 tl.to('.etiq', { opacity: 0, duration: 0.3 }, 40.4);
+if (P) tl.set('#montant', { xPercent: 0, yPercent: -50, transformOrigin: '0% 50%' }, 0);
 tl.fromTo('#montant', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)', immediateRender: false }, 35.45);
 tl.fromTo('#montant', { backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0', duration: 0.9, ease: 'power2.inOut', immediateRender: false }, 35.5);
 tl.to('#montant', { opacity: 0, duration: 0.3 }, 40.4);
 titre('t7', 33.6, 37.3);
 legende('l7', 34.0, 40.4);
 tl.fromTo('#notif', { opacity: 0, y: -120 }, { opacity: 1, y: 0, duration: 0.55, ease: 'expo.out', immediateRender: false }, 37.6);
+// en vertical, la notification prend la place du montant, qui s'efface juste avant
+if (P) tl.to('#montant', { opacity: 0, duration: 0.25, ease: 'power2.in' }, 37.35);
 tl.to('#notif', { opacity: 0, y: -40, duration: 0.35, ease: 'power2.in' }, 40.2);
 fouet(T.liberte, 1);
 
 // ---------- plan 8 : le carnet se ferme (41 à 46 s)
 tl.set(rig, { tx: CARNET_POS.x, ty: 0.4, tz: CARNET_POS.z, dist: 30, el: 0.74, az: 0.72, fov: 16, decal: 520 }, T.liberte);
+if (P) tl.set(rig, { k: 2.2, azP: 0, decal: 0, decalY: 110 }, T.liberte);
 tl.set(sangle.position, { y: 2.2 }, 0);
 tl.set(sangle.rotation, { x: 0.5 }, 0);
 tl.to(sangle.position, { y: 0.715, duration: 0.42, ease: 'power3.in' }, 41.18);
@@ -605,10 +619,12 @@ tl.to(rig, { dist: 27, duration: 4.0, ease: 'none' }, T.liberte);
 // plongée dans la couverture, puis la nuit
 tl.to(rig, { tx: CARNET_POS.x + 0.5, ty: 0.6, tz: CARNET_POS.z + 0.2, dist: 1.6, el: 1.2, fov: 30, decal: 0, duration: 0.8, ease: 'power3.in' }, 45.2);
 tl.to('#nuit', { opacity: 1, duration: 0.3, ease: 'power2.in' }, 45.7);
+if (P) tl.to(rig, { decalY: 0, duration: 0.8, ease: 'power3.in' }, 45.2);
 
 // ---------- plan 9 : la fin, de nuit (46 à 52 s)
 tl.set(etat, { nuit: 1 }, T.fin);
 tl.set(rig, { tx: 0, ty: 1.45, tz: 0, dist: 46, el: 0.06, az: 0, fov: 16, decal: 0 }, T.fin);
+if (P) tl.set(rig, { k: 2.45, ty: 1.2, decalY: 0 }, T.fin);
 tl.to(rig, { dist: 43, duration: 6, ease: 'none' }, T.fin);
 for (const m of [...logo.tiges, ...logo.lettres]) tl.set(m.position, { y: -2.6 }, T.fin);
 tl.set(logo.delie.scale, { x: 0.0001 }, T.fin);
@@ -623,6 +639,10 @@ tl.fromTo('#rosace', { opacity: 0 }, { opacity: 0.42, duration: 1.2, ease: 'powe
 tl.fromTo('#rosace', { rotation: 0 }, { rotation: 14, duration: 6, ease: 'none', immediateRender: false }, 46.0);
 tl.fromTo('#slogan', { opacity: 0, filter: 'blur(12px)', y: 16 }, { opacity: 1, filter: 'blur(0px)', y: 0, duration: 0.9, ease: 'power3.out', immediateRender: false }, 48.0);
 tl.fromTo('#cta', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', immediateRender: false }, 49.4);
+$$('.st').forEach((el) => {
+  tl.set(el, { opacity: 1 }, Number(el.dataset.debut));
+  tl.set(el, { opacity: 0 }, Number(el.dataset.fin));
+});
 tl.set({}, {}, DUREE);
 
 // ------------------------------------------------------------------ rendu d'une image
@@ -686,7 +706,7 @@ function rendre() {
   reflet.position.set(SCEAU_POS.x - 3.2 + 6.4 * etat.reflet, 2.6, SCEAU_POS.z + 2.4);
   // caméra et lumières
   appliquerCamera();
-  const az = rig.az + rig.dAz;
+  const az = rig.az + rig.dAz + rig.azP;
   const droite = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)), versCam = new THREE.Vector3(Math.sin(az), 0, Math.cos(az));
   const cible = new THREE.Vector3(rig.tx, rig.ty, rig.tz);
   cle.position.copy(cible).addScaledVector(droite, -11).addScaledVector(versCam, 4).add(new THREE.Vector3(0, 12, 0));
@@ -703,8 +723,9 @@ function rendre() {
       etiquettes[k].style.top = `${(y + 18).toFixed(1)}px`;
     });
     const s4 = STATIONS[4];
-    const [mx, my] = projeter(s4.x, s4.h + 1.05, s4.z);
-    montant.style.left = `${mx.toFixed(1)}px`;
+    // au-dessus de la dernière station en paysage ; à sa droite en vertical, pour laisser le titre libre
+    const [mx, my] = P ? projeter(s4.x, s4.h + 0.3, s4.z) : projeter(s4.x, s4.h + 1.05, s4.z);
+    montant.style.left = `${(P ? mx + 84 : mx).toFixed(1)}px`;
     montant.style.top = `${my.toFixed(1)}px`;
   }
   compteur.textContent = String(Math.round(etat.compteur));

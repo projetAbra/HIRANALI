@@ -4860,8 +4860,9 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
      Écrans d'accès
      ================================================================= */
 
-  // Présentation vidéo : 1 min 18, voix, musique et sous-titres incrustés. Le clic qui l'ouvre autorise le son.
-  var VIDEO = { src: "media/hiranali-presentation.mp4?v=monogramme", affiche: "media/hiranali-presentation.jpg?v=monogramme", duree: "1 min 18" };
+  // Présentation vidéo : le film en 3D isométrique, 52 s au format vertical, voix off, musique et sous-titres incrustés. Le clic qui l'ouvre autorise le son.
+  // L'ancienne présentation filmée dans les écrans (1 min 18) reste dans media/hiranali-presentation-ecrans.mp4.
+  var VIDEO = { src: "media/hiranali-presentation.mp4?v=film3d", affiche: "media/hiranali-presentation.jpg?v=film3d", duree: "52 s" };
   function videoVue() { return lire("hiranali-video-vue") === "1"; }
   function ouvrirVideo() {
     var v = h("video", { src: VIDEO.src, poster: VIDEO.affiche, controls: true, playsinline: true, preload: "auto", "aria-label": "Présentation d'Hiranali en vidéo" });
@@ -4869,7 +4870,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
       h("button", { class: "fermer-video", type: "button", "aria-label": "Fermer la vidéo", onclick: function () { d.close(); } }, icone("fermer")), v);
     d.addEventListener("close", function () { try { v.pause(); } catch (e) { /* déjà arrêtée */ } d.remove(); });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
-    v.addEventListener("timeupdate", function () { if (v.currentTime > 60 && !videoVue()) ecrire("hiranali-video-vue", "1"); });
+    v.addEventListener("timeupdate", function () { if (v.duration && v.currentTime > v.duration * .75 && !videoVue()) ecrire("hiranali-video-vue", "1"); });
     document.body.appendChild(d);
     d.showModal();
     var p = v.play(); if (p && p.catch) p.catch(function () { /* la personne lancera la lecture */ });
@@ -8710,7 +8711,7 @@ a.ligne[aria-current="page"] .ligne-titre { color: var(--texte); }
             if (!peut("argent")) cols = cols.filter(function (c) { return ["montant_client", "facturation", "commission", "commission_statut"].indexOf(c[0]) < 0; });
             telechargerCsv("leads.csv", [cols.map(function (c) { return c[1]; })].concat(base().map(function (d) { return cols.map(function (c) { var v = d[c[0]]; return c[0] === "depose_le" ? horodatage(v) : c[0] === "statut" ? (STATUTS[v] || [v])[0] : c[0] === "facturation" ? FACTURATION[v] : c[0] === "commission_statut" ? COMMISSIONS[v] : v; }); })));
           } }, icone("telecharger"), "Exporter")]),
-          carteVideoOfferte("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, puis le pilotage.", "video-marge"),
+          carteVideoOfferte("La plateforme en " + VIDEO.duree + " : le parcours de l'apporteur, du radar au paiement.", "video-marge"),
           h("div", { class: "rangee rangee-3", style: { marginBottom: "12px" } }, h("div", { class: "recherche", style: { margin: "0" } }, icone("loupe"), q), selMission, selApp),
           puces, zone,
           depots.length ? (function () {
