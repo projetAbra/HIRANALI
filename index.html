@@ -3720,9 +3720,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     if (!api || !api.fonction || (api.mode === "reel" && !urlFonctions())) return Promise.resolve(false);
     if (!numeros.promesse) numeros.promesse = api.fonction("numero", { action: "etat" }).then(function (r) {
       numeros.promesse = null; numeros.etat = r || null; numeros.dispo = !!(r && r.disponible); return numeros.dispo;
-    }, function (e) {
-      // Sans réseau, on redemandera ; une fonction absente ou refusée ne sera pas redemandée avant le prochain chargement.
-      numeros.promesse = null; if (!(e && e.code === "reseau")) numeros.dispo = false; return false;
+    }, function () {
+      // Fonction absente, refusée ou injoignable : le bouton Google suffit, et l'on ne redemande qu'au prochain chargement.
+      numeros.promesse = null; numeros.dispo = false; return false;
     });
     return numeros.promesse;
   }
@@ -5728,7 +5728,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       vider(corps);
       corps.appendChild(h("p", { class: "attenue petit" }, "Sur une fiche sans numéro, « Afficher le numéro » lit celui de la fiche Google de l'entreprise au moment de l'appel. Rien n'est enregistré, comme Google l'exige."));
       if (!et) {
-        ajouter(corps, [h("p", { class: "note ton-orange", style: { marginTop: "12px" } }, icone("info"), h("span", null, "La fonction numero n'est pas encore installée sur le serveur.")), chiffres(st)]);
+        ajouter(corps, [h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "Non activé : les apporteurs trouvent le numéro avec le bouton Google de chaque fiche, gratuitement. L'activer demande une clé Google Maps Platform (voir le README, « Le numéro en un geste »)."), chiffres(st)]);
         return;
       }
       if (et.disponible) {

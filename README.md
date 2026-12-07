@@ -132,6 +132,8 @@ Google exige que toute application qui utilise Places API publie des conditions 
 
 ## Le numéro en un geste (décembre 2026)
 
+**Non activé pour l'instant** : la société a choisi de garder la méthode gratuite, le bouton Google de chaque fiche. Le code est prêt ; l'activer demande d'appliquer `0017`, de déployer `numero` et de poser la clé (Mise en service, étape 9).
+
 - **Où.** Sur une fiche du carnet sans téléphone, à appeler ou à rappeler, et dans le guide d'appel à la place de « Ajouter un téléphone » : « Afficher le numéro ». Le bouton n'apparaît que si la clé Google est posée ; sinon, le lien Google d'avant reste seul.
 - **Comment.** La fonction `numero` lit d'abord l'annuaire public (adresse de l'établissement, enseignes, dirigeants) : une entreprise opposée à la prospection ou cessée s'arrête là, sans appel à Google. Puis une recherche Google « identifiants seuls », gratuite et sans limite, et une lecture de la fiche trouvée, facturée au tarif Enterprise de Places API (1 000 gratuites par mois, puis 20 dollars les 1 000). Le code postal (ou la commune) et le nom sont comparés, en écartant le métier, la ville et les formes juridiques : même adresse et même nom, le numéro s'affiche ; l'un des deux seulement, il s'affiche avec un avertissement à vérifier en début d'appel ; ni l'un ni l'autre, rien n'est montré.
 - **Rien n'est gardé.** Google interdit de stocker son contenu : le numéro va de Google à l'écran, n'entre ni dans le carnet ni dans l'export Excel. La base ne note que l'issue de chaque recherche et sa date ; l'apporteur n'y reste attaché que deux jours, pour sa limite. Une fois l'entreprise jointe, l'apporteur note dans la fiche le numéro qu'elle lui confirme, et c'est celui-là qui part dans le lead.
