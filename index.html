@@ -3799,6 +3799,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       zone.appendChild(note("orange", "loupe", "Aucune fiche Google ne correspond à cette entreprise et à son adresse. ", google));
       return;
     }
+    if (e === "plafond_mois") {
+      var d = r.reprise ? new Date(r.reprise) : null;
+      var quandRepart = d && !isNaN(d) ? "le " + (d.getDate() === 1 ? "1er" : d.getDate()) + " " + new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(d) + " à " + d.getHours() + " h" : "le 1er du mois prochain";
+      zone.appendChild(note("orange", "horloge", "Les " + (r.plafond || 1000) + " numéros gratuits du mois sont utilisés. La recherche repart " + quandRepart + ". En attendant : ", google));
+      return;
+    }
     if (e === "plafond" || e === "plafond_apporteur") {
       zone.appendChild(note("orange", "horloge", (e === "plafond" ? "La limite de recherches de la plateforme pour aujourd'hui est atteinte." : "Vous avez atteint votre limite de recherches pour aujourd'hui" + (r.plafond ? " (" + r.plafond + ")" : "") + ".") + " Elle repart demain. ", google));
       return;
@@ -4731,7 +4737,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
     function attente(v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 160 + Math.random() * 160); }); }
     function numeroDemo(c) {
-      if (c.action === "etat") return { disponible: true, plafond_jour: 150, plafond_apporteur: 60 };
+      if (c.action === "etat") return { disponible: true, plafond_mois: 1000, plafond_jour: 50, plafond_apporteur: 20 };
       exiger(["apporteur"]);
       var f = db.carnet.filter(function (x) { return x.id === c.fiche_id && x.apporteur === compte.user_id; })[0];
       if (!f) throw new ErreurApi("Cette fiche n'existe plus.", "", 404);
@@ -5722,7 +5728,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "Ce mois-ci"),
         h("dl", { class: "numeros-chiffres" }, lignes.map(function (l) { return [h("dt", null, l[0]), h("dd", null, l[1])]; })),
         api.mode === "demo" ? h("p", { class: "tres-petit discret" }, "Démonstration : chiffres fictifs.") : null,
-        h("p", { class: "tres-petit discret" }, "Google offre 1 000 lectures de fiches par mois, puis compte 20 $ les 1 000. Le coût est une estimation : la facture de Google fait foi. Aucun détail par apporteur n'est gardé."));
+        h("p", { class: "tres-petit discret" }, "Google offre 1 000 lectures de fiches par mois, puis compte 20 $ les 1 000. Son mois repart le 1er à 9 h, heure de Paris : les totaux le suivent. Le coût est une estimation : la facture de Google fait foi. Aucun détail par apporteur n'est gardé."));
     }
     function dessiner(et, st) {
       vider(corps);
@@ -5732,8 +5738,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         return;
       }
       if (et.disponible) {
+        var mois = et.plafond_mois === undefined ? 1000 : et.plafond_mois;
         ajouter(corps, [h("p", { class: "notif-etat", style: { marginTop: "12px" } }, icone("coche"), "Branché sur Google Maps."),
-          h("p", { class: "attenue petit" }, "Limites par jour : " + fmt.format(et.plafond_jour) + " recherches pour la plateforme, " + fmt.format(et.plafond_apporteur) + " par apporteur. Elles se règlent avec les secrets NUMEROS_PLAFOND_JOUR et NUMEROS_PLAFOND_APPORTEUR."),
+          h("p", { class: "attenue petit" }, "Limites : " + fmt.format(mois) + " numéros par mois" + (mois <= 1000 ? ", dans la part gratuite de Google : au-delà, retour au bouton Google jusqu'au 1er" : "") + ". Par jour, " + fmt.format(et.plafond_jour) + " pour la plateforme et " + fmt.format(et.plafond_apporteur) + " par apporteur. Elles se règlent avec les secrets NUMEROS_PLAFOND_MOIS, NUMEROS_PLAFOND_JOUR et NUMEROS_PLAFOND_APPORTEUR."),
           chiffres(st)]);
         return;
       }

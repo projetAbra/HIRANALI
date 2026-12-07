@@ -12,8 +12,9 @@
 // pas appelé. Après Google, le code postal (ou la commune) et le nom sont comparés : le numéro d'une autre
 // entreprise n'est jamais montré, et un doute est toujours dit.
 //
-// Secrets : GOOGLE_PLACES_CLE (clé limitée à « Places API (New) ») ; NUMEROS_PLAFOND_JOUR (150 par défaut, toute la
-// plateforme) et NUMEROS_PLAFOND_APPORTEUR (60 par défaut, par apporteur), comptés par jour, heure de Paris.
+// Secrets : GOOGLE_PLACES_CLE (clé limitée à « Places API (New) ») ; NUMEROS_PLAFOND_MOIS (1 000 lectures par défaut :
+// la part gratuite de Google, qui repart le 1er à minuit heure du Pacifique) ; NUMEROS_PLAFOND_JOUR (50 par défaut,
+// toute la plateforme) et NUMEROS_PLAFOND_APPORTEUR (20 par défaut), comptés par jour, heure de Paris.
 //
 // Déploiement : verify_jwt = false (les nouvelles clés ne sont pas des JWT), le contrôle est fait ici.
 
@@ -106,6 +107,15 @@ function texte(v, max) {
 function entier(v, defaut) {
   const n = parseInt(String(v ?? ""), 10);
   return Number.isFinite(n) && n >= 0 ? n : defaut;
+}
+
+// Les limites : par défaut, la part gratuite de Google sur le mois, étalée sur les jours ouvrés.
+function plafonds() {
+  return {
+    mois: entier(Deno.env.get("NUMEROS_PLAFOND_MOIS"), 1000),
+    jour: entier(Deno.env.get("NUMEROS_PLAFOND_JOUR"), 50),
+    apporteur: entier(Deno.env.get("NUMEROS_PLAFOND_APPORTEUR"), 20),
+  };
 }
 
 // --- Comparer deux noms --------------------------------------------------------------------------------------
@@ -271,17 +281,20 @@ async function chercher(base, cle, appelant, demande, cleGoogle) {
   if (!/^[0-9a-f-]{36}$/i.test(ficheId)) return reponse({ erreur: "Fiche inconnue." }, 400);
   if (!cleGoogle) return reponse({ etat: "indisponible" });
 
+  const lim = plafonds();
   const prep = await rpc(base, cle, "ap_srv_numero_preparer", {
     p_user: appelant,
     p_fiche: ficheId,
-    p_plafond_jour: entier(Deno.env.get("NUMEROS_PLAFOND_JOUR"), 150),
-    p_plafond_apporteur: entier(Deno.env.get("NUMEROS_PLAFOND_APPORTEUR"), 60),
+    p_plafond_jour: lim.jour,
+    p_plafond_apporteur: lim.apporteur,
+    p_plafond_mois: lim.mois,
   });
   if (!prep.ok || !prep.corps || typeof prep.corps !== "object") return reponse({ erreur: "La base ne répond pas. Réessayez dans un instant." }, 502);
   const p = prep.corps;
   if (p.refus === "role") return reponse({ erreur: "Réservé aux apporteurs." }, 403);
   if (p.refus === "fiche") return reponse({ erreur: "Cette fiche n'existe plus." }, 404);
   if (p.refus === "opposee") return reponse({ etat: "opposee" });
+  if (p.refus === "plafond_mois") return reponse({ etat: "plafond_mois", plafond: p.plafond ?? null, reprise: p.reprise ?? null });
   if (p.refus === "plafond" || p.refus === "plafond_apporteur") return reponse({ etat: p.refus, plafond: p.plafond ?? null });
   if (!p.recherche) return reponse({ erreur: "La base ne répond pas. Réessayez dans un instant." }, 502);
 
@@ -396,11 +409,8 @@ export async function traiter(req) {
   const cleGoogle = (Deno.env.get("GOOGLE_PLACES_CLE") || "").trim();
   // L'état ne dit que si la recherche est branchée, et les limites du jour : aucun appel à Google ni à la base.
   if (demande.action === "etat") {
-    return reponse({
-      disponible: !!cleGoogle,
-      plafond_jour: entier(Deno.env.get("NUMEROS_PLAFOND_JOUR"), 150),
-      plafond_apporteur: entier(Deno.env.get("NUMEROS_PLAFOND_APPORTEUR"), 60),
-    });
+    const lim = plafonds();
+    return reponse({ disponible: !!cleGoogle, plafond_mois: lim.mois, plafond_jour: lim.jour, plafond_apporteur: lim.apporteur });
   }
   if (demande.action === "chercher") return chercher(base, cle, appelant, demande, cleGoogle);
   return reponse({ erreur: "Action inconnue." }, 400);

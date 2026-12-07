@@ -69,8 +69,9 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 9. **Numéros de téléphone (facultatif).** Une clé Google Maps Platform, créée par la société avec son moyen de paiement :
    dans la console Google Cloud (`console.cloud.google.com/google/maps-apis/start` guide pas à pas), un projet avec la facturation active,
    l'API « Places API (New) » activée, une clé limitée à cette seule API. La poser dans Supabase (Edge Functions, Secrets) sous le nom
-   `GOOGLE_PLACES_CLE`, puis, connecté en administrateur, Réglages, « Numéros de téléphone », « Vérifier ». Limites par jour, facultatives :
-   `NUMEROS_PLAFOND_JOUR` (150 par défaut, toute la plateforme) et `NUMEROS_PLAFOND_APPORTEUR` (60). La clé ne quitte jamais le serveur.
+   `GOOGLE_PLACES_CLE`, puis, connecté en administrateur, Réglages, « Numéros de téléphone », « Vérifier ». Limites, facultatives :
+   `NUMEROS_PLAFOND_MOIS` (1 000 par défaut, la part gratuite de Google), `NUMEROS_PLAFOND_JOUR` (50, toute la plateforme) et
+   `NUMEROS_PLAFOND_APPORTEUR` (20). La clé ne quitte jamais le serveur.
 
 Aucun mail n'est envoyé : la société transmet elle-même les identifiants et le mot de passe provisoire, que chacun remplace à la première connexion.
 
@@ -132,13 +133,13 @@ Google exige que toute application qui utilise Places API publie des conditions 
 
 ## Le numéro en un geste (décembre 2026)
 
-**Non activé pour l'instant** : la société a choisi de garder la méthode gratuite, le bouton Google de chaque fiche. Le code est prêt ; l'activer demande d'appliquer `0017`, de déployer `numero` et de poser la clé (Mise en service, étape 9).
+**Gratuit par choix** : la recherche est limitée à 1 000 lectures par mois, la part gratuite de Google. Au-delà, l'apporteur revient au bouton Google jusqu'au 1er du mois suivant (9 h, heure de Paris, quand Google remet sa part à zéro). Rien n'est facturé tant que la clé et son compte de facturation ne servent qu'à Hiranali.
 
 - **Où.** Sur une fiche du carnet sans téléphone, à appeler ou à rappeler, et dans le guide d'appel à la place de « Ajouter un téléphone » : « Afficher le numéro ». Le bouton n'apparaît que si la clé Google est posée ; sinon, le lien Google d'avant reste seul.
 - **Comment.** La fonction `numero` lit d'abord l'annuaire public (adresse de l'établissement, enseignes, dirigeants) : une entreprise opposée à la prospection ou cessée s'arrête là, sans appel à Google. Puis une recherche Google « identifiants seuls », gratuite et sans limite, et une lecture de la fiche trouvée, facturée au tarif Enterprise de Places API (1 000 gratuites par mois, puis 20 dollars les 1 000). Le code postal (ou la commune) et le nom sont comparés, en écartant le métier, la ville et les formes juridiques : même adresse et même nom, le numéro s'affiche ; l'un des deux seulement, il s'affiche avec un avertissement à vérifier en début d'appel ; ni l'un ni l'autre, rien n'est montré.
 - **Rien n'est gardé.** Google interdit de stocker son contenu : le numéro va de Google à l'écran, n'entre ni dans le carnet ni dans l'export Excel. La base ne note que l'issue de chaque recherche et sa date ; l'apporteur n'y reste attaché que deux jours, pour sa limite. Une fois l'entreprise jointe, l'apporteur note dans la fiche le numéro qu'elle lui confirme, et c'est celui-là qui part dans le lead.
 - **Opposition.** Une entreprise notée « ne plus appeler » dans n'importe quel carnet n'a plus de numéro pour personne, sans qu'on sache qui l'a notée. La trame type répond à « D'où vient mon numéro ? » : l'annuaire public pour l'entreprise, la fiche Google pour le numéro.
-- **Coût tenu.** 150 recherches par jour pour la plateforme et 60 par apporteur, par défaut : au pire environ 73 dollars par mois au tarif public. La société voit dans Réglages les totaux du mois (recherches, numéros affichés, sans numéro, introuvables, lectures, coût estimé), jamais le détail par apporteur.
+- **Coût tenu.** Par défaut, 1 000 lectures par mois au plus (`NUMEROS_PLAFOND_MOIS`), comptées sur le mois de Google, qui commence le 1er à minuit heure du Pacifique ; une lecture en cours compte déjà. Par jour, 50 recherches pour la plateforme et 20 par apporteur, pour étaler le mois. La société voit dans Réglages les totaux du mois (recherches, numéros affichés, sans numéro, introuvables, lectures, coût estimé), jamais le détail par apporteur.
 - **Démonstration.** Un numéro fictif (06 39 98, plage réservée à la fiction), dit comme tel à l'écran, sans aucun appel à Google.
 
 ## Le dessin de l'interface : le Registre

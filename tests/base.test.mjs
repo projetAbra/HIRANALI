@@ -444,11 +444,11 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'numeros_recherches'`)).rows.map((r) => r.column_name).sort();
   ok(JSON.stringify(colonnes) === JSON.stringify(['apporteur', 'facture', 'google', 'id', 'le', 'resultat']), 'le journal des recherches ne garde ni numéro ni fiche Google : ' + colonnes.join(', '));
   const n1 = await en(b1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fournil Numéro', siren: '732 829 320', ville: 'Caen', code_postal: '14000', contact: 'Léa Fournier' }));
-  const prep = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60);
+  const prep = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000);
   ok(prep.recherche > 0 && prep.siren === '732829320' && prep.code_postal === '14000' && prep.contact === 'Léa Fournier', 'la base prépare la recherche et inscrit la demande');
-  ok((await srv('ap_srv_numero_preparer', b2, n1.id, 150, 60)).refus === 'fiche', "un apporteur ne cherche pas le numéro d'une fiche d'un autre");
-  ok((await srv('ap_srv_numero_preparer', admin, n1.id, 150, 60)).refus === 'role', 'seuls les apporteurs cherchent un numéro');
-  await attendErreur(en(b1, 'ap_srv_numero_preparer', b1, n1.id, 150, 60), /permission denied/, "un compte connecté n'appelle pas la préparation lui-même");
+  ok((await srv('ap_srv_numero_preparer', b2, n1.id, 150, 60, 1000)).refus === 'fiche', "un apporteur ne cherche pas le numéro d'une fiche d'un autre");
+  ok((await srv('ap_srv_numero_preparer', admin, n1.id, 150, 60, 1000)).refus === 'role', 'seuls les apporteurs cherchent un numéro');
+  await attendErreur(en(b1, 'ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000), /permission denied/, "un compte connecté n'appelle pas la préparation lui-même");
   await attendErreur(en(b1, 'ap_srv_numero_noter', prep.recherche, 'trouve', true, true), /permission denied/, "un compte connecté n'écrit pas l'issue lui-même");
   await attendErreur(srv('ap_srv_numero_noter', prep.recherche, 'nimporte', true, true), /Issue inconnue/, 'une issue inconnue est refusée');
   await srv('ap_srv_numero_noter', prep.recherche, 'trouve', true, true);
@@ -458,18 +458,29 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   ok((await db.query('select resultat from app.numeros_recherches where id = $1', [prep.recherche])).rows[0].resultat === 'trouve', 'une issue notée ne se réécrit pas');
 
   // Les limites du jour : par apporteur, puis pour la plateforme. Une demande refusée ne compte pas.
-  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 1)).refus === 'plafond_apporteur', 'la limite par apporteur est tenue');
-  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 1, 60)).refus === 'plafond', 'la limite de la plateforme est tenue');
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 1, 1000)).refus === 'plafond_apporteur', 'la limite par apporteur est tenue');
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 1, 60, 1000)).refus === 'plafond', 'la limite de la plateforme est tenue');
   const n2 = await en(b2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Autre Fournil', siren: '410 910 830', ville: 'Caen' }));
-  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 1)).recherche > 0, "la limite d'un apporteur ne gêne pas les autres");
-  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 2, 60)).refus === 'plafond', 'une recherche en cours compte dans la limite');
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 1, 1000)).recherche > 0, "la limite d'un apporteur ne gêne pas les autres");
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 2, 60, 1000)).refus === 'plafond', 'une recherche en cours compte dans la limite');
+
+  // Le mois de Google : la part gratuite se compte depuis le 1er à minuit, heure du Pacifique ; une lecture en cours compte.
+  const plein = await srv('ap_srv_numero_preparer', b2, n2.id, 150, 60, 1);
+  const reprise = new Date(plein.reprise);
+  ok(plein.refus === 'plafond_mois' && plein.plafond === 1 && reprise.getUTCDate() === 1 && [7, 8].includes(reprise.getUTCHours()) && reprise > new Date(),
+    'la limite du mois est tenue, et elle repart le 1er à minuit heure du Pacifique : ' + plein.reprise);
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 60, 3)).recherche > 0, 'sous la limite du mois, la recherche part');
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 60, 3)).refus === 'plafond_mois', 'les lectures en cours comptent dans la limite du mois');
+  await db.query(`update app.numeros_recherches set le = now() - interval '40 days' where resultat = 'en_cours'`);
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 60, 3)).recherche > 0, "une lecture d'un mois passé ne compte plus");
+  await db.query(`update app.numeros_recherches set resultat = 'erreur' where resultat = 'en_cours'`);
 
   // Une entreprise notée « ne plus appeler » dans un carnet n'a plus de numéro pour personne.
   const n3 = await en(b2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fournil Numéro', siren: '732829320', etape: 'ne_plus_appeler' }));
-  const opp = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60);
+  const opp = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000);
   ok(opp.refus === 'opposee' && Object.keys(opp).length === 1, "l'opposition notée par un autre apporteur vaut pour tous, sans dire qui");
   await en(b2, 'ap_carnet_supprimer', n3.id);
-  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60)).recherche > 0, "sans opposition, la recherche reprend");
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000)).recherche > 0, "sans opposition, la recherche reprend");
 
   // Passé deux jours, une recherche n'est plus rattachée à personne.
   await db.query(`insert into app.numeros_recherches (le, apporteur, resultat, google, facture) values (now() - interval '3 days', $1, 'sans_numero', true, true)`, [b1]);

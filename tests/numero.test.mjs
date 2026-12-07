@@ -115,7 +115,7 @@ ok(r.statut === 401 && appelsGoogle().length === 0, 'jeton invalide : refus, Goo
 // --- État : sans clé, puis avec ----------------------------------------------------------
 journal = []; scenario = scenarioComplet();
 r = await lire(await traiter(requete({ action: 'etat' })));
-ok(r.statut === 200 && r.corps.disponible === false && r.corps.plafond_jour === 150 && r.corps.plafond_apporteur === 60, 'sans clé : pas branché, limites par défaut');
+ok(r.statut === 200 && r.corps.disponible === false && r.corps.plafond_mois === 1000 && r.corps.plafond_jour === 50 && r.corps.plafond_apporteur === 20, 'sans clé : pas branché ; par défaut, la part gratuite de Google sur le mois, étalée par jour');
 ok(r.entetes.get('cache-control') === 'no-store', "rien n'est mis en cache par le navigateur");
 journal = []; scenario = scenarioComplet();
 r = await lire(await chercher());
@@ -124,7 +124,7 @@ env.GOOGLE_PLACES_CLE = 'cle-google-test';
 env.NUMEROS_PLAFOND_JOUR = '40';
 env.NUMEROS_PLAFOND_APPORTEUR = 'n’importe quoi';
 r = await lire(await traiter(requete({ action: 'etat' })));
-ok(r.corps.disponible === true && r.corps.plafond_jour === 40 && r.corps.plafond_apporteur === 60, 'avec la clé : branché ; une limite illisible reprend sa valeur par défaut');
+ok(r.corps.disponible === true && r.corps.plafond_jour === 40 && r.corps.plafond_apporteur === 20 && r.corps.plafond_mois === 1000, 'avec la clé : branché ; une limite illisible reprend sa valeur par défaut');
 r = await lire(await traiter(requete({ action: 'chercher', fiche_id: 'pas-un-uuid' })));
 ok(r.statut === 400, 'une fiche mal formée est refusée');
 
@@ -138,7 +138,15 @@ journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_prep
 r = await lire(await chercher());
 ok(r.corps.etat === 'plafond' && r.corps.plafond === 40 && appelsGoogle().length === 0, 'limite du jour atteinte : on le dit, sans appeler Google');
 const prep = journal.find((j) => j.url.endsWith('/rpc/ap_srv_numero_preparer'));
-ok(prep.corps.p_user === APPORTEUR && prep.corps.p_fiche === FICHE && prep.corps.p_plafond_apporteur === 60, "la base reçoit l'appelant vérifié, la fiche et les limites");
+ok(prep.corps.p_user === APPORTEUR && prep.corps.p_fiche === FICHE && prep.corps.p_plafond_apporteur === 20 && prep.corps.p_plafond_mois === 1000, "la base reçoit l'appelant vérifié, la fiche et les limites");
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_preparer': (c) => [200, { refus: 'plafond_mois', plafond: c.p_plafond_mois, reprise: '2027-01-01T08:00:00+00:00' }] });
+r = await lire(await chercher());
+ok(r.corps.etat === 'plafond_mois' && r.corps.plafond === 1000 && r.corps.reprise === '2027-01-01T08:00:00+00:00' && appelsGoogle().length === 0, 'part gratuite du mois épuisée : on dit quand elle repart, sans appeler Google');
+env.NUMEROS_PLAFOND_MOIS = '400';
+journal = []; scenario = scenarioComplet();
+await lire(await chercher());
+ok(journal.find((j) => j.url.endsWith('/rpc/ap_srv_numero_preparer')).corps.p_plafond_mois === 400, 'la limite du mois se règle par un secret');
+delete env.NUMEROS_PLAFOND_MOIS;
 ok(prep.entetes.apikey === 'sb_secret_abc', 'la base est appelée avec la clé secrète');
 journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_preparer': () => [200, { refus: 'opposee' }] });
 r = await lire(await chercher());

@@ -2,8 +2,10 @@
 --
 -- La base ne garde ni le numéro ni la fiche Google : les règles de Google l'interdisent. Elle garde l'issue de chaque
 -- recherche (trouvé, à vérifier, sans numéro, introuvable...) et sa date, pour deux usages seulement :
---  * les limites du jour, pour la plateforme et par apporteur, qui protègent la facture Google ;
+--  * les limites, qui protègent la facture Google : par mois (1 000 lectures, la part gratuite de Google, par défaut),
+--    par jour pour la plateforme et par jour pour chaque apporteur ;
 --  * les totaux du mois pour la société, sans aucun détail par apporteur.
+-- Le mois est celui de Google : sa part gratuite repart le 1er à minuit, heure du Pacifique (9 h à Paris).
 -- Une recherche ne reste rattachée à l'apporteur que deux jours, le temps de la limite par personne.
 --
 -- Une entreprise notée « ne plus appeler » dans un carnet n'a plus de numéro pour personne : la base le vérifie
@@ -26,14 +28,22 @@ revoke all on app.numeros_recherches from public;
 -- Les entreprises qui ne veulent plus être appelées, cherchées dans tous les carnets.
 create index if not exists carnet_ne_plus_appeler on app.carnet (siren) where etape = 'ne_plus_appeler' and siren <> '';
 
--- Avant d'interroger Google : la personne, la fiche, l'opposition, les limites du jour.
+-- Le début du mois de facturation de Google : le 1er à minuit, heure du Pacifique.
+create or replace function app.numeros_mois_google()
+returns timestamptz language sql stable set search_path = '' as $$
+  select date_trunc('month', now(), 'America/Los_Angeles')
+$$;
+
+-- Avant d'interroger Google : la personne, la fiche, l'opposition, les limites.
 -- La recherche est inscrite tout de suite (« en_cours ») pour que deux demandes simultanées ne dépassent pas la limite.
-create or replace function public.ap_srv_numero_preparer(p_user uuid, p_fiche uuid, p_plafond_jour int, p_plafond_apporteur int)
+create or replace function public.ap_srv_numero_preparer(p_user uuid, p_fiche uuid, p_plafond_jour int, p_plafond_apporteur int, p_plafond_mois int)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v app.profils;
   f app.carnet;
   v_depuis timestamptz := date_trunc('day', now(), 'Europe/Paris');
+  v_mois timestamptz := app.numeros_mois_google();
+  v_lectures int;
   v_total int;
   v_moi int;
   v_id bigint;
@@ -53,17 +63,25 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtext('app.numeros_recherches'));
+  -- Le mois d'abord : une lecture en cours compte, elle sera peut-être facturée.
+  select count(*) into v_lectures from app.numeros_recherches r
+   where r.le >= v_mois and (r.facture or r.resultat = 'en_cours');
+  if v_lectures >= greatest(coalesce(p_plafond_mois, 1000), 0) then
+    insert into app.numeros_recherches (apporteur, resultat) values (p_user, 'plafond');
+    return jsonb_build_object('refus', 'plafond_mois', 'plafond', coalesce(p_plafond_mois, 1000),
+      'reprise', (date_trunc('month', now() at time zone 'America/Los_Angeles') + interval '1 month') at time zone 'America/Los_Angeles');
+  end if;
   select count(*) filter (where r.google or r.resultat = 'en_cours'),
          count(*) filter (where (r.google or r.resultat = 'en_cours') and r.apporteur = p_user)
     into v_total, v_moi
     from app.numeros_recherches r where r.le >= v_depuis;
-  if v_moi >= greatest(coalesce(p_plafond_apporteur, 60), 0) then
+  if v_moi >= greatest(coalesce(p_plafond_apporteur, 20), 0) then
     insert into app.numeros_recherches (apporteur, resultat) values (p_user, 'plafond');
-    return jsonb_build_object('refus', 'plafond_apporteur', 'plafond', coalesce(p_plafond_apporteur, 60));
+    return jsonb_build_object('refus', 'plafond_apporteur', 'plafond', coalesce(p_plafond_apporteur, 20));
   end if;
-  if v_total >= greatest(coalesce(p_plafond_jour, 150), 0) then
+  if v_total >= greatest(coalesce(p_plafond_jour, 50), 0) then
     insert into app.numeros_recherches (apporteur, resultat) values (p_user, 'plafond');
-    return jsonb_build_object('refus', 'plafond', 'plafond', coalesce(p_plafond_jour, 150));
+    return jsonb_build_object('refus', 'plafond', 'plafond', coalesce(p_plafond_jour, 50));
   end if;
 
   insert into app.numeros_recherches (apporteur) values (p_user) returning id into v_id;
@@ -85,19 +103,20 @@ begin
   update app.numeros_recherches set apporteur = null where apporteur is not null and le < now() - interval '2 days';
 end $$;
 
--- Pour la société : les totaux du mois en cours, rien par apporteur. Le coût estimé ne va qu'aux droits complets.
+-- Pour la société : les totaux du mois de Google en cours, rien par apporteur. Le coût estimé ne va qu'aux droits complets.
 -- Google offre 1 000 lectures par mois (Place Details Enterprise), puis 20 dollars les 1 000 jusqu'à 100 000.
 create or replace function public.ap_admin_numeros()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   v app.profils;
-  v_mois timestamptz := date_trunc('month', now(), 'Europe/Paris');
+  v_mois timestamptz := app.numeros_mois_google();
   v_jour timestamptz := date_trunc('day', now(), 'Europe/Paris');
   o jsonb;
 begin
   v := app.exiger(array['admin']);
   select jsonb_build_object(
-      'mois', to_char(now() at time zone 'Europe/Paris', 'YYYY-MM'),
+      'mois', to_char(now() at time zone 'America/Los_Angeles', 'YYYY-MM'),
+      'reprise', (date_trunc('month', now() at time zone 'America/Los_Angeles') + interval '1 month') at time zone 'America/Los_Angeles',
       'recherches', count(*) filter (where r.google),
       'facturees', count(*) filter (where r.facture),
       'trouves', count(*) filter (where r.resultat = 'trouve'),
@@ -117,8 +136,9 @@ begin
 end $$;
 
 -- --- Droits : Supabase donne EXECUTE à tous par défaut, on le reprend ---------------------------------------
-revoke all on function public.ap_srv_numero_preparer(uuid, uuid, int, int) from public, anon, authenticated;
-grant execute on function public.ap_srv_numero_preparer(uuid, uuid, int, int) to service_role;
+revoke all on function app.numeros_mois_google() from public;
+revoke all on function public.ap_srv_numero_preparer(uuid, uuid, int, int, int) from public, anon, authenticated;
+grant execute on function public.ap_srv_numero_preparer(uuid, uuid, int, int, int) to service_role;
 revoke all on function public.ap_srv_numero_noter(bigint, text, boolean, boolean) from public, anon, authenticated;
 grant execute on function public.ap_srv_numero_noter(bigint, text, boolean, boolean) to service_role;
 revoke all on function public.ap_admin_numeros() from public, anon;
