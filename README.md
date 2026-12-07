@@ -39,8 +39,10 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0014_candidatures_droits.sql` | Rattrapage de 0013 : retire au rôle anonyme l'exécution des fonctions de la société (Supabase la donne d'office). |
 | `supabase/migrations/0015_horodatage.sql` | La preuve d'antériorité : au dépôt, la base fige un relevé du lead et son empreinte SHA-256 ; la fonction `horodatage` fait signer l'empreinte par une autorité d'horodatage (RFC 3161) et range le jeton. Reprises espacées en cas d'échec, une demande toutes les 15 secondes au plus. L'apporteur, le client et la société lisent la preuve et la téléchargent. Se rejoue sans risque. |
 | `supabase/migrations/0016_horodatage_planification.sql` | Chaque minute, s'il reste des leads sans jeton, la base réveille la fonction `horodatage` (pg_cron, pg_net). L'adresse du projet y est écrite : à adapter pour un autre projet. |
+| `supabase/migrations/0017_numeros.sql` | Le journal des recherches de numéro : l'issue et la date, jamais le numéro ; les limites du jour (plateforme et apporteur), l'opposition notée dans n'importe quel carnet, les totaux du mois pour la société. Se rejoue sans risque. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `supabase/functions/push/index.ts` | L'envoi des notifications, chiffrées de bout en bout (Web Push, RFC 8291 et 8292), sans bibliothèque. |
+| `supabase/functions/numero/index.ts` | Le numéro d'une entreprise du carnet, lu sur Google Maps (Places API) au moment où l'apporteur le demande : annuaire public d'abord, puis une recherche gratuite et une lecture de fiche, contrôle du code postal et du nom. Rien n'est gardé. |
 | `supabase/functions/horodatage/index.ts` | L'horodatage des leads (RFC 3161), sans bibliothèque : requête, lecture et vérification du jeton signé (RSA, ECDSA), reconnaissance de l'horodatage qualifié eIDAS. Par défaut, le service qualifié gratuit de Sectigo. |
 | `sw.js`, `manifest.webmanifest` | L'installation sur l'écran d'accueil, l'ouverture sans réseau, la réception des notifications. |
 | `media/hiranali-presentation.mp4` | La présentation vidéo : le film en 3D isométrique au format vertical (52 s, 1080 x 1920, voix off, musique, sous-titres incrustés), et son affiche `hiranali-presentation.jpg`. L'ancienne présentation filmée dans les écrans (1 min 18) reste dans `hiranali-presentation-ecrans.mp4`. |
@@ -53,8 +55,8 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0016` (SQL Editor, ou `supabase db push`).
-2. **Fonctions.** Déployer `comptes`, `push` et `horodatage` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour les deux autres. Chaque fonction fait le contrôle elle-même ; `horodatage` ne fait que traiter la file d'attente.
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0017` (SQL Editor, ou `supabase db push`).
+2. **Fonctions.** Déployer `comptes`, `push`, `horodatage` et `numero` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour les trois autres. Chaque fonction fait le contrôle elle-même ; `horodatage` ne fait que traiter la file d'attente.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
    update app.reglages set valeur = '["prenom.nom@exemple.fr"]'::jsonb where cle = 'admins_amorce';
@@ -64,6 +66,11 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 6. **Horodatage.** Rien à régler : par défaut, le service qualifié eIDAS de Sectigo, gratuit et sans compte, une demande toutes les 15 secondes au plus. Pour un prestataire sous contrat (Certigna, Universign…), poser soi-même dans Supabase (Edge Functions, Secrets) `HORODATAGE_URL`, et si le service le demande `HORODATAGE_IDENTIFIANT` et `HORODATAGE_SECRET` ; `HORODATAGE_INTERVALLE` règle l'écart entre deux demandes, en secondes (1 par défaut avec un prestataire).
 7. **Temps réel.** Rien à régler : les canaux sont privés, et la politique posée par `0011` ne les ouvre qu'à qui y a droit.
 8. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
+9. **Numéros de téléphone (facultatif).** Une clé Google Maps Platform, créée par la société avec son moyen de paiement :
+   dans la console Google Cloud (`console.cloud.google.com/google/maps-apis/start` guide pas à pas), un projet avec la facturation active,
+   l'API « Places API (New) » activée, une clé limitée à cette seule API. La poser dans Supabase (Edge Functions, Secrets) sous le nom
+   `GOOGLE_PLACES_CLE`, puis, connecté en administrateur, Réglages, « Numéros de téléphone », « Vérifier ». Limites par jour, facultatives :
+   `NUMEROS_PLAFOND_JOUR` (150 par défaut, toute la plateforme) et `NUMEROS_PLAFOND_APPORTEUR` (60). La clé ne quitte jamais le serveur.
 
 Aucun mail n'est envoyé : la société transmet elle-même les identifiants et le mot de passe provisoire, que chacun remplace à la première connexion.
 
@@ -77,6 +84,7 @@ node notifications.test.mjs # file d'envoi, chiffrement Web Push (vecteur de la 
 node temps_reel.test.mjs    # canaux privés du temps réel, sessions partagées
 node candidatures.test.mjs  # candidatures de la vitrine : dépôt sans compte, limites, traitement par la société
 node jours.test.mjs         # calendrier : jours fériés, série, raccourcis de rappel
+node numero.test.mjs        # fonction numero : annuaire et Google simulés, contrôle du nom et de l'adresse, rien d'enregistré
 python3 interface_demo.py ../index.html /tmp/captures      # parcours en démo, mobile et ordinateur
 cd e2e && ln -s ../node_modules node_modules && node passerelle.mjs &   # Supabase simulé en local
 python3 parcours_reel.py    # parcours complet en mode réel : hors réseau, notifications, temps réel, session sur deux appareils
@@ -85,6 +93,8 @@ python3 parcours_reel.py    # parcours complet en mode réel : hors réseau, not
 ## À faire valider
 
 La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni les conditions signées avec chaque client. Les deux sont à faire relire par un avocat avant le premier apporteur.
+
+Google exige que toute application qui utilise Places API publie des conditions d'utilisation et une politique de confidentialité qui intègrent les siennes. Hiranali n'en a pas encore : à rédiger avec l'avocat, au nom de la société, avant d'ouvrir l'affichage du numéro aux apporteurs. En attendant, chaque numéro affiché porte l'attribution « Google Maps » et les liens vers les conditions et la confidentialité de Google.
 
 ## Ajouts de décembre 2026
 
@@ -119,6 +129,15 @@ La charte rappelle des règles, elle ne remplace ni le contrat d'apporteur ni le
 - **La recherche en une question.** « Où ? », le radar tout de suite, et les filtres résumés en une ligne, dans un panneau. Choisir une ville lance la lecture.
 - **Les autres écrans.** Les missions commencent par ce qu'elles rapportent. La société ouvre sur les leads à traiter, du plus ancien au plus récent, les graphiques après. Les finances parlent en euros ronds et le disent quand une période est vide. Le client n'a plus de barre d'onglets ; sur un lead à traiter, il voit d'abord qui appeler, puis décide.
 - **Devenir apporteur.** La vitrine dit d'abord ce qu'est Hiranali, comment elle paie, puis montre le radar. Son formulaire de candidature part sans compte ; la société le reçoit dans Accès et droits (notification comprise), donne l'accès en un geste avec les champs déjà remplis, ou refuse, ou efface.
+
+## Le numéro en un geste (décembre 2026)
+
+- **Où.** Sur une fiche du carnet sans téléphone, à appeler ou à rappeler, et dans le guide d'appel à la place de « Ajouter un téléphone » : « Afficher le numéro ». Le bouton n'apparaît que si la clé Google est posée ; sinon, le lien Google d'avant reste seul.
+- **Comment.** La fonction `numero` lit d'abord l'annuaire public (adresse de l'établissement, enseignes, dirigeants) : une entreprise opposée à la prospection ou cessée s'arrête là, sans appel à Google. Puis une recherche Google « identifiants seuls », gratuite et sans limite, et une lecture de la fiche trouvée, facturée au tarif Enterprise de Places API (1 000 gratuites par mois, puis 20 dollars les 1 000). Le code postal (ou la commune) et le nom sont comparés, en écartant le métier, la ville et les formes juridiques : même adresse et même nom, le numéro s'affiche ; l'un des deux seulement, il s'affiche avec un avertissement à vérifier en début d'appel ; ni l'un ni l'autre, rien n'est montré.
+- **Rien n'est gardé.** Google interdit de stocker son contenu : le numéro va de Google à l'écran, n'entre ni dans le carnet ni dans l'export Excel. La base ne note que l'issue de chaque recherche et sa date ; l'apporteur n'y reste attaché que deux jours, pour sa limite. Une fois l'entreprise jointe, l'apporteur note dans la fiche le numéro qu'elle lui confirme, et c'est celui-là qui part dans le lead.
+- **Opposition.** Une entreprise notée « ne plus appeler » dans n'importe quel carnet n'a plus de numéro pour personne, sans qu'on sache qui l'a notée. La trame type répond à « D'où vient mon numéro ? » : l'annuaire public pour l'entreprise, la fiche Google pour le numéro.
+- **Coût tenu.** 150 recherches par jour pour la plateforme et 60 par apporteur, par défaut : au pire environ 73 dollars par mois au tarif public. La société voit dans Réglages les totaux du mois (recherches, numéros affichés, sans numéro, introuvables, lectures, coût estimé), jamais le détail par apporteur.
+- **Démonstration.** Un numéro fictif (06 39 98, plage réservée à la fiction), dit comme tel à l'écran, sans aucun appel à Google.
 
 ## Le dessin de l'interface : le Registre
 

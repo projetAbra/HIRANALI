@@ -306,6 +306,11 @@ def parcours_admin(page, suffixe):
     page.goto(URL + "#/a/reglages")
     expect(page.get_by_role("heading", name="La charte des apporteurs")).to_be_visible()
     capture(page, f"27-admin-reglages-{suffixe}")
+    # Le numéro lu sur Google Maps : l'état et les totaux du mois, rien par apporteur.
+    carte = page.locator(".carte", has=page.get_by_role("heading", name="Numéros de téléphone"))
+    expect(carte).to_contain_text("Branché sur Google Maps.")
+    expect(carte).to_contain_text("Démonstration : chiffres fictifs.")
+    expect(carte).to_contain_text("Aucun détail par apporteur n’est gardé.")
 
 
 def parcours_client(page, suffixe):
@@ -430,7 +435,7 @@ def parcours_recherche(page, suffixe):
     capture(page, f"40-recherche-{suffixe}")
     ligne = page.locator("li", has_text="JEUNE POUSSE TEST")
     ligne.get_by_role("button", name="Ajouter", exact=True).click()
-    expect(page.get_by_text("Ajoutée au carnet. Cherchez son numéro avec le bouton Google.")).to_be_visible()
+    expect(page.get_by_text("Ajoutée au carnet. Son numéro s’affiche depuis sa fiche.")).to_be_visible()
     expect(ligne.get_by_role("link", name="Dans le carnet")).to_be_visible()
     google = ligne.get_by_role("link", name=re.compile("Google"))
     expect(google).to_have_attribute("target", "_blank")
@@ -480,6 +485,30 @@ def parcours_recherche(page, suffixe):
     expect(page.get_by_text("Fleurs de Saison")).to_have_count(0)
     # Les fiches closes (ici, une entreprise qui ne veut plus être appelée) sont repliées en bas du carnet.
     expect(page.locator(".carnet-closes")).to_contain_text("Auto-École Horizon")
+    # Le numéro de la fiche Google en un geste, montré sans être enregistré (en démonstration : un numéro fictif, dit comme tel).
+    page.get_by_role("link", name=re.compile("SECONDE POUSSE TEST")).first.click()
+    expect(page.get_by_role("heading", name="SECONDE POUSSE TEST", level=1)).to_be_visible()
+    expect(page.locator(".md-detail").get_by_role("link", name="Google", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Afficher le numéro").click()
+    numero = page.locator(".md-detail .numero-appel")
+    expect(numero).to_have_text(re.compile(r"06\s39\s98\s\d\d\s\d\d"))
+    expect(numero).to_have_attribute("href", re.compile(r"^tel:063998\d{4}$"))
+    expect(page.get_by_text("Démonstration : numéro fictif, aucune recherche Google.")).to_be_visible()
+    expect(page.get_by_text("Ce numéro n’est pas enregistré : Google ne le permet pas.", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="Afficher le numéro")).to_be_hidden()
+    expect(page.get_by_label("Téléphone", exact=True)).to_have_value("")
+    capture(page, f"44-numero-fiche-{suffixe}")
+    # Dans le guide d'appel aussi, à la place de « Ajouter un téléphone ».
+    page.get_by_role("link", name="Guide d’appel").click()
+    expect(page.get_by_role("link", name="ou saisir un numéro")).to_be_visible()
+    expect(page.get_by_role("link", name="Ajouter un téléphone")).to_be_hidden()
+    page.get_by_role("button", name="Afficher le numéro").click()
+    expect(page.locator(".numero-appel")).to_have_attribute("href", re.compile(r"^tel:063998\d{4}$"))
+    expect(page.locator(".guide-sans-numero")).to_be_hidden()
+    capture(page, f"45-numero-guide-{suffixe}")
+    # Pendant le guide, la barre d'onglets se retire : on revient au carnet par son adresse.
+    page.goto(URL + "#/carnet")
+    expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
     page.goto(URL + "#/demarrer")
     expect(page.get_by_role("heading", name="Prise en main", level=1)).to_be_visible()
     page.get_by_text("4. Les questions clés").click()

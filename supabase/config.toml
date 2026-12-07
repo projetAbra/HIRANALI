@@ -3,3 +3,7 @@
 # les nouvelles clés publiques et secrètes ne sont pas des JWT, la vérification automatique doit rester coupée.
 [functions.comptes]
 verify_jwt = false
+
+# La fonction « numero » contrôle elle-même le jeton de l'appelant, comme « comptes ».
+[functions.numero]
+verify_jwt = false

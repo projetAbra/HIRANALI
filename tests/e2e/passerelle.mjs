@@ -1,7 +1,8 @@
 // Banc d'essai de bout en bout, sans réseau : une fausse passerelle Supabase en local.
 //  * l'authentification (mot de passe, jeton de rafraîchissement, changement de mot de passe, API admin) ;
 //  * les appels /rest/v1/rpc/ exécutés sur la vraie base (PGlite + migration), avec les rôles de Supabase ;
-//  * /functions/v1/comptes et /functions/v1/push servis par le vrai code des fonctions ;
+//  * /functions/v1/comptes, /functions/v1/push et /functions/v1/numero servis par le vrai code des fonctions ;
+//  * un faux annuaire des entreprises et un faux Google Places, pour la fonction numero (/__numeros relit son journal) ;
 //  * un faux service de notifications (https://push.test/) qui garde chaque message reçu, lisible sur /__push ;
 //  * le temps réel : un serveur WebSocket qui parle le protocole Realtime 1.0.0 (phx_join, heartbeat, broadcast),
 //    vérifie chaque canal avec ap_canal_permis et relaie ce que la base envoie par realtime.send ;
@@ -61,6 +62,9 @@ await db.exec(readFileSync(new URL('../../supabase/migrations/0011_temps_reel.sq
 await db.exec(readFileSync(new URL('../../supabase/migrations/0012_sessions.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0013_candidatures.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0014_candidatures_droits.sql', ici), 'utf8'));
+// La preuve d'antériorité (0015) : sa planification (0016) demande pg_cron, absent ici.
+await db.exec(readFileSync(new URL('../../supabase/migrations/0015_horodatage.sql', ici), 'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/0017_numeros.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.
@@ -140,7 +144,9 @@ const vapidPaire = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 
 // SANS_VAPID=1 : la plateforme n'a pas encore sa clé (pour voir l'écran de réglage).
 const VAPID_CLES = process.env.SANS_VAPID ? '' : b64u(new Uint8Array(await crypto.subtle.exportKey('raw', vapidPaire.publicKey))) + '.' + (await crypto.subtle.exportKey('jwk', vapidPaire.privateKey)).d;
 globalThis.Deno = {
-  env: { get: (k) => ({ SUPABASE_URL: BASE, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRETE }), SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLIQUE }), VAPID_CLES })[k] },
+  env: { get: (k) => ({ SUPABASE_URL: BASE, SUPABASE_SECRET_KEYS: JSON.stringify({ default: SECRETE }), SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: PUBLIQUE }), VAPID_CLES,
+    // SANS_GOOGLE=1 : la recherche de numéro n'est pas branchée.
+    GOOGLE_PLACES_CLE: process.env.SANS_GOOGLE ? '' : 'cle-essai-google' })[k] },
   serve: () => {},
 };
 // Le faux service de notifications : ce que la fonction push y envoie est gardé tel quel.
@@ -148,6 +154,19 @@ const pousses = [];
 const fetchReel = globalThis.fetch;
 globalThis.fetch = async (cible, options) => {
   const u = typeof cible === 'string' ? cible : cible.url;
+  // L'annuaire et Google, tels que les voit la fonction numero : une plomberie à Caen, avec sa fiche Google.
+  if (u.startsWith('https://recherche-entreprises.api.gouv.fr/')) {
+    const siren = new URL(u).searchParams.get('q');
+    const et = { siret: siren + '00017', adresse: '5 RUE DES ESSAIS 14000 CAEN', code_postal: '14000', libelle_commune: 'CAEN', latitude: '49.18', longitude: '-0.37', etat_administratif: 'A' };
+    return new Response(JSON.stringify({ results: [{ siren, nom_complet: 'PLOMBERIE ESSAI', nom_raison_sociale: 'PLOMBERIE ESSAI', etat_administratif: 'A', statut_diffusion: 'O', siege: et, matching_etablissements: [et], dirigeants: [] }] }), { status: 200 });
+  }
+  if (u.startsWith('https://places.googleapis.com/')) {
+    stats.google = (stats.google || 0) + 1;
+    if (u.endsWith('places:searchText')) return new Response(JSON.stringify({ places: [{ id: 'ChIJ-essai' }] }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'ChIJ-essai', displayName: { text: 'Plomberie Essai' }, formattedAddress: '5 Rue des Essais, 14000 Caen, France',
+      addressComponents: [{ longText: '14000', types: ['postal_code'] }, { longText: 'Caen', types: ['locality'] }], location: { latitude: 49.18, longitude: -0.37 },
+      nationalPhoneNumber: '02 31 00 11 22', internationalPhoneNumber: '+33 2 31 00 11 22', businessStatus: 'OPERATIONAL', googleMapsUri: 'https://maps.google.com/?cid=1' }), { status: 200 });
+  }
   if (u.startsWith('https://push.test/')) {
     const h = new Headers(options && options.headers);
     pousses.push({ endpoint: u, autorisation: h.get('authorization'), encodage: h.get('content-encoding'), ttl: h.get('ttl'), urgence: h.get('urgency'), corps: b64u(new Uint8Array(options.body)) });
@@ -160,6 +179,8 @@ writeFileSync(join(dossier, 'comptes.mjs'), readFileSync(new URL('../../supabase
 const { traiter } = await import(join(dossier, 'comptes.mjs'));
 writeFileSync(join(dossier, 'push.mjs'), readFileSync(new URL('../../supabase/functions/push/index.ts', ici), 'utf8'));
 const { traiter: traiterPush } = await import(join(dossier, 'push.mjs'));
+writeFileSync(join(dossier, 'numero.mjs'), readFileSync(new URL('../../supabase/functions/numero/index.ts', ici), 'utf8'));
+const { traiter: traiterNumero } = await import(join(dossier, 'numero.mjs'));
 
 // --- Serveur API ----------------------------------------------------------------------
 const CORS = {
@@ -251,10 +272,18 @@ const serveurApi = http.createServer(async (req, res) => {
   if (chemin === '/__push') { envoyer(res, 200, { messages: pousses, vapid: VAPID_CLES.split('.')[0] }); return; }
   // Ce que fait la planification chaque minute en production : préparer les rappels dus.
   if (chemin === '/__preparer') { const r = await enFile(() => db.query('select app.push_preparer() as n')); envoyer(res, 200, { n: r.rows[0].n }); return; }
-  if (chemin === '/functions/v1/comptes' || chemin === '/functions/v1/push') {
+  // L'horodatage qualifié appelle une autorité extérieure : hors de ce banc, la page le réveille seulement.
+  if (chemin === '/functions/v1/horodatage') { envoyer(res, 200, { traites: 0 }); return; }
+  // Le journal des recherches de numéro, tel que la base le garde : l'issue, jamais le numéro.
+  if (chemin === '/__numeros') {
+    const r = await enFile(() => db.query('select resultat, google, facture from app.numeros_recherches order by id'));
+    envoyer(res, 200, { recherches: r.rows, google: stats.google || 0 }); return;
+  }
+  if (chemin === '/functions/v1/comptes' || chemin === '/functions/v1/push' || chemin === '/functions/v1/numero') {
     const entetes = new Headers();
     Object.entries(req.headers).forEach(([k, v]) => entetes.set(k, Array.isArray(v) ? v.join(',') : v));
-    const r = await (chemin.endsWith('/push') ? traiterPush : traiter)(new Request(BASE + chemin, { method: req.method, headers: entetes, body: req.method === 'GET' ? undefined : (brut || undefined) }));
+    const traiteur = chemin.endsWith('/push') ? traiterPush : chemin.endsWith('/numero') ? traiterNumero : traiter;
+    const r = await traiteur(new Request(BASE + chemin, { method: req.method, headers: entetes, body: req.method === 'GET' ? undefined : (brut || undefined) }));
     const t = await r.text();
     res.writeHead(r.status, { ...CORS, 'Content-Type': 'application/json' });
     res.end(t); return;
@@ -328,9 +357,10 @@ await db.listen('temps_reel', (texte) => {
 });
 
 // --- La page, configurée pour la passerelle ------------------------------------------
+// La page publiée vise le vrai projet : on la redirige vers la passerelle, quelle que soit l'adresse écrite.
 const page = readFileSync(new URL('../../index.html', ici), 'utf8')
-  .replace('supabaseUrl: ""', `supabaseUrl: "${BASE}"`)
-  .replace('clePublique: ""', `clePublique: "${PUBLIQUE}"`);
+  .replace(/supabaseUrl: "[^"]*"/, `supabaseUrl: "${BASE}"`)
+  .replace(/clePublique: "[^"]*"/, `clePublique: "${PUBLIQUE}"`);
 if (!page.includes(BASE)) throw new Error('configuration de la page introuvable');
 // Le service worker, le manifeste et les icônes sont servis tels quels ; tout le reste est la page.
 const TYPES = { js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg' };

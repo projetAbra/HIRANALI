@@ -73,6 +73,10 @@ await db.exec(rappelSql);
 const horodatageSql = readFileSync(new URL('../supabase/migrations/0015_horodatage.sql', import.meta.url), 'utf8');
 await db.exec(horodatageSql);
 await db.exec(horodatageSql);
+// Le numéro lu sur Google Maps (0017) : posé deux fois aussi.
+const numerosSql = readFileSync(new URL('../supabase/migrations/0017_numeros.sql', import.meta.url), 'utf8');
+await db.exec(numerosSql);
+await db.exec(numerosSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -431,6 +435,56 @@ const sansRegle = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify
 ok(sansRegle.engagement_mois_max === null && sansRegle.rappel_heures === 72, "l'admin retire la règle et remet 72 heures");
 const libre = await en(a1, 'ap_deposer', eng(11, {}));
 ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient facultative');
+
+// --- Le numéro lu sur Google Maps (0017) ------------------------------------------------------------
+{
+  // Deux apporteurs neufs : ceux du début ont pu changer de statut en route.
+  const b1 = await inviter('numero1@exemple.fr', { role: 'apporteur', nom: 'Léa Numéro' });
+  const b2 = await inviter('numero2@exemple.fr', { role: 'apporteur', nom: 'Marc Numéro' });
+  const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'numeros_recherches'`)).rows.map((r) => r.column_name).sort();
+  ok(JSON.stringify(colonnes) === JSON.stringify(['apporteur', 'facture', 'google', 'id', 'le', 'resultat']), 'le journal des recherches ne garde ni numéro ni fiche Google : ' + colonnes.join(', '));
+  const n1 = await en(b1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fournil Numéro', siren: '732 829 320', ville: 'Caen', code_postal: '14000', contact: 'Léa Fournier' }));
+  const prep = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60);
+  ok(prep.recherche > 0 && prep.siren === '732829320' && prep.code_postal === '14000' && prep.contact === 'Léa Fournier', 'la base prépare la recherche et inscrit la demande');
+  ok((await srv('ap_srv_numero_preparer', b2, n1.id, 150, 60)).refus === 'fiche', "un apporteur ne cherche pas le numéro d'une fiche d'un autre");
+  ok((await srv('ap_srv_numero_preparer', admin, n1.id, 150, 60)).refus === 'role', 'seuls les apporteurs cherchent un numéro');
+  await attendErreur(en(b1, 'ap_srv_numero_preparer', b1, n1.id, 150, 60), /permission denied/, "un compte connecté n'appelle pas la préparation lui-même");
+  await attendErreur(en(b1, 'ap_srv_numero_noter', prep.recherche, 'trouve', true, true), /permission denied/, "un compte connecté n'écrit pas l'issue lui-même");
+  await attendErreur(srv('ap_srv_numero_noter', prep.recherche, 'nimporte', true, true), /Issue inconnue/, 'une issue inconnue est refusée');
+  await srv('ap_srv_numero_noter', prep.recherche, 'trouve', true, true);
+  const ligne = (await db.query('select resultat, google, facture, apporteur from app.numeros_recherches where id = $1', [prep.recherche])).rows[0];
+  ok(ligne.resultat === 'trouve' && ligne.google && ligne.facture && ligne.apporteur === b1, "l'issue est notée, sans rien d'autre");
+  await srv('ap_srv_numero_noter', prep.recherche, 'erreur', false, false);
+  ok((await db.query('select resultat from app.numeros_recherches where id = $1', [prep.recherche])).rows[0].resultat === 'trouve', 'une issue notée ne se réécrit pas');
+
+  // Les limites du jour : par apporteur, puis pour la plateforme. Une demande refusée ne compte pas.
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 1)).refus === 'plafond_apporteur', 'la limite par apporteur est tenue');
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 1, 60)).refus === 'plafond', 'la limite de la plateforme est tenue');
+  const n2 = await en(b2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Autre Fournil', siren: '410 910 830', ville: 'Caen' }));
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 150, 1)).recherche > 0, "la limite d'un apporteur ne gêne pas les autres");
+  ok((await srv('ap_srv_numero_preparer', b2, n2.id, 2, 60)).refus === 'plafond', 'une recherche en cours compte dans la limite');
+
+  // Une entreprise notée « ne plus appeler » dans un carnet n'a plus de numéro pour personne.
+  const n3 = await en(b2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fournil Numéro', siren: '732829320', etape: 'ne_plus_appeler' }));
+  const opp = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60);
+  ok(opp.refus === 'opposee' && Object.keys(opp).length === 1, "l'opposition notée par un autre apporteur vaut pour tous, sans dire qui");
+  await en(b2, 'ap_carnet_supprimer', n3.id);
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60)).recherche > 0, "sans opposition, la recherche reprend");
+
+  // Passé deux jours, une recherche n'est plus rattachée à personne.
+  await db.query(`insert into app.numeros_recherches (le, apporteur, resultat, google, facture) values (now() - interval '3 days', $1, 'sans_numero', true, true)`, [b1]);
+  await srv('ap_srv_numero_noter', prep.recherche + 999999, 'trouve', true, true);
+  ok((await db.query(`select count(*)::int as n from app.numeros_recherches where apporteur is not null and le < now() - interval '2 days'`)).rows[0].n === 0, 'au-delà de deux jours, la recherche est détachée de l’apporteur');
+
+  // Pour la société : des totaux, jamais le détail par apporteur ; le coût aux droits complets seulement.
+  const st = await en(admin, 'ap_admin_numeros');
+  ok(st.recherches >= 1 && st.facturees >= 1 && st.trouves >= 1 && st.refusees >= 3 && /^\d{4}-\d{2}$/.test(st.mois), 'la société lit les totaux du mois');
+  ok(st.cout_estime_usd === 0 && !JSON.stringify(st).includes(b1) && !JSON.stringify(st).includes(b2), "sous 1 000 lectures, le coût est nul, et aucun apporteur n'apparaît");
+  await attendErreur(en(b1, 'ap_admin_numeros'), /Accès refusé/, "un apporteur ne lit pas les totaux");
+  await attendErreur(rpc('anon', null, 'ap_admin_numeros'), /permission denied/, 'anon non plus');
+  await en(b1, 'ap_carnet_supprimer', n1.id);
+  await en(b2, 'ap_carnet_supprimer', n2.id);
+}
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);
 process.exit(echecs.length ? 1 : 0);

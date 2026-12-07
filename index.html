@@ -2252,6 +2252,23 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   color: var(--texte); background: linear-gradient(160deg, #17223A, #0D1524); box-shadow: 0 30px 60px -36px rgba(16, 24, 39, .55); }
 .vit-bon-gravure { height: 18px; margin-bottom: 14px; }
 .vit-bon-gravure svg { display: none; }
+
+/* Le numéro lu sur Google Maps : sous l'état de la fiche, ou sous le nom dans le guide d'appel.
+   L'attribution suit la règle de Google pour un affichage sans carte : « Google Maps » en texte simple, gris ou blanc. */
+.zone-numero:empty { display: none; }
+.zone-numero { display: grid; gap: 10px; margin: 0 0 16px; }
+.carte .zone-numero { margin: 14px 0 0; }
+.numero-appel { justify-self: start; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.numero-fiche { font-size: 14px; color: var(--texte-2); }
+.numero-source { font-size: 13px; color: var(--texte-2); }
+.numero-source a { color: inherit; }
+.gmp-attribution { font-family: Roboto, "Helvetica Neue", Arial, sans-serif; font-style: normal; font-weight: 400; font-size: 14px; letter-spacing: normal; white-space: nowrap; color: #5e5e5e; }
+[data-theme="dark"] .gmp-attribution { color: #fff; }
+.guide-sans-numero { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.lien-saisie { color: var(--texte-2); }
+.numeros-chiffres { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; font-size: 14px; margin: 0 0 10px; }
+.numeros-chiffres dt { color: var(--texte-2); }
+.numeros-chiffres dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -3694,6 +3711,105 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   // Met à plat une entreprise de l'annuaire. siret : l'établissement voulu. centre : on prend l'établissement trouvé près du point.
   // Recherche Google du nom et de la ville : la fiche Google de l'entreprise, avec numéro et site, sort en général en tête.
   function lienGoogle(societe, ville) { return "https://www.google.com/search?q=" + encodeURIComponent([societe, ville].filter(Boolean).join(" ")); }
+
+  /* Le numéro d'une entreprise du carnet, lu sur Google Maps au moment où l'apporteur le demande (fonction numero).
+     Google interdit de garder ce contenu : le numéro s'affiche, sert à appeler, et n'est écrit nulle part. */
+  var numeros = { dispo: null, promesse: null, etat: null };
+  function numerosDispo() {
+    if (numeros.dispo !== null) return Promise.resolve(numeros.dispo);
+    if (!api || !api.fonction || (api.mode === "reel" && !urlFonctions())) return Promise.resolve(false);
+    if (!numeros.promesse) numeros.promesse = api.fonction("numero", { action: "etat" }).then(function (r) {
+      numeros.promesse = null; numeros.etat = r || null; numeros.dispo = !!(r && r.disponible); return numeros.dispo;
+    }, function (e) {
+      // Sans réseau, on redemandera ; une fonction absente ou refusée ne sera pas redemandée avant le prochain chargement.
+      numeros.promesse = null; if (!(e && e.code === "reseau")) numeros.dispo = false; return false;
+    });
+    return numeros.promesse;
+  }
+  // Le bouton reste caché tant qu'on ne sait pas si la recherche est branchée ; quandConnu(oui) règle le reste de l'écran.
+  function boutonNumero(f, zone, opts) {
+    opts = opts || {};
+    var b = h("button", { class: opts.classe || "btn btn-accent", type: "button", onclick: function () { chercherNumero(f, zone, b, opts); } }, icone("telephone"), "Afficher le numéro");
+    function connu(oui) { b.hidden = !oui; if (opts.quandConnu) opts.quandConnu(oui); }
+    if (numeros.dispo !== null) connu(numeros.dispo);
+    else { b.hidden = true; numerosDispo().then(connu); }
+    return b;
+  }
+  function chercherNumero(f, zone, bouton, opts) {
+    enCours(bouton, true);
+    api.fonction("numero", { action: "chercher", fiche_id: f.id }).then(function (r) {
+      enCours(bouton, false);
+      r = r || {};
+      if (r.etat === "indisponible") numeros.dispo = false;
+      dessinerNumero(f, zone, r, bouton, opts);
+    }, function (e) {
+      enCours(bouton, false);
+      dessinerNumero(f, zone, { etat: "erreur", erreur: messageErreur(e) }, bouton, opts);
+    });
+  }
+  // L'attribution que Google exige, à côté de ce qui vient de Google ; en démonstration, rien ne vient de Google.
+  function sourceNumero(r) {
+    if (r.demo) return h("p", { class: "numero-source" }, "Démonstration : numéro fictif, aucune recherche Google.");
+    var parts = [h("span", { class: "gmp-attribution", translate: "no" }, "Google Maps")];
+    function lien(href, txt) { return h("a", { href: href, target: "_blank", rel: "noopener noreferrer" }, txt); }
+    if (r.lien) parts.push(" · ", lien(r.lien, "Voir la fiche"));
+    (r.attributions || []).forEach(function (a) { parts.push(" · ", a.lien ? lien(a.lien, a.fournisseur) : a.fournisseur); });
+    parts.push(" · ", lien("https://maps.google.com/help/terms_maps/", "Conditions"), " · ", lien("https://policies.google.com/privacy", "Confidentialité"));
+    return h("p", { class: "numero-source" }, parts);
+  }
+  function dessinerNumero(f, zone, r, bouton, opts) {
+    vider(zone);
+    function note(ton, ico, texte, suite) { return h("p", { class: "note ton-" + ton }, icone(ico), h("span", null, texte, suite || null)); }
+    var google = f.societe ? h("a", { href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer" }, "Chercher sur Google") : null;
+    var e = r.etat;
+    if (e === "trouve" || e === "a_verifier") {
+      if (bouton) bouton.hidden = true;
+      var doute = e !== "a_verifier" ? null
+        : r.motif === "adresse" ? "Google situe « " + r.nom + " » à une autre adresse. Vérifiez en début d'appel que c'est bien l'entreprise."
+        : r.motif === "zone" ? "La fiche Google « " + r.nom + " » n'a pas d'adresse (activité chez les clients). Vérifiez en début d'appel que c'est bien l'entreprise."
+        : "Sur Google, cette adresse porte le nom « " + r.nom + " ». Vérifiez en début d'appel que c'est bien l'entreprise.";
+      ajouter(zone, [
+        h("a", { class: "btn btn-accent btn-grand numero-appel", href: telLien(r.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), r.telephone),
+        h("p", { class: "numero-fiche" }, [r.nom, r.adresse].filter(Boolean).join(", ")),
+        r.ferme_temporaire ? note("orange", "horloge", "Google indique une fermeture temporaire.") : null,
+        doute ? note("orange", "info", doute) : null,
+        sourceNumero(r),
+        h("p", { class: "tres-petit discret" }, "Ce numéro n'est pas enregistré : Google ne le permet pas. Une fois l'entreprise jointe, notez dans la fiche le numéro qu'elle vous confirme.")]);
+      if (opts && opts.apres) opts.apres(r);
+      return;
+    }
+    if (e === "opposee") {
+      if (bouton) bouton.hidden = true;
+      zone.appendChild(note("rouge", "bouclier", "Cette entreprise a demandé à ne plus être appelée, ou s'est opposée à la prospection : pas de numéro."));
+      return;
+    }
+    if (e === "fermee") {
+      if (bouton) bouton.hidden = true;
+      ajouter(zone, [note("orange", "info", r.source === "annuaire" ? "L'annuaire des entreprises indique que cette entreprise a cessé son activité." : "Google indique cette entreprise fermée définitivement."),
+        r.source === "google" ? sourceNumero(r) : null]);
+      return;
+    }
+    if (e === "sans_numero") {
+      if (bouton) bouton.hidden = true;
+      ajouter(zone, [note("orange", "info", "La fiche Google « " + r.nom + " » n'affiche pas de numéro. ", google), sourceNumero(r)]);
+      return;
+    }
+    if (e === "introuvable") {
+      if (bouton) bouton.hidden = true;
+      zone.appendChild(note("orange", "loupe", "Aucune fiche Google ne correspond à cette entreprise et à son adresse. ", google));
+      return;
+    }
+    if (e === "plafond" || e === "plafond_apporteur") {
+      zone.appendChild(note("orange", "horloge", (e === "plafond" ? "La limite de recherches de la plateforme pour aujourd'hui est atteinte." : "Vous avez atteint votre limite de recherches pour aujourd'hui" + (r.plafond ? " (" + r.plafond + ")" : "") + ".") + " Elle repart demain. ", google));
+      return;
+    }
+    if (e === "indisponible") {
+      if (bouton) bouton.hidden = true;
+      zone.appendChild(note("gris", "info", "La recherche de numéro n'est pas encore branchée. ", google));
+      return;
+    }
+    zone.appendChild(note("rouge", "info", (r.erreur || "La recherche n'a pas abouti.") + " ", google));
+  }
   // L'annuaire remplace par [NON-DIFFUSIBLE] ce qu'une entreprise en diffusion partielle a fait masquer.
   function masque(v) { v = String(v || ""); return v.indexOf("NON-DIFFUSIBLE") >= 0 ? "" : v; }
   function lireEntreprise(e, siret, centre) {
@@ -4599,6 +4715,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         return { id: c.id };
       },
       ap_admin_reglages: function () { exiger(["admin"]); return { plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte } }; },
+      ap_admin_numeros: function () {
+        exiger(["admin"]);
+        var o = { mois: new Date().toISOString().slice(0, 7), recherches: 412, facturees: 398, trouves: 251, a_verifier: 47, sans_numero: 38, introuvables: 62, fermees: 9, refusees: 6, erreurs: 1, aujourdhui: 23 };
+        if (droitDemo(compte) === "complet") o.cout_estime_usd = 0;
+        return o;
+      },
       ap_admin_reglages_enregistrer: function (a) {
         exigerDroit(["complet"]);
         if (a.p.plateforme) db.reglages.plateforme = { nom: String(a.p.plateforme.nom || "").trim(), email_contact: String(a.p.plateforme.email_contact || "").trim(), tel_contact: String(a.p.plateforme.tel_contact || "").trim() };
@@ -4608,6 +4730,17 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     };
 
     function attente(v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 160 + Math.random() * 160); }); }
+    function numeroDemo(c) {
+      if (c.action === "etat") return { disponible: true, plafond_jour: 150, plafond_apporteur: 60 };
+      exiger(["apporteur"]);
+      var f = db.carnet.filter(function (x) { return x.id === c.fiche_id && x.apporteur === compte.user_id; })[0];
+      if (!f) throw new ErreurApi("Cette fiche n'existe plus.", "", 404);
+      if (f.etape === "ne_plus_appeler" || (f.siren && db.carnet.some(function (x) { return x.siren === f.siren && x.etape === "ne_plus_appeler"; }))) return { etat: "opposee" };
+      var n = 0;
+      String(f.siren || f.societe || "").split("").forEach(function (ch) { n = (n * 31 + ch.charCodeAt(0)) % 10000; });
+      return { etat: "trouve", demo: true, telephone: "06 39 98 " + String(Math.floor(n / 100)).padStart(2, "0") + " " + String(n % 100).padStart(2, "0"),
+        nom: f.societe, adresse: [f.code_postal, f.ville].filter(Boolean).join(" "), lien: null, attributions: [] };
+    }
     return {
       mode: "demo",
       role: compte.role,
@@ -4623,6 +4756,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         });
       },
       fonction: function (nom, corps) {
+        if (nom === "numero") return attente().then(function () { return numeroDemo(corps || {}); });
         return attente().then(function () {
           exigerDroit(["complet"]);
           var mdp = "Demo-" + Math.random().toString(36).slice(2, 6) + "-" + Math.random().toString(36).slice(2, 6);
@@ -4716,7 +4850,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       trame: [
         { titre: "Se présenter", texte: "Bonjour, {contact} ? Je m'appelle {prenom}, je suis apporteur d'affaires indépendant et je travaille avec {client}. Je vous appelle parce que {entreprise} vient d'être créée. Vous avez deux minutes ?",
           conseil: "Dites qui vous êtes et pour qui vous appelez dès la première phrase. Souriez, ça s'entend.",
-          relances: "Ce n'est pas le dirigeant => Je cherche à joindre la personne qui a créé {entreprise}. Quel est son prénom, et à quel moment est-elle disponible ?\nPas le temps => Je comprends. Je vous rappelle plutôt en fin de journée, ou demain matin ?\nD'où vient mon numéro ? => Votre entreprise figure dans l'annuaire public des entreprises. Si vous préférez ne plus être appelé, je le note tout de suite." },
+          relances: "Ce n'est pas le dirigeant => Je cherche à joindre la personne qui a créé {entreprise}. Quel est son prénom, et à quel moment est-elle disponible ?\nPas le temps => Je comprends. Je vous rappelle plutôt en fin de journée, ou demain matin ?\nD'où vient mon numéro ? => Votre entreprise figure dans l'annuaire public des entreprises, et votre numéro sur votre fiche Google. Si vous préférez ne plus être appelé, je le note tout de suite." },
         { titre: "Féliciter et situer", texte: "D'abord, félicitations pour la création de {entreprise}. Vous en êtes où : déjà en activité, ou encore en train de vous installer ?",
           conseil: "Laissez la personne raconter. Un créateur parle volontiers de son projet, et vous apprenez ce qu'il lui faut.", relances: "" },
         { titre: "Comprendre l'équipement", texte: "Pour le téléphone et internet, vous êtes parti sur quoi pour démarrer ? Un forfait personnel, une box, une offre pro ?",
@@ -5560,6 +5694,62 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     vider(corps).appendChild(h("p", { class: "attenue petit" }, "Lecture de l'état…"));
     lireClePush().then(dessiner);
     return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), corps);
+  }
+
+  // Réglages : le numéro lu sur Google Maps. La clé se pose dans Supabase ; ici, l'état et les totaux du mois, rien par apporteur.
+  function carteNumeros() {
+    var corps = h("div", { class: "numeros-admin" });
+    var lienSecrets = "https://supabase.com/dashboard/project/" + (/^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(CONFIG.supabaseUrl || "") || [])[1] + "/functions/secrets";
+    var fmt = new Intl.NumberFormat("fr-FR");
+    function etapes() {
+      return h("ol", { class: "etapes-install" },
+        h("li", null, "Dans la console Google Cloud, un projet avec la facturation active : activez « Places API (New) » et créez une clé limitée à cette seule API."),
+        h("li", null, "Ouvrez ", h("a", { href: lienSecrets, target: "_blank", rel: "noopener noreferrer" }, "les secrets des fonctions dans Supabase"), ", ajoutez un secret nommé GOOGLE_PLACES_CLE et collez la clé."),
+        h("li", null, "Revenez ici et touchez Vérifier."));
+    }
+    function chiffres(st) {
+      if (!st) return null;
+      var trouves = (st.trouves || 0) + (st.a_verifier || 0);
+      var lignes = [
+        ["Recherches envoyées à Google", fmt.format(st.recherches || 0)],
+        ["Numéros affichés", fmt.format(trouves) + (st.recherches ? " (" + Math.round(100 * trouves / st.recherches) + " %)" : "")]];
+      if (st.a_verifier) lignes.push(["dont à vérifier", fmt.format(st.a_verifier)]);
+      lignes.push(["Fiches sans numéro", fmt.format(st.sans_numero || 0)], ["Introuvables", fmt.format(st.introuvables || 0)],
+        ["Lectures de fiches", fmt.format(st.facturees || 0) + " / 1 000 offertes"]);
+      if (st.cout_estime_usd !== undefined) lignes.push(["Coût estimé du mois", fmt.format(st.cout_estime_usd) + " $"]);
+      lignes.push(["Aujourd'hui", fmt.format(st.aujourdhui || 0) + " recherche" + ((st.aujourdhui || 0) > 1 ? "s" : "")]);
+      return h("div", { style: { marginTop: "14px" } },
+        h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "Ce mois-ci"),
+        h("dl", { class: "numeros-chiffres" }, lignes.map(function (l) { return [h("dt", null, l[0]), h("dd", null, l[1])]; })),
+        api.mode === "demo" ? h("p", { class: "tres-petit discret" }, "Démonstration : chiffres fictifs.") : null,
+        h("p", { class: "tres-petit discret" }, "Google offre 1 000 lectures de fiches par mois, puis compte 20 $ les 1 000. Le coût est une estimation : la facture de Google fait foi. Aucun détail par apporteur n'est gardé."));
+    }
+    function dessiner(et, st) {
+      vider(corps);
+      corps.appendChild(h("p", { class: "attenue petit" }, "Sur une fiche sans numéro, « Afficher le numéro » lit celui de la fiche Google de l'entreprise au moment de l'appel. Rien n'est enregistré, comme Google l'exige."));
+      if (!et) {
+        ajouter(corps, [h("p", { class: "note ton-orange", style: { marginTop: "12px" } }, icone("info"), h("span", null, "La fonction numero n'est pas encore installée sur le serveur.")), chiffres(st)]);
+        return;
+      }
+      if (et.disponible) {
+        ajouter(corps, [h("p", { class: "notif-etat", style: { marginTop: "12px" } }, icone("coche"), "Branché sur Google Maps."),
+          h("p", { class: "attenue petit" }, "Limites par jour : " + fmt.format(et.plafond_jour) + " recherches pour la plateforme, " + fmt.format(et.plafond_apporteur) + " par apporteur. Elles se règlent avec les secrets NUMEROS_PLAFOND_JOUR et NUMEROS_PLAFOND_APPORTEUR."),
+          chiffres(st)]);
+        return;
+      }
+      var bVerifier = h("button", { class: "btn", type: "button", onclick: function () {
+        enCours(bVerifier, true);
+        numeros.dispo = null;
+        lire().then(function (r) { enCours(bVerifier, false); dessiner(r[0], r[1]); toast(r[0] && r[0].disponible ? "Clé trouvée : le numéro s'affiche désormais sur les fiches." : "La clé n'est pas encore visible. Vérifiez le nom du secret, GOOGLE_PLACES_CLE."); });
+      } }, "Vérifier");
+      ajouter(corps, [h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "Pas encore branché. Trois étapes :"), etapes(), h("div", { class: "actions" }, bVerifier), chiffres(st)]);
+    }
+    function lire() {
+      return Promise.all([api.fonction("numero", { action: "etat" }).catch(function () { return null; }), appel("ap_admin_numeros").catch(function () { return null; })]);
+    }
+    vider(corps).appendChild(h("p", { class: "attenue petit" }, "Lecture de l'état…"));
+    lire().then(function (r) { dessiner(r[0], r[1]); });
+    return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Numéros de téléphone"), corps);
   }
 
   /* =================================================================
@@ -7217,6 +7407,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   }
 
   route("/recherche", function () {
+    numerosDispo();   // pour dire, à l'ajout d'une entreprise, où trouver son numéro
     return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions")]).then(function (r) {
       var carnet = r[0], missions = r[1];
       var dansCarnet = {};
@@ -7439,7 +7630,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         appel("ap_carnet_enregistrer", { p: ficheDepuis(e) }).then(function (f) {
           etat.carnet = null; dansCarnet[e.siren] = f.id;
           if (!f.deja && bouton.isConnected) envolerVers("/carnet", bouton.getBoundingClientRect(), e.societe);
-          toast(f.deja ? "Déjà dans votre carnet." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
+          toast(f.deja ? "Déjà dans votre carnet." : numeros.dispo ? "Ajoutée au carnet. Son numéro s'affiche depuis sa fiche." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
           if (vueRecherche.remplacer) vueRecherche.remplacer(e);
         }, function (er) { enCours(bouton, false); surErreur(er); });
       }
@@ -7882,13 +8073,18 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       var et = f.etape || "a_appeler", tel = f.telephone ? telLien(f.telephone) : null;
       function btnAppeler(principal, libelle) { return tel ? h("a", { class: "btn" + (principal ? " btn-accent" : ""), href: tel }, icone("telephone"), libelle || "Appeler") : null; }
       var btnGuide = h("a", { class: "btn", href: "#/appel/" + f.id }, icone("cible"), "Guide d'appel");
-      var btnGoogle = f.societe ? h("a", { class: "btn btn-plat", href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer", title: "Ouvre Google dans un nouvel onglet : numéro, fiche Google, site web" }, icone("loupe"), f.telephone ? "Google" : "Trouver le numéro sur Google") : null;
+      var libGoogle = h("span", null, f.telephone ? "Google" : "Trouver le numéro sur Google");
+      var btnGoogle = f.societe ? h("a", { class: "btn btn-plat", href: lienGoogle(f.societe, f.ville), target: "_blank", rel: "noopener noreferrer", title: "Ouvre Google dans un nouvel onglet : numéro, fiche Google, site web" }, icone("loupe"), libGoogle) : null;
+      // Sans numéro, le numéro de la fiche Google s'affiche ici, sans être enregistré ; le lien Google reste à côté.
+      var zoneNumero = h("div", { class: "zone-numero", "aria-live": "polite" });
+      var btnNumero = !f.telephone && f.societe && (et === "a_appeler" || et === "a_rappeler")
+        ? boutonNumero(f, zoneNumero, { quandConnu: function (oui) { libGoogle.textContent = oui ? "Google" : "Trouver le numéro sur Google"; } }) : null;
       var leadLie = et === "transmis" && f.siren ? depots.filter(function (d) { return d.siren === f.siren; })[0] : null;
       var enRetard = et === "a_rappeler" && f.rappel_le && new Date(f.rappel_le) < new Date();
       var essais = f.tentatives ? pluriel(f.tentatives, "appel") + (f.dernier_appel ? ", le dernier " + quand(f.dernier_appel) : "") + "." : "Pas encore appelée.";
       var etats = {
-        a_appeler: [essais, [btnAppeler(true), btnGuide, btnGoogle]],
-        a_rappeler: [(enRetard ? "Rappel en retard, prévu " : "Rappel prévu ") + quand(f.rappel_le) + ".", [btnAppeler(true, "Rappeler"), btnGuide, btnGoogle]],
+        a_appeler: [essais, [btnAppeler(true) || btnNumero, btnGuide, btnGoogle]],
+        a_rappeler: [(enRetard ? "Rappel en retard, prévu " : "Rappel prévu ") + quand(f.rappel_le) + ".", [btnAppeler(true, "Rappeler") || btnNumero, btnGuide, btnGoogle]],
         interesse: ["Intéressée : le lead reste à transmettre.", [h("button", { class: "btn btn-accent", type: "button", onclick: function () { enregistrer(function (x) { aller("/transmettre/" + x.id); }).catch(function () {}); } }, icone("envoi"), "Transmettre le lead"), btnAppeler(false), btnGuide]],
         transmis: ["Le lead est transmis.", [h("a", { class: "btn", href: leadLie ? "#/lead/" + leadLie.id : "#/leads" }, icone("envoi"), leadLie ? "Voir le lead n° " + leadLie.numero : "Voir mes leads")]],
         pas_interesse: ["Pas intéressée" + (f.dernier_appel ? ", noté " + quand(f.dernier_appel) : "") + ".", [h("button", { class: "btn", type: "button", onclick: function () { c.etape.value = "a_appeler"; majRappel(); enregistrer().catch(function () {}); } }, icone("telephone"), "Remettre à appeler")]],
@@ -7950,7 +8146,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (cur) { var b = cur.getBoundingClientRect(), lb = l.getBoundingClientRect(); if (b.top < lb.top + 8 || b.bottom > lb.bottom - 8) l.scrollTop += b.top - lb.top - lb.height / 3; }
           l.addEventListener("scroll", function () { defilementMd = l.scrollTop; }, { passive: true });
         } : null,
-        contenu: avecListe ? h("div", { class: "maitre-detail" }, listeMd, h("div", { class: "md-detail" }, retour("/carnet", "Carnet"), entete(nouvelle ? "Nouvelle fiche" : (f.societe || f.contact), nouvelle ? "Les fiches restent privées. Vous pourrez les transmettre ensuite." : [f.contact, f.ville].filter(Boolean).join(", "), actionsHaut && actionsHaut.length ? actionsHaut : null), bandeauEtat, form))
+        contenu: avecListe ? h("div", { class: "maitre-detail" }, listeMd, h("div", { class: "md-detail" }, retour("/carnet", "Carnet"), entete(nouvelle ? "Nouvelle fiche" : (f.societe || f.contact), nouvelle ? "Les fiches restent privées. Vous pourrez les transmettre ensuite." : [f.contact, f.ville].filter(Boolean).join(", "), actionsHaut && actionsHaut.length ? actionsHaut : null), bandeauEtat, zoneNumero, form))
           : [retour("/carnet", "Carnet"), entete("Nouvelle fiche", "Les fiches restent privées. Vous pourrez les transmettre ensuite.", null), form]
       };
     });
@@ -8122,6 +8318,18 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           mission.interdits ? h("div", { style: { marginTop: "12px" } }, h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "À ne pas faire"), texteRiche(mission.interdits, j)) : null,
           h("p", { class: "conseil" }, icone("bouclier"), "Pas de prix, pas de contrat : votre rôle s'arrête à la mise en relation, avec l'accord de la personne.")));
 
+      // Sans numéro : l'afficher depuis Google si c'est branché, sinon le saisir dans la fiche, comme avant.
+      var zoneNumeroGuide = h("div", { class: "zone-numero", "aria-live": "polite" });
+      var sansNumero = null;
+      if (!f.telephone && f.etape !== "ne_plus_appeler") {
+        var lienSaisie = h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone");
+        var lienPetit = h("a", { class: "tres-petit lien-saisie", href: "#/fiche/" + f.id, hidden: true }, "ou saisir un numéro");
+        var bNumero = f.societe ? boutonNumero(f, zoneNumeroGuide, { classe: "btn btn-accent btn-grand",
+          quandConnu: function (oui) { lienSaisie.hidden = !!oui; lienPetit.hidden = !oui; },
+          apres: function () { sansNumero.hidden = true; } }) : null;
+        sansNumero = h("div", { class: "guide-sans-numero" }, bNumero, lienSaisie, lienPetit);
+      }
+
       return {
         titre: enSession ? "Session d'appels" : "Guide d'appel",
         focus: true,
@@ -8131,7 +8339,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             h("div", { style: { display: "flex", gap: "12px", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" } },
               h("div", { style: { minWidth: "0" } }, h("h1", { style: { fontSize: "23px" } }, f.societe || f.contact), h("p", { class: "attenue", style: { marginTop: "4px" } }, [f.contact, f.fonction, f.ville].filter(Boolean).join(", ")),
                 h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, mission.titre + ", pour " + mission.client)),
-              f.etape === "ne_plus_appeler" ? null : f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : h("a", { class: "btn", href: "#/fiche/" + f.id }, "Ajouter un téléphone")),
+              f.etape === "ne_plus_appeler" ? null : f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : sansNumero),
+            zoneNumeroGuide,
             f.etape === "ne_plus_appeler" ? h("p", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette personne a demandé à ne plus être appelée.") : null),
           avant, segs, zone,
           f.etape === "ne_plus_appeler" ? null : enSession
@@ -9611,7 +9820,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         h("div", { class: "actions", style: { marginTop: "16px" } }, bouton));
       return { titre: "Réglages", etroit: true, contenu: [entete("Réglages"), form, api.mode === "demo"
         ? h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), h("p", { class: "attenue petit" }, "En démonstration, aucune notification ne part."))
-        : carteClePush()] };
+        : carteClePush(), carteNumeros()] };
     });
   });
 

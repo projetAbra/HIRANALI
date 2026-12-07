@@ -143,6 +143,8 @@ with sync_playwright() as p:
         form = page.locator("form.vit-candidature")
         form.get_by_label("Prénom et nom").fill("Bruno Candidat")
         form.get_by_label("Adresse mail").fill("bruno@candidat.fr")
+        # Les précisions facultatives sont repliées depuis la refonte de la vitrine.
+        form.get_by_text("Ajouter quelques précisions").click()
         form.get_by_label("Ville ou secteur").fill("Rouen")
         form.get_by_label("Téléphone").fill("pas de numéro")
         form.locator(".case input").check()
@@ -273,6 +275,31 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Voir mes leads").click()
         expect(page.get_by_text("Reçu, en vérification")).to_be_visible()
 
+        # Le numéro de la fiche Google : demandé au serveur au moment voulu, montré, jamais enregistré.
+        page.locator(".onglets").get_by_text("Missions").click()
+        page.get_by_role("link", name=re.compile("Mission test")).click()
+        page.get_by_role("link", name="Prospecter pour cette mission").click()
+        page.get_by_label("Entreprise", exact=True).fill("Plomberie Essai")
+        page.get_by_label("SIREN").fill("732 829 320")
+        page.get_by_label("Code postal").fill("14000")
+        page.get_by_label("Ville").fill("Caen")
+        page.get_by_role("button", name="Enregistrer").click()
+        expect(page.get_by_role("heading", name="Plomberie Essai", level=1)).to_be_visible()
+        assert api("/__numeros")["google"] == 0, "Google n'est appelé qu'à la demande"
+        page.get_by_role("button", name="Afficher le numéro").click()
+        expect(page.locator(".numero-appel")).to_have_attribute("href", "tel:0231001122")
+        expect(page.locator(".numero-source .gmp-attribution")).to_have_text("Google Maps")
+        expect(page.get_by_label("Téléphone", exact=True)).to_have_value("")
+        traces = api("/__numeros")
+        assert traces["recherches"] == [{"resultat": "trouve", "google": True, "facture": True}] and traces["google"] == 2, traces
+        carnet = page.evaluate("""async () => {
+          const s = JSON.parse(localStorage.getItem('apporteurs-session'));
+          const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          return await (await fetch('http://localhost:54321/rest/v1/rpc/ap_carnet', { method: 'POST', headers: h, body: '{}' })).json();
+        }""")
+        assert all("0231001122" not in json.dumps(f).replace(" ", "") for f in carnet), "le numéro de Google n'entre pas dans le carnet"
+        page.screenshot(path=str(CAPTURES / "reel-02a-numero.png"), full_page=True)
+
         # Hors réseau : la session tient, les dernières données restent, la fiche notée attend puis part.
         page.locator(".onglets").get_by_text("Missions").click()
         page.get_by_role("link", name=re.compile("Mission test")).click()
@@ -292,7 +319,8 @@ with sync_playwright() as p:
         puce = page.locator(".reseau-puce")
         expect(puce).to_be_visible()
         expect(puce.locator(".n")).to_have_text("1")
-        page.locator(".onglets").get_by_text("Carnet").click()
+        # Pendant le guide d'appel, la barre d'onglets se retire : on change d'écran par l'adresse (sans réseau, rien ne se charge).
+        page.evaluate("location.hash = '#/carnet'")
         expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
         expect(page.get_by_role("link", name=re.compile("Garage Hors Réseau"))).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-02b-hors-reseau.png"), full_page=True)
@@ -379,13 +407,13 @@ with sync_playwright() as p:
 
         # Apporteur : la commission apparaît
         connexion(page, "apporteur@test.fr", "Apporteur-Essai-2026")
-        # La signature a fait passer deux paliers : deux fiches 10, deux appels 20, lead 20, recevable 100, rendez-vous 100, signature 300.
+        # La signature a fait passer deux paliers : trois fiches 15, deux appels 20, lead 20, recevable 100, rendez-vous 100, signature 300.
         sacre = page.locator("dialog.sacre")
         expect(sacre.get_by_text("Niveau 3 atteint")).to_be_visible()
         expect(sacre.get_by_role("heading", name="Dénicheur")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-06-niveau.png"))
         sacre.get_by_role("button", name="Continuer").click()
-        expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 550 XP"))).to_be_visible()
+        expect(page.get_by_role("link", name=re.compile("Ma progression : niveau 3, Dénicheur. 555 XP"))).to_be_visible()
         page.locator(".onglets").get_by_text("Mes leads").click()
         expect(page.get_by_text("150,00 € due")).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-04-apporteur-commission.png"), full_page=True)
