@@ -10,6 +10,10 @@
 --
 -- Une entreprise notée « ne plus appeler » dans un carnet n'a plus de numéro pour personne : la base le vérifie
 -- dans tous les carnets, sans dire qui l'a noté.
+--
+-- Qui voit le bouton : personne au départ. La société coche les apporteurs, ou les ouvre tous, dans Réglages.
+-- La clé Google se colle aussi dans Réglages : elle reste dans la base, que seule la fonction lit ; l'écran n'en
+-- montre que les quatre derniers caractères. Un secret GOOGLE_PLACES_CLE posé dans Supabase passe avant elle.
 -- Rejouable sans erreur.
 
 create table if not exists app.numeros_recherches (
@@ -24,6 +28,26 @@ create table if not exists app.numeros_recherches (
 create index if not exists numeros_recherches_le on app.numeros_recherches (le);
 alter table app.numeros_recherches enable row level security;
 revoke all on app.numeros_recherches from public;
+
+-- Les réglages : la clé (si elle n'est pas dans les secrets) et qui voit le bouton. Personne par défaut.
+insert into app.reglages (cle, valeur) values ('numeros', '{"cle": "", "cle_le": null, "tous": false, "comptes": []}'::jsonb)
+on conflict (cle) do nothing;
+
+-- L'accès d'un compte : un apporteur actif, coché par la société, ou tous les apporteurs si elle les a ouverts.
+create or replace function app.numeros_acces(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from app.profils p where p.user_id = p_user and p.role = 'apporteur' and p.statut = 'actif')
+     and coalesce((select coalesce((r.valeur ->> 'tous')::boolean, false) or coalesce(r.valeur -> 'comptes', '[]'::jsonb) ? p_user::text
+                   from app.reglages r where r.cle = 'numeros'), false)
+$$;
+
+-- Pour la fonction seulement : la clé posée dans Hiranali, et si l'appelant a le bouton.
+create or replace function public.ap_srv_numero_etat(p_user uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'cle', coalesce((select r.valeur ->> 'cle' from app.reglages r where r.cle = 'numeros'), ''),
+    'acces', app.numeros_acces(p_user))
+$$;
 
 -- Les entreprises qui ne veulent plus être appelées, cherchées dans tous les carnets.
 create index if not exists carnet_ne_plus_appeler on app.carnet (siren) where etape = 'ne_plus_appeler' and siren <> '';
@@ -51,6 +75,9 @@ begin
   select * into v from app.profils where user_id = p_user;
   if not found or v.statut <> 'actif' or v.role <> 'apporteur' then
     return jsonb_build_object('refus', 'role');
+  end if;
+  if not app.numeros_acces(p_user) then
+    return jsonb_build_object('refus', 'acces');
   end if;
   select * into f from app.carnet where id = p_fiche and apporteur = p_user;
   if not found then
@@ -135,8 +162,68 @@ begin
   return o;
 end $$;
 
+-- Réglages, pour les droits complets : la clé (jamais rendue en entier) et qui voit le bouton.
+create or replace function public.ap_admin_numeros_reglages()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v app.profils;
+  r jsonb;
+begin
+  v := app.exiger_droit(array['complet']);
+  select valeur into r from app.reglages where cle = 'numeros';
+  r := coalesce(r, '{}'::jsonb);
+  return jsonb_build_object(
+    'cle_posee', coalesce(r ->> 'cle', '') <> '',
+    'cle_fin', right(coalesce(r ->> 'cle', ''), 4),
+    'cle_le', r -> 'cle_le',
+    'tous', coalesce((r ->> 'tous')::boolean, false),
+    'comptes', coalesce(r -> 'comptes', '[]'::jsonb),
+    'apporteurs', coalesce((select jsonb_agg(jsonb_build_object('user_id', p.user_id, 'nom', coalesce(nullif(p.nom, ''), p.email),
+        'email', p.email, 'statut', p.statut) order by coalesce(nullif(p.nom, ''), p.email))
+      from app.profils p where p.role = 'apporteur'), '[]'::jsonb));
+end $$;
+
+create or replace function public.ap_admin_numeros_enregistrer(p jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v app.profils;
+  r jsonb;
+  v_cle text;
+  v_comptes jsonb;
+begin
+  v := app.exiger_droit(array['complet']);
+  select valeur into r from app.reglages where cle = 'numeros';
+  r := coalesce(r, '{"cle": "", "cle_le": null, "tous": false, "comptes": []}'::jsonb);
+  if p ? 'cle' then
+    v_cle := btrim(coalesce(p ->> 'cle', ''));
+    if v_cle <> '' and v_cle !~ '^AIza[0-9A-Za-z_-]{35}$' then
+      raise exception 'Cette clé ne ressemble pas à une clé Google : elle commence par AIza et compte 39 caractères.' using errcode = '22023';
+    end if;
+    r := r || jsonb_build_object('cle', v_cle, 'cle_le', case when v_cle = '' then null else now() end);
+  end if;
+  if p ? 'tous' then
+    r := r || jsonb_build_object('tous', coalesce((p ->> 'tous')::boolean, false));
+  end if;
+  if jsonb_typeof(p -> 'comptes') = 'array' then
+    select coalesce(jsonb_agg(distinct pr.user_id::text), '[]'::jsonb) into v_comptes
+      from jsonb_array_elements_text(p -> 'comptes') e
+      join app.profils pr on pr.user_id::text = e and pr.role = 'apporteur';
+    r := r || jsonb_build_object('comptes', v_comptes);
+  end if;
+  insert into app.reglages (cle, valeur) values ('numeros', r)
+    on conflict (cle) do update set valeur = excluded.valeur, maj_le = now();
+  return public.ap_admin_numeros_reglages();
+end $$;
+
 -- --- Droits : Supabase donne EXECUTE à tous par défaut, on le reprend ---------------------------------------
 revoke all on function app.numeros_mois_google() from public;
+revoke all on function app.numeros_acces(uuid) from public;
+revoke all on function public.ap_srv_numero_etat(uuid) from public, anon, authenticated;
+grant execute on function public.ap_srv_numero_etat(uuid) to service_role;
+revoke all on function public.ap_admin_numeros_reglages() from public, anon;
+grant execute on function public.ap_admin_numeros_reglages() to authenticated;
+revoke all on function public.ap_admin_numeros_enregistrer(jsonb) from public, anon;
+grant execute on function public.ap_admin_numeros_enregistrer(jsonb) to authenticated;
 revoke all on function public.ap_srv_numero_preparer(uuid, uuid, int, int, int) from public, anon, authenticated;
 grant execute on function public.ap_srv_numero_preparer(uuid, uuid, int, int, int) to service_role;
 revoke all on function public.ap_srv_numero_noter(bigint, text, boolean, boolean) from public, anon, authenticated;

@@ -311,6 +311,13 @@ def parcours_admin(page, suffixe):
     expect(carte).to_contain_text("Branché sur Google Maps.")
     expect(carte).to_contain_text("Démonstration : chiffres fictifs.")
     expect(carte).to_contain_text("Aucun détail par apporteur n’est gardé.")
+    # La clé ne revient jamais en entier ; le bouton n'est ouvert qu'aux comptes cochés (ici, l'apporteur de la démo).
+    expect(carte).to_contain_text("Clé posée, elle se termine par DEMO")
+    carte.get_by_role("button", name="Tester la clé").click()
+    expect(carte).to_contain_text("Google répond : la clé fonctionne.")
+    expect(carte.get_by_role("checkbox", name=re.compile("Camille Rousseau"))).to_be_checked()
+    expect(carte.get_by_role("checkbox", name=re.compile("Julien Morel"))).not_to_be_checked()
+    expect(carte.get_by_role("checkbox", name=re.compile("Tous les apporteurs"))).not_to_be_checked()
 
 
 def parcours_client(page, suffixe):

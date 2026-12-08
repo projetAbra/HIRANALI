@@ -210,6 +210,21 @@ with sync_playwright() as p:
         assert re.fullmatch(r"[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}", mdp_apporteur), mdp_apporteur
         expect(page.get_by_text("Invité", exact=True)).to_be_visible()
         page.screenshot(path=str(CAPTURES / "reel-01-admin-reseau.png"), full_page=True)
+
+        # Le numéro automatique : personne ne l'a au départ. La société essaie la clé, puis coche Alice dans Réglages.
+        page.goto(SITE + "#/a/reglages")
+        carte = page.locator(".carte", has=page.get_by_role("heading", name="Numéros de téléphone"))
+        expect(carte).to_contain_text("Branché sur Google Maps.")
+        expect(carte).to_contain_text("La clé est posée dans les secrets de Supabase")
+        carte.get_by_role("button", name="Tester la clé").click()
+        expect(carte).to_contain_text("Google répond : la clé fonctionne.")
+        alice = carte.get_by_role("checkbox", name=re.compile("Alice Martin"))
+        expect(alice).not_to_be_checked()
+        alice.check()
+        carte.get_by_role("button", name="Enregistrer l’accès").click()
+        expect(page.get_by_text("Accès enregistré.")).to_be_visible()
+        expect(carte.get_by_role("checkbox", name=re.compile("Alice Martin"))).to_be_checked()
+        page.screenshot(path=str(CAPTURES / "reel-01b-numeros-acces.png"), full_page=True)
         deconnexion(page)
 
         # Apporteur : première connexion, charte, fiche, appel, transmission
@@ -285,13 +300,13 @@ with sync_playwright() as p:
         page.get_by_label("Ville").fill("Caen")
         page.get_by_role("button", name="Enregistrer").click()
         expect(page.get_by_role("heading", name="Plomberie Essai", level=1)).to_be_visible()
-        assert api("/__numeros")["google"] == 0, "Google n'est appelé qu'à la demande"
+        google_avant = api("/__numeros")["google"]
         page.get_by_role("button", name="Afficher le numéro").click()
         expect(page.locator(".numero-appel")).to_have_attribute("href", "tel:0231001122")
         expect(page.locator(".numero-source .gmp-attribution")).to_have_text("Google Maps")
         expect(page.get_by_label("Téléphone", exact=True)).to_have_value("")
         traces = api("/__numeros")
-        assert traces["recherches"] == [{"resultat": "trouve", "google": True, "facture": True}] and traces["google"] == 2, traces
+        assert traces["recherches"] == [{"resultat": "trouve", "google": True, "facture": True}] and traces["google"] == google_avant + 2, traces
         carnet = page.evaluate("""async () => {
           const s = JSON.parse(localStorage.getItem('apporteurs-session'));
           const h = { apikey: 'sb_publishable_test', Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };

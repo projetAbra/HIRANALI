@@ -67,9 +67,10 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 7. **Temps réel.** Rien à régler : les canaux sont privés, et la politique posée par `0011` ne les ouvre qu'à qui y a droit.
 8. **Conseillé.** Dans Supabase, Authentication : couper « Allow new users to sign up ». La base refuse déjà les adresses non invitées, c'est une ceinture de plus.
 9. **Numéros de téléphone (facultatif).** Une clé Google Maps Platform, créée par la société avec son moyen de paiement :
-   dans la console Google Cloud (`console.cloud.google.com/google/maps-apis/start` guide pas à pas), un projet avec la facturation active,
-   l'API « Places API (New) » activée, une clé limitée à cette seule API. La poser dans Supabase (Edge Functions, Secrets) sous le nom
-   `GOOGLE_PLACES_CLE`, puis, connecté en administrateur, Réglages, « Numéros de téléphone », « Vérifier ». Limites, facultatives :
+   la console Google Cloud (`console.cloud.google.com/google/maps-apis/start`) guide pas à pas jusqu'à une clé qui commence par `AIza`.
+   La coller dans Réglages, « Numéros de téléphone », « Enregistrer et tester » : si Google demande d'activer l'API ou la facturation,
+   un bouton mène à la bonne page. Cocher ensuite les apporteurs qui voient le bouton, ou « Tous les apporteurs ». La clé peut aussi
+   se poser en secret Supabase `GOOGLE_PLACES_CLE`, qui passe avant celle de Réglages. Limites, facultatives :
    `NUMEROS_PLAFOND_MOIS` (1 000 par défaut, la part gratuite de Google), `NUMEROS_PLAFOND_JOUR` (50, toute la plateforme) et
    `NUMEROS_PLAFOND_APPORTEUR` (20). La clé ne quitte jamais le serveur.
 
@@ -135,7 +136,9 @@ Google exige que toute application qui utilise Places API publie des conditions 
 
 **Gratuit par choix** : la recherche est limitée à 1 000 lectures par mois, la part gratuite de Google. Au-delà, l'apporteur revient au bouton Google jusqu'au 1er du mois suivant (9 h, heure de Paris, quand Google remet sa part à zéro). Rien n'est facturé tant que la clé et son compte de facturation ne servent qu'à Hiranali.
 
-- **Où.** Sur une fiche du carnet sans téléphone, à appeler ou à rappeler, et dans le guide d'appel à la place de « Ajouter un téléphone » : « Afficher le numéro ». Le bouton n'apparaît que si la clé Google est posée ; sinon, le lien Google d'avant reste seul.
+- **Où.** Sur une fiche du carnet sans téléphone, à appeler ou à rappeler, et dans le guide d'appel à la place de « Ajouter un téléphone » : « Afficher le numéro ». Le bouton n'apparaît que si la clé Google est posée et que la société a ouvert le bouton à ce compte ; sinon, le lien Google d'avant reste seul.
+- **Qui.** Personne au départ. Dans Réglages, la société coche les apporteurs qui l'ont (pour un essai, son propre compte de test), ou « Tous les apporteurs ». La base vérifie l'accès à chaque demande, l'écran ne fait que suivre.
+- **La clé.** Collée dans Réglages, elle reste dans la base (schéma privé), que seule la fonction lit ; l'écran n'en montre que les quatre derniers caractères, et « Tester la clé » fait une recherche gratuite qui dit ce qui manque, avec le lien de la console Google qui le corrige.
 - **Comment.** La fonction `numero` lit d'abord l'annuaire public (adresse de l'établissement, enseignes, dirigeants) : une entreprise opposée à la prospection ou cessée s'arrête là, sans appel à Google. Puis une recherche Google « identifiants seuls », gratuite et sans limite, et une lecture de la fiche trouvée, facturée au tarif Enterprise de Places API (1 000 gratuites par mois, puis 20 dollars les 1 000). Le code postal (ou la commune) et le nom sont comparés, en écartant le métier, la ville et les formes juridiques : même adresse et même nom, le numéro s'affiche ; l'un des deux seulement, il s'affiche avec un avertissement à vérifier en début d'appel ; ni l'un ni l'autre, rien n'est montré.
 - **Rien n'est gardé.** Google interdit de stocker son contenu : le numéro va de Google à l'écran, n'entre ni dans le carnet ni dans l'export Excel. La base ne note que l'issue de chaque recherche et sa date ; l'apporteur n'y reste attaché que deux jours, pour sa limite. Une fois l'entreprise jointe, l'apporteur note dans la fiche le numéro qu'elle lui confirme, et c'est celui-là qui part dans le lead.
 - **Opposition.** Une entreprise notée « ne plus appeler » dans n'importe quel carnet n'a plus de numéro pour personne, sans qu'on sache qui l'a notée. La trame type répond à « D'où vient mon numéro ? » : l'annuaire public pour l'entreprise, la fiche Google pour le numéro.

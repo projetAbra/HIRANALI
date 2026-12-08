@@ -80,6 +80,7 @@ function fiche(extra = {}) {
 function scenarioComplet(extra = {}) {
   return {
     'GET /auth/v1/user': () => [200, { id: APPORTEUR, email: 'a@b.fr' }],
+    'POST /rest/v1/rpc/ap_srv_numero_etat': () => [200, { cle: '', acces: true }],
     'POST /rest/v1/rpc/ap_srv_numero_preparer': () => [200, { recherche: 41, societe: 'MARTIN ET FILS', siren: '732829320', ville: 'Caen', code_postal: '14000', activite: 'Boulangerie et boulangerie-pâtisserie', contact: 'Paul Martin' }],
     'POST /rest/v1/rpc/ap_srv_numero_noter': () => [200, null],
     'GET https://recherche-entreprises.api.gouv.fr/search': () => [200, { results: [entreprise()] }],
@@ -119,7 +120,7 @@ ok(r.statut === 200 && r.corps.disponible === false && r.corps.plafond_mois === 
 ok(r.entetes.get('cache-control') === 'no-store', "rien n'est mis en cache par le navigateur");
 journal = []; scenario = scenarioComplet();
 r = await lire(await chercher());
-ok(r.statut === 200 && r.corps.etat === 'indisponible' && journal.length === 1, 'sans clé : « pas encore branché », ni base ni Google');
+ok(r.statut === 200 && r.corps.etat === 'indisponible' && appelsGoogle().length === 0 && !journal.some((j) => j.url.endsWith('/ap_srv_numero_preparer')), 'sans clé : « pas encore branché », sans recherche ni Google');
 env.GOOGLE_PLACES_CLE = 'cle-google-test';
 env.NUMEROS_PLAFOND_JOUR = '40';
 env.NUMEROS_PLAFOND_APPORTEUR = 'n’importe quoi';
@@ -127,6 +128,62 @@ r = await lire(await traiter(requete({ action: 'etat' })));
 ok(r.corps.disponible === true && r.corps.plafond_jour === 40 && r.corps.plafond_apporteur === 20 && r.corps.plafond_mois === 1000, 'avec la clé : branché ; une limite illisible reprend sa valeur par défaut');
 r = await lire(await traiter(requete({ action: 'chercher', fiche_id: 'pas-un-uuid' })));
 ok(r.statut === 400, 'une fiche mal formée est refusée');
+// Un apporteur non coché par la société : pas de bouton, et le serveur refuse même si on force.
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_etat': () => [200, { cle: '', acces: false }] });
+r = await lire(await traiter(requete({ action: 'etat' })));
+ok(r.corps.disponible === false && r.corps.cle_posee === true && r.corps.cle_secret === true && r.corps.acces === false, 'clé posée mais compte non coché : pas de bouton');
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_etat': () => [200, { cle: '', acces: false }] });
+r = await lire(await chercher());
+ok(r.statut === 403 && /pas ouvert à votre compte/.test(r.corps.erreur) && appelsGoogle().length === 0 && !journal.some((j) => j.url.endsWith('/ap_srv_numero_preparer')), 'compte non coché : refusé, sans recherche ni Google');
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_preparer': () => [200, { refus: 'acces' }] });
+r = await lire(await chercher());
+ok(r.statut === 403 && appelsGoogle().length === 0, "la base refuse aussi un compte que la société n'a pas coché");
+// La clé collée dans Réglages sert quand aucun secret n'est posé ; le secret passe avant elle.
+const CLE_BASE = 'AIza' + 'C'.repeat(35);
+delete env.GOOGLE_PLACES_CLE;
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_etat': () => [200, { cle: CLE_BASE, acces: true }] });
+r = await lire(await chercher());
+ok(r.corps.etat === 'trouve' && appelsGoogle().every((j) => j.entetes['X-Goog-Api-Key'] === CLE_BASE), 'sans secret, la clé collée dans Réglages est utilisée');
+r = await lire(await traiter(requete({ action: 'etat' })));
+ok(r.corps.disponible === true && r.corps.cle_secret === false, "l'état dit d'où vient la clé");
+env.GOOGLE_PLACES_CLE = 'cle-google-test';
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_numero_etat': () => [200, { cle: CLE_BASE, acces: true }] });
+await lire(await chercher());
+ok(appelsGoogle().every((j) => j.entetes['X-Goog-Api-Key'] === 'cle-google-test'), 'le secret passe avant la clé de Réglages');
+
+// --- Tester la clé (droits complets) : une recherche gratuite, et le lien qui corrige ---------------------
+const tester = () => traiter(requete({ action: 'tester' }));
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_profil': () => [200, { role: 'apporteur', statut: 'actif', droit: 'standard' }] });
+r = await lire(await tester());
+ok(r.statut === 403 && appelsGoogle().length === 0, 'un apporteur ne teste pas la clé');
+journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_profil': () => [200, { role: 'admin', statut: 'actif', droit: 'gestion' }] });
+r = await lire(await tester());
+ok(r.statut === 403, 'la gestion non plus');
+const ADMIN_OK = { 'POST /rest/v1/rpc/ap_srv_profil': () => [200, { role: 'admin', statut: 'actif', droit: 'complet' }] };
+journal = []; scenario = scenarioComplet(ADMIN_OK);
+r = await lire(await tester());
+ok(r.corps.ok === true && appelsGoogle().length === 1 && appelsGoogle()[0].entetes['X-Goog-FieldMask'] === 'places.id', 'le test ne fait qu’une recherche gratuite');
+const ACTIVER = 'https://console.developers.google.com/apis/api/places.googleapis.com/overview?project=123';
+journal = []; scenario = scenarioComplet({ ...ADMIN_OK, 'POST https://places.googleapis.com/v1/places:searchText': () => [403, { error: { code: 403, status: 'PERMISSION_DENIED',
+  message: 'Places API (New) has not been used in project 123 before or it is disabled. Enable it by visiting ' + ACTIVER + ' then retry.',
+  details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'SERVICE_DISABLED', metadata: { activationUrl: ACTIVER, service: 'places.googleapis.com' } }] } }] });
+r = await lire(await tester());
+ok(r.corps.ok === false && /n.est pas activée/.test(r.corps.erreur) && r.corps.lien.url === ACTIVER && r.corps.lien.texte === 'Activer Places API (New)', "API non activée : le bouton mène à la page qui l'active");
+const FACTURE = 'https://console.developers.google.com/billing/enable?project=123';
+journal = []; scenario = scenarioComplet({ ...ADMIN_OK, 'POST https://places.googleapis.com/v1/places:searchText': () => [403, { error: { code: 403, status: 'PERMISSION_DENIED',
+  message: 'This API method requires billing to be enabled. Please enable billing on project #123 by visiting ' + FACTURE + ' then retry.',
+  details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'BILLING_DISABLED' }] } }] });
+r = await lire(await tester());
+ok(/facturation/.test(r.corps.erreur) && r.corps.lien.url === FACTURE && r.corps.lien.texte === 'Activer la facturation', 'facturation inactive : le bouton mène à la page qui l’active');
+journal = []; scenario = scenarioComplet({ ...ADMIN_OK, 'POST https://places.googleapis.com/v1/places:searchText': () => [403, { error: { code: 403,
+  message: 'Requests blocked. See https://exemple-douteux.test/console.developers.google.com/x' } }] });
+r = await lire(await tester());
+ok(r.corps.ok === false && !r.corps.lien, "un lien hors de la console Google n'est jamais rendu");
+delete env.GOOGLE_PLACES_CLE;
+journal = []; scenario = scenarioComplet(ADMIN_OK);
+r = await lire(await tester());
+ok(r.corps.ok === false && /Aucune clé/.test(r.corps.erreur) && appelsGoogle().length === 0, 'sans clé, rien à tester');
+env.GOOGLE_PLACES_CLE = 'cle-google-test';
 
 // --- Ce que la base refuse -------------------------------------------------------------
 for (const [refus, attendu] of [['role', 403], ['fiche', 404]]) {
@@ -221,11 +278,11 @@ r = await lire(await chercher());
 ok(r.corps.attributions.length === 2 && r.corps.attributions[0].lien === 'https://x.example' && r.corps.attributions[1].lien === null, 'les attributions de tiers sont transmises, sans lien douteux');
 journal = []; scenario = scenarioComplet({ 'POST https://places.googleapis.com/v1/places:searchText': () => [403, { error: { code: 403, message: 'Places API (New) has not been used in project', status: 'PERMISSION_DENIED' } }] });
 r = await lire(await chercher());
-ok(r.statut === 502 && r.corps.etat === 'erreur' && /Places API \(New\)/.test(r.corps.erreur) && /facturation/.test(r.corps.erreur), 'clé refusée : le message dit quoi vérifier');
+ok(r.statut === 502 && r.corps.etat === 'erreur' && /Places API \(New\) n.est pas activée/.test(r.corps.erreur), 'API non activée : le message le dit');
 ok(notes()[0].p_resultat === 'erreur' && notes()[0].p_facture === false, "l'erreur est notée, sans facture");
 journal = []; scenario = scenarioComplet({ 'POST https://places.googleapis.com/v1/places:searchText': () => [400, { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } }] });
 r = await lire(await chercher());
-ok(/GOOGLE_PLACES_CLE/.test(r.corps.erreur), 'clé invalide : le message nomme le secret');
+ok(/n.est pas valable/.test(r.corps.erreur), 'clé invalide : le message le dit');
 // L'annuaire en panne : on cherche avec ce que dit la fiche.
 journal = []; scenario = scenarioComplet({ 'GET https://recherche-entreprises.api.gouv.fr/search': () => [500, { message: 'panne' }] });
 r = await lire(await chercher());

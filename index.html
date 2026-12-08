@@ -2269,6 +2269,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 .numeros-chiffres { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; font-size: 14px; margin: 0 0 10px; }
 .numeros-chiffres dt { color: var(--texte-2); }
 .numeros-chiffres dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numeros-acces { display: grid; gap: 8px; margin: 8px 0 12px; }
+.numeros-test:empty { display: none; }
+.numeros-test { display: grid; gap: 10px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -4321,6 +4324,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     var a3 = { user_id: nid(), role: "apporteur", email: "sarah@example.com", nom: "Sarah Haddad", telephone: "", societe: "", siret: "", ville: "Paris", client_id: null, statut: "actif", doit_changer_mdp: true, charte_le: null, cree_le: il(1) };
     var cli = { user_id: nid(), role: "client", email: "thomas@example.com", nom: "Thomas Garnier", telephone: "", societe: "", siret: "", ville: "", client_id: c1.id, statut: "actif", doit_changer_mdp: false, charte_le: il(28), cree_le: il(30) };
     db.profils.push(admin, moi, a2, a3, cli);
+    // Le numéro automatique : une clé fictive, et le bouton ouvert au seul apporteur de la démonstration.
+    db.reglages.numeros = { cle: "AIzaFictiveDemonstrationHiranali00DEMO", cle_le: il(1), tous: false, comptes: [moi.user_id] };
     // Droits et dernières connexions de la démonstration.
     admin.droit = "complet"; admin.derniere_connexion = il(0, 2);
     moi.droit = "standard"; moi.derniere_connexion = il(0, 1);
@@ -4721,6 +4726,24 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         return { id: c.id };
       },
       ap_admin_reglages: function () { exiger(["admin"]); return { plateforme: copie(db.reglages.plateforme), charte: { texte: db.reglages.charte.texte } }; },
+      ap_admin_numeros_reglages: function () {
+        exigerDroit(["complet"]);
+        var rgN = db.reglages.numeros;
+        return { cle_posee: !!rgN.cle, cle_fin: rgN.cle ? rgN.cle.slice(-4) : "", cle_le: rgN.cle_le, tous: rgN.tous, comptes: rgN.comptes.slice(),
+          apporteurs: db.profils.filter(function (x) { return x.role === "apporteur"; }).map(function (x) { return { user_id: x.user_id, nom: x.nom || x.email, email: x.email, statut: x.statut }; }) };
+      },
+      ap_admin_numeros_enregistrer: function (a) {
+        exigerDroit(["complet"]);
+        var p = a.p || {}, rgN = db.reglages.numeros;
+        if ("cle" in p) {
+          var v = String(p.cle || "").trim();
+          if (v && !/^AIza[0-9A-Za-z_-]{35}$/.test(v)) throw new ErreurApi("Cette clé ne ressemble pas à une clé Google : elle commence par AIza et compte 39 caractères.", "22023", 400);
+          rgN.cle = v; rgN.cle_le = v ? new Date().toISOString() : null;
+        }
+        if ("tous" in p) rgN.tous = !!p.tous;
+        if (Array.isArray(p.comptes)) rgN.comptes = p.comptes.filter(function (id) { return db.profils.some(function (x) { return x.user_id === id && x.role === "apporteur"; }); });
+        return F.ap_admin_numeros_reglages();
+      },
       ap_admin_numeros: function () {
         exiger(["admin"]);
         var o = { mois: new Date().toISOString().slice(0, 7), recherches: 412, facturees: 398, trouves: 251, a_verifier: 47, sans_numero: 38, introuvables: 62, fermees: 9, refusees: 6, erreurs: 1, aujourdhui: 23 };
@@ -4737,8 +4760,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
     function attente(v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 160 + Math.random() * 160); }); }
     function numeroDemo(c) {
-      if (c.action === "etat") return { disponible: true, plafond_mois: 1000, plafond_jour: 50, plafond_apporteur: 20 };
+      var rgN = db.reglages.numeros;
+      var acces = compte.role === "apporteur" && compte.statut === "actif" && (rgN.tous || rgN.comptes.indexOf(compte.user_id) >= 0);
+      if (c.action === "etat") return { disponible: !!rgN.cle && acces, cle_posee: !!rgN.cle, cle_secret: false, acces: acces, plafond_mois: 1000, plafond_jour: 50, plafond_apporteur: 20 };
+      if (c.action === "tester") { exigerDroit(["complet"]); return rgN.cle ? { ok: true } : { ok: false, erreur: "Aucune clé n'est posée." }; }
       exiger(["apporteur"]);
+      if (!acces) throw new ErreurApi("Le numéro automatique n'est pas ouvert à votre compte.", "", 403);
       var f = db.carnet.filter(function (x) { return x.id === c.fiche_id && x.apporteur === compte.user_id; })[0];
       if (!f) throw new ErreurApi("Cette fiche n'existe plus.", "", 404);
       if (f.etape === "ne_plus_appeler" || (f.siren && db.carnet.some(function (x) { return x.siren === f.siren && x.etape === "ne_plus_appeler"; }))) return { etat: "opposee" };
@@ -5702,17 +5729,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Notifications"), corps);
   }
 
-  // Réglages : le numéro lu sur Google Maps. La clé se pose dans Supabase ; ici, l'état et les totaux du mois, rien par apporteur.
+  // Réglages : le numéro lu sur Google Maps. La clé se colle ici (elle n'est plus jamais montrée en entier),
+  // on choisit qui voit le bouton, et l'on suit les totaux du mois, rien par apporteur.
   function carteNumeros() {
     var corps = h("div", { class: "numeros-admin" });
-    var lienSecrets = "https://supabase.com/dashboard/project/" + (/^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(CONFIG.supabaseUrl || "") || [])[1] + "/functions/secrets";
     var fmt = new Intl.NumberFormat("fr-FR");
-    function etapes() {
-      return h("ol", { class: "etapes-install" },
-        h("li", null, "Dans la console Google Cloud, un projet avec la facturation active : activez « Places API (New) » et créez une clé limitée à cette seule API."),
-        h("li", null, "Ouvrez ", h("a", { href: lienSecrets, target: "_blank", rel: "noopener noreferrer" }, "les secrets des fonctions dans Supabase"), ", ajoutez un secret nommé GOOGLE_PLACES_CLE et collez la clé."),
-        h("li", null, "Revenez ici et touchez Vérifier."));
-    }
+    var CONSOLE = "https://console.cloud.google.com/google/maps-apis/start";
     function chiffres(st) {
       if (!st) return null;
       var trouves = (st.trouves || 0) + (st.a_verifier || 0);
@@ -5724,38 +5746,107 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         ["Lectures de fiches", fmt.format(st.facturees || 0) + " / 1 000 offertes"]);
       if (st.cout_estime_usd !== undefined) lignes.push(["Coût estimé du mois", fmt.format(st.cout_estime_usd) + " $"]);
       lignes.push(["Aujourd'hui", fmt.format(st.aujourdhui || 0) + " recherche" + ((st.aujourdhui || 0) > 1 ? "s" : "")]);
-      return h("div", { style: { marginTop: "14px" } },
+      return h("div", { style: { marginTop: "16px" } },
         h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "Ce mois-ci"),
         h("dl", { class: "numeros-chiffres" }, lignes.map(function (l) { return [h("dt", null, l[0]), h("dd", null, l[1])]; })),
         api.mode === "demo" ? h("p", { class: "tres-petit discret" }, "Démonstration : chiffres fictifs.") : null,
         h("p", { class: "tres-petit discret" }, "Google offre 1 000 lectures de fiches par mois, puis compte 20 $ les 1 000. Son mois repart le 1er à 9 h, heure de Paris : les totaux le suivent. Le coût est une estimation : la facture de Google fait foi. Aucun détail par apporteur n'est gardé."));
     }
-    function dessiner(et, st) {
+    // Essayer la clé : une recherche gratuite. En cas d'erreur, le lien de la console Google qui la corrige.
+    var zoneTest = h("div", { class: "numeros-test", "aria-live": "polite" });
+    function tester(bouton) {
+      enCours(bouton, true);
+      vider(zoneTest).appendChild(h("p", { class: "attenue petit" }, "Google est interrogé…"));
+      api.fonction("numero", { action: "tester" }).then(function (r) {
+        enCours(bouton, false);
+        vider(zoneTest);
+        if (r && r.ok) { zoneTest.appendChild(h("p", { class: "notif-etat" }, icone("coche"), "Google répond : la clé fonctionne.")); return; }
+        ajouter(zoneTest, [h("p", { class: "note ton-orange" }, icone("info"), h("span", null, (r && r.erreur) || "La clé n'a pas pu être essayée.")),
+          r && r.lien ? h("div", { class: "actions" }, h("a", { class: "btn btn-primaire", href: r.lien.url, target: "_blank", rel: "noopener noreferrer" }, r.lien.texte),
+            h("button", { class: "btn", type: "button", onclick: function (ev) { tester(ev.currentTarget); } }, "Essayer à nouveau")) : null]);
+      }, function (e) { enCours(bouton, false); vider(zoneTest).appendChild(h("p", { class: "note ton-rouge" }, icone("info"), h("span", null, messageErreur(e)))); });
+    }
+    function enregistrer(p, bouton, message) {
+      enCours(bouton, true);
+      return appel("ap_admin_numeros_enregistrer", { p: p }).then(function (rg) {
+        enCours(bouton, false); numeros.dispo = null; toast(message);
+        return rg;
+      }, function (e) { enCours(bouton, false); surErreur(e); throw e; });
+    }
+    function blocCle(et, rg) {
+      var bTester = h("button", { class: "btn numeros-tester", type: "button", onclick: function (ev) { tester(ev.currentTarget); } }, "Tester la clé");
+      if (et && et.cle_secret) return h("div", null, h("p", { class: "attenue petit" }, "La clé est posée dans les secrets de Supabase (GOOGLE_PLACES_CLE)."), h("div", { class: "actions" }, bTester), zoneTest);
+      if (rg.cle_posee) {
+        return h("div", null,
+          h("p", { class: "attenue petit" }, "Clé posée" + (rg.cle_fin ? ", elle se termine par " + rg.cle_fin : "") + (rg.cle_le ? ", le " + date(rg.cle_le) : "") + "."),
+          h("div", { class: "actions" }, bTester,
+            h("button", { class: "btn btn-plat btn-danger", type: "button", onclick: function (ev) {
+              var b = ev.currentTarget;
+              confirmer("Retirer la clé Google ?", "Le bouton « Afficher le numéro » disparaîtra pour tout le monde.", "Retirer", true).then(function (oui) {
+                if (oui) enregistrer({ cle: "" }, b, "Clé retirée.").then(rafraichir, function () {});
+              });
+            } }, "Retirer la clé")),
+          zoneTest);
+      }
+      var champ2 = h("input", { class: "saisie mono", type: "text", autocomplete: "off", spellcheck: "false", placeholder: "AIza…", "aria-label": "Clé Google" });
+      var bPoser = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+        var v = champ2.value.trim();
+        if (!v) { champ2.focus(); return; }
+        enregistrer({ cle: v }, bPoser, "Clé enregistrée.").then(function () { return rafraichir(); }).then(function () {
+          var b = corps.querySelector(".numeros-tester");
+          if (b) tester(b);
+        }, function () {});
+      } }, "Enregistrer et tester");
+      return h("div", null,
+        h("ol", { class: "etapes-install" },
+          h("li", null, "Ouvrez ", h("a", { href: CONSOLE, target: "_blank", rel: "noopener noreferrer" }, "la console Google Maps Platform"), " et suivez le parcours : le compte Google de la société, la carte bancaire, le projet. À la fin, Google affiche une clé qui commence par ", h("span", { class: "mono" }, "AIza"), "."),
+          h("li", null, "Copiez-la, collez-la ici, puis touchez « Enregistrer et tester ». Si Google demande d'activer quelque chose, un bouton vous y mène.")),
+        h("div", { class: "saisie-groupe" }, champ2, bPoser));
+    }
+    function blocAcces(rg) {
+      var cases = {};
+      var tous = h("input", { type: "checkbox", checked: !!rg.tous });
+      var liste = h("div", { class: "numeros-acces" }, (rg.apporteurs || []).map(function (a) {
+        var c = h("input", { type: "checkbox", checked: (rg.comptes || []).indexOf(a.user_id) >= 0 });
+        cases[a.user_id] = c;
+        return h("label", { class: "case" }, c, h("span", null, a.nom, h("small", null, a.email + (a.statut === "suspendu" ? ", suspendu" : ""))));
+      }));
+      function majListe() { Object.keys(cases).forEach(function (k) { cases[k].disabled = tous.checked; }); }
+      tous.addEventListener("change", majListe); majListe();
+      var bAcces = h("button", { class: "btn", type: "button", onclick: function () {
+        enregistrer({ tous: tous.checked, comptes: Object.keys(cases).filter(function (k) { return cases[k].checked; }) }, bAcces, "Accès enregistré.").then(rafraichir, function () {});
+      } }, "Enregistrer l'accès");
+      return h("div", { style: { marginTop: "16px" } },
+        h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "Qui voit le bouton"),
+        h("label", { class: "case" }, tous, h("span", null, "Tous les apporteurs", h("small", null, "Sinon, seulement les comptes cochés ci-dessous."))),
+        (rg.apporteurs || []).length ? liste : h("p", { class: "attenue petit" }, "Aucun apporteur pour l'instant."),
+        h("div", { class: "actions" }, bAcces));
+    }
+    function dessiner(et, st, rg) {
       vider(corps);
       corps.appendChild(h("p", { class: "attenue petit" }, "Sur une fiche sans numéro, « Afficher le numéro » lit celui de la fiche Google de l'entreprise au moment de l'appel. Rien n'est enregistré, comme Google l'exige."));
-      if (!et) {
-        ajouter(corps, [h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "Non activé : les apporteurs trouvent le numéro avec le bouton Google de chaque fiche, gratuitement. L'activer demande une clé Google Maps Platform (voir le README, « Le numéro en un geste »)."), chiffres(st)]);
+      if (!et && !rg) {
+        corps.appendChild(h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "Non activé : les apporteurs trouvent le numéro avec le bouton Google de chaque fiche, gratuitement."));
         return;
       }
-      if (et.disponible) {
-        var mois = et.plafond_mois === undefined ? 1000 : et.plafond_mois;
-        ajouter(corps, [h("p", { class: "notif-etat", style: { marginTop: "12px" } }, icone("coche"), "Branché sur Google Maps."),
-          h("p", { class: "attenue petit" }, "Limites : " + fmt.format(mois) + " numéros par mois" + (mois <= 1000 ? ", dans la part gratuite de Google : au-delà, retour au bouton Google jusqu'au 1er" : "") + ". Par jour, " + fmt.format(et.plafond_jour) + " pour la plateforme et " + fmt.format(et.plafond_apporteur) + " par apporteur. Elles se règlent avec les secrets NUMEROS_PLAFOND_MOIS, NUMEROS_PLAFOND_JOUR et NUMEROS_PLAFOND_APPORTEUR."),
-          chiffres(st)]);
-        return;
-      }
-      var bVerifier = h("button", { class: "btn", type: "button", onclick: function () {
-        enCours(bVerifier, true);
-        numeros.dispo = null;
-        lire().then(function (r) { enCours(bVerifier, false); dessiner(r[0], r[1]); toast(r[0] && r[0].disponible ? "Clé trouvée : le numéro s'affiche désormais sur les fiches." : "La clé n'est pas encore visible. Vérifiez le nom du secret, GOOGLE_PLACES_CLE."); });
-      } }, "Vérifier");
-      ajouter(corps, [h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "Pas encore branché. Trois étapes :"), etapes(), h("div", { class: "actions" }, bVerifier), chiffres(st)]);
+      if (et && et.cle_posee) corps.appendChild(h("p", { class: "notif-etat", style: { marginTop: "12px" } }, icone("coche"), "Branché sur Google Maps."));
+      var mois = et && et.plafond_mois !== undefined ? et.plafond_mois : 1000;
+      if (et) corps.appendChild(h("p", { class: "attenue petit" }, "Limites : " + fmt.format(mois) + " numéros par mois" + (mois <= 1000 ? ", dans la part gratuite de Google : au-delà, retour au bouton Google jusqu'au 1er" : "") + ". Par jour, " + fmt.format(et.plafond_jour) + " pour la plateforme et " + fmt.format(et.plafond_apporteur) + " par apporteur."));
+      if (rg) {
+        corps.appendChild(h("div", { style: { marginTop: "16px" } }, h("div", { class: "etiquette", style: { marginBottom: "6px" } }, "La clé Google"), blocCle(et, rg)));
+        corps.appendChild(blocAcces(rg));
+      } else corps.appendChild(h("p", { class: "attenue petit", style: { marginTop: "12px" } }, "La clé et l'accès se règlent avec les droits complets."));
+      var c = chiffres(st);
+      if (c) corps.appendChild(c);
     }
     function lire() {
-      return Promise.all([api.fonction("numero", { action: "etat" }).catch(function () { return null; }), appel("ap_admin_numeros").catch(function () { return null; })]);
+      return Promise.all([api.fonction("numero", { action: "etat" }).catch(function () { return null; }),
+        appel("ap_admin_numeros").catch(function () { return null; }),
+        appel("ap_admin_numeros_reglages").catch(function () { return null; })]);
     }
+    function rafraichir() { return lire().then(function (r) { dessiner(r[0], r[1], r[2]); }); }
     vider(corps).appendChild(h("p", { class: "attenue petit" }, "Lecture de l'état…"));
-    lire().then(function (r) { dessiner(r[0], r[1]); });
+    rafraichir();
     return h("div", { class: "carte carte-corps" }, h("h2", { style: { marginBottom: "10px" } }, "Numéros de téléphone"), corps);
   }
 

@@ -12,7 +12,12 @@
 // pas appelé. Après Google, le code postal (ou la commune) et le nom sont comparés : le numéro d'une autre
 // entreprise n'est jamais montré, et un doute est toujours dit.
 //
-// Secrets : GOOGLE_PLACES_CLE (clé limitée à « Places API (New) ») ; NUMEROS_PLAFOND_MOIS (1 000 lectures par défaut :
+// Qui voit le bouton : les apporteurs que la société a cochés dans Réglages, ou tous (base, ap_srv_numero_etat).
+// La clé : collée dans Réglages et gardée par la base, ou posée en secret GOOGLE_PLACES_CLE, qui passe avant.
+// L'action « tester » (droits complets) fait une recherche gratuite pour vérifier la clé, et rend le lien de la
+// console Google qui corrige l'erreur (activer l'API, activer la facturation).
+//
+// Secrets : GOOGLE_PLACES_CLE (facultatif) ; NUMEROS_PLAFOND_MOIS (1 000 lectures par défaut :
 // la part gratuite de Google, qui repart le 1er à minuit heure du Pacifique) ; NUMEROS_PLAFOND_JOUR (50 par défaut,
 // toute la plateforme) et NUMEROS_PLAFOND_APPORTEUR (20 par défaut), comptés par jour, heure de Paris.
 //
@@ -240,16 +245,36 @@ async function lireAnnuaire(siren, codePostal) {
 }
 
 // --- Google ---------------------------------------------------------------------------------------------------
-function messageGoogle(r) {
+function erreurGoogle(r) {
   const e = r.corps && typeof r.corps === "object" && r.corps.error ? r.corps.error : {};
-  const m = String(e.message || "");
+  const details = Array.isArray(e.details) ? e.details : [];
+  const info = details.find((d) => d && typeof d.reason === "string") || {};
+  return { message: String(e.message || ""), raison: String(info.reason || ""), meta: info.metadata || {} };
+}
+
+function messageGoogle(r) {
+  const { message: m, raison } = erreurGoogle(r);
   if (r.statut === 0) return "Google ne répond pas. Réessayez dans un instant.";
   if (r.statut === 429) return "Google limite les demandes en ce moment. Réessayez dans une minute.";
-  if (r.statut === 400 && /api key/i.test(m)) return "La clé Google n'est pas valable : vérifiez le secret GOOGLE_PLACES_CLE.";
+  if (raison === "API_KEY_INVALID" || (r.statut === 400 && /api key/i.test(m))) return "La clé Google n'est pas valable : recopiez-la depuis la console Google.";
+  if (raison === "SERVICE_DISABLED" || /has not been used|is disabled/i.test(m)) return "Places API (New) n'est pas activée sur le projet Google de cette clé.";
+  if (raison === "BILLING_DISABLED" || /billing/i.test(m)) return "La facturation n'est pas active sur le projet Google de cette clé.";
+  if (raison === "API_KEY_SERVICE_BLOCKED" || /are blocked/i.test(m)) return "La clé n'autorise pas Places API (New) : ajoutez cette API à ses restrictions.";
   if (r.statut === 403 || r.statut === 401) {
     return "Google refuse la clé : vérifiez que « Places API (New) » est activée, que la clé l'autorise et que la facturation du projet est active.";
   }
   return "Google a répondu par une erreur (" + r.statut + ").";
+}
+
+// Le lien de la console Google qui corrige l'erreur, quand Google le donne. Seulement vers la console de Google.
+function lienCorrectif(r) {
+  const { message, raison, meta } = erreurGoogle(r);
+  const sur = (u) => typeof u === "string" && /^https:\/\/console\.(developers|cloud)\.google\.com\//.test(u);
+  if (sur(meta.activationUrl)) return { texte: "Activer Places API (New)", url: meta.activationUrl };
+  const m = message.match(/https:\/\/console\.(?:developers|cloud)\.google\.com\/[^\s"'<>]+/);
+  if (!m) return null;
+  const url = m[0].replace(/[.,;)]+$/, "");
+  return { texte: /billing/.test(url) || raison === "BILLING_DISABLED" ? "Activer la facturation" : "Activer Places API (New)", url };
 }
 
 async function chercherFiche(cle, requete, ref) {
@@ -276,10 +301,39 @@ function attributionsDe(place) {
 }
 
 // --- La demande -------------------------------------------------------------------------------------------------
-async function chercher(base, cle, appelant, demande, cleGoogle) {
+// La clé (le secret passe avant celle de Réglages) et l'accès de l'appelant.
+async function etatBase(base, cle, appelant) {
+  const st = await rpc(base, cle, "ap_srv_numero_etat", { p_user: appelant });
+  const ok = st.ok && st.corps && typeof st.corps === "object";
+  const secret = (Deno.env.get("GOOGLE_PLACES_CLE") || "").trim();
+  return {
+    cle: secret || (ok ? String(st.corps.cle || "").trim() : ""),
+    secret: !!secret,
+    acces: ok ? st.corps.acces === true : false,
+  };
+}
+
+async function tester(base, cle, appelant) {
+  const profil = await rpc(base, cle, "ap_srv_profil", { p_user: appelant });
+  const pr = profil.ok && profil.corps ? profil.corps : {};
+  if (pr.role !== "admin" || pr.statut !== "actif" || (pr.droit !== undefined && pr.droit !== "complet")) {
+    return reponse({ erreur: "Action réservée aux administrateurs, avec tous les droits." }, 403);
+  }
+  const et = await etatBase(base, cle, appelant);
+  if (!et.cle) return reponse({ ok: false, erreur: "Aucune clé n'est posée." });
+  // Une recherche « identifiants seuls » : gratuite, elle suffit à savoir si Google accepte la clé.
+  const r = await chercherFiche(et.cle, "Mairie de Caen, 14000 Caen", { lat: null, lon: null });
+  if (r.ok) return reponse({ ok: true });
+  return reponse({ ok: false, erreur: messageGoogle(r), lien: lienCorrectif(r) });
+}
+
+async function chercher(base, cle, appelant, demande) {
   const ficheId = texte(demande.fiche_id, 40);
   if (!/^[0-9a-f-]{36}$/i.test(ficheId)) return reponse({ erreur: "Fiche inconnue." }, 400);
-  if (!cleGoogle) return reponse({ etat: "indisponible" });
+  const et = await etatBase(base, cle, appelant);
+  if (!et.cle) return reponse({ etat: "indisponible" });
+  if (!et.acces) return reponse({ erreur: "Le numéro automatique n'est pas ouvert à votre compte." }, 403);
+  const cleGoogle = et.cle;
 
   const lim = plafonds();
   const prep = await rpc(base, cle, "ap_srv_numero_preparer", {
@@ -292,6 +346,7 @@ async function chercher(base, cle, appelant, demande, cleGoogle) {
   if (!prep.ok || !prep.corps || typeof prep.corps !== "object") return reponse({ erreur: "La base ne répond pas. Réessayez dans un instant." }, 502);
   const p = prep.corps;
   if (p.refus === "role") return reponse({ erreur: "Réservé aux apporteurs." }, 403);
+  if (p.refus === "acces") return reponse({ erreur: "Le numéro automatique n'est pas ouvert à votre compte." }, 403);
   if (p.refus === "fiche") return reponse({ erreur: "Cette fiche n'existe plus." }, 404);
   if (p.refus === "opposee") return reponse({ etat: "opposee" });
   if (p.refus === "plafond_mois") return reponse({ etat: "plafond_mois", plafond: p.plafond ?? null, reprise: p.reprise ?? null });
@@ -406,13 +461,15 @@ export async function traiter(req) {
   }
   if (!demande || typeof demande !== "object") return reponse({ erreur: "Requête illisible." }, 400);
 
-  const cleGoogle = (Deno.env.get("GOOGLE_PLACES_CLE") || "").trim();
-  // L'état ne dit que si la recherche est branchée, et les limites du jour : aucun appel à Google ni à la base.
+  // L'état : la clé est-elle posée, l'appelant a-t-il le bouton, quelles limites. Aucun appel à Google.
   if (demande.action === "etat") {
     const lim = plafonds();
-    return reponse({ disponible: !!cleGoogle, plafond_mois: lim.mois, plafond_jour: lim.jour, plafond_apporteur: lim.apporteur });
+    const et = await etatBase(base, cle, appelant);
+    return reponse({ disponible: !!et.cle && et.acces, cle_posee: !!et.cle, cle_secret: et.secret, acces: et.acces,
+      plafond_mois: lim.mois, plafond_jour: lim.jour, plafond_apporteur: lim.apporteur });
   }
-  if (demande.action === "chercher") return chercher(base, cle, appelant, demande, cleGoogle);
+  if (demande.action === "tester") return tester(base, cle, appelant);
+  if (demande.action === "chercher") return chercher(base, cle, appelant, demande);
   return reponse({ erreur: "Action inconnue." }, 400);
 }
 

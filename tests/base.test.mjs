@@ -444,6 +444,22 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'numeros_recherches'`)).rows.map((r) => r.column_name).sort();
   ok(JSON.stringify(colonnes) === JSON.stringify(['apporteur', 'facture', 'google', 'id', 'le', 'resultat']), 'le journal des recherches ne garde ni numéro ni fiche Google : ' + colonnes.join(', '));
   const n1 = await en(b1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fournil Numéro', siren: '732 829 320', ville: 'Caen', code_postal: '14000', contact: 'Léa Fournier' }));
+  // Personne n'a le bouton tant que la société ne l'a pas ouvert ; la clé se pose dans Réglages et n'en ressort jamais entière.
+  ok((await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000)).refus === 'acces', "personne n'a le bouton tant que la société ne l'a pas ouvert");
+  const et0 = await srv('ap_srv_numero_etat', b1);
+  ok(et0.cle === '' && et0.acces === false, "l'état dit : ni clé ni accès");
+  await attendErreur(en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ cle: 'pas-une-cle' })), /ne ressemble pas/, 'une clé mal formée est refusée');
+  const CLE = 'AIza' + 'B'.repeat(35);
+  const rg1 = await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ cle: '  ' + CLE + ' ', comptes: [b1, b2, admin, 'nimporte'] }));
+  ok(rg1.cle_posee && rg1.cle_fin === 'BBBB' && !JSON.stringify(rg1).includes(CLE), "la clé est gardée, l'écran n'en voit que la fin");
+  ok(rg1.comptes.length === 2 && rg1.comptes.includes(b1) && rg1.comptes.includes(b2), 'seuls des apporteurs peuvent être cochés');
+  ok(rg1.apporteurs.some((a) => a.user_id === b1 && a.nom === 'Léa Numéro'), 'la liste des apporteurs est fournie, pour cocher');
+  const et1 = await srv('ap_srv_numero_etat', b1);
+  ok(et1.cle === CLE && et1.acces === true, "la fonction lit la clé et l'accès");
+  await attendErreur(en(b1, 'ap_admin_numeros_reglages'), /Accès refusé/, 'un apporteur ne lit pas la clé');
+  await attendErreur(en(g1, 'ap_admin_numeros_enregistrer', JSON.stringify({ tous: true })), /Accès refusé/, "la gestion ne règle ni la clé ni l'accès");
+  await attendErreur(en(b1, 'ap_srv_numero_etat', b1), /permission denied/, "un compte connecté n'appelle pas l'état serveur");
+  ok(!JSON.stringify(await en(admin, 'ap_admin_reglages')).includes(CLE) && !JSON.stringify(await en(b1, 'ap_moi')).includes(CLE), 'ni les réglages de la plateforme ni le compte ne montrent la clé');
   const prep = await srv('ap_srv_numero_preparer', b1, n1.id, 150, 60, 1000);
   ok(prep.recherche > 0 && prep.siren === '732829320' && prep.code_postal === '14000' && prep.contact === 'Léa Fournier', 'la base prépare la recherche et inscrit la demande');
   ok((await srv('ap_srv_numero_preparer', b2, n1.id, 150, 60, 1000)).refus === 'fiche', "un apporteur ne cherche pas le numéro d'une fiche d'un autre");
@@ -492,6 +508,15 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   ok(st.recherches >= 1 && st.facturees >= 1 && st.trouves >= 1 && st.refusees >= 3 && /^\d{4}-\d{2}$/.test(st.mois), 'la société lit les totaux du mois');
   ok(st.cout_estime_usd === 0 && !JSON.stringify(st).includes(b1) && !JSON.stringify(st).includes(b2), "sous 1 000 lectures, le coût est nul, et aucun apporteur n'apparaît");
   await attendErreur(en(b1, 'ap_admin_numeros'), /Accès refusé/, "un apporteur ne lit pas les totaux");
+  // Tous les apporteurs d'un coup, puis la clé retirée : le bouton disparaît pour tout le monde.
+  const b3 = await inviter('numero3@exemple.fr', { role: 'apporteur', nom: 'Zoé Numéro' });
+  const n4 = await en(b3, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Troisième Fournil', siren: '552 100 554', ville: 'Caen' }));
+  ok((await srv('ap_srv_numero_preparer', b3, n4.id, 150, 60, 1000)).refus === 'acces', 'un apporteur non coché reste sans bouton');
+  await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ tous: true }));
+  ok((await srv('ap_srv_numero_etat', b3)).acces === true && (await srv('ap_srv_numero_etat', admin)).acces === false, 'ouvert à tous : chaque apporteur, jamais un administrateur');
+  const rg2 = await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ cle: '' }));
+  ok(rg2.cle_posee === false && (await srv('ap_srv_numero_etat', b3)).cle === '', 'la clé retirée, plus rien ne part vers Google');
+  await en(b3, 'ap_carnet_supprimer', n4.id);
   await attendErreur(rpc('anon', null, 'ap_admin_numeros'), /permission denied/, 'anon non plus');
   await en(b1, 'ap_carnet_supprimer', n1.id);
   await en(b2, 'ap_carnet_supprimer', n2.id);
