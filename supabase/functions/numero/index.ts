@@ -145,7 +145,7 @@ const METIERS = new Set(["boulangerie", "patisserie", "boucherie", "charcuterie"
   "pompes", "funebres", "jardin", "jardins", "paysage", "paysagiste", "piscine", "piscines", "energie", "habitat"]);
 
 function normaliser(t) {
-  return String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function mots(t) {
