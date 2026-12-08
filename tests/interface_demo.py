@@ -125,6 +125,18 @@ def parcours_apporteur(page, suffixe):
     expect(page.get_by_text("ce lead serait refusé")).to_be_visible()
     page.get_by_label("Fin de son engagement").fill(mois_dans(3))
     expect(page.get_by_text("Il lui reste 3 mois : vous pouvez transmettre.")).to_be_visible()
+    # La question qui peut rendre le lead intraitable : sans réponse rien ne part, « Oui » bloque et propose de clore la fiche.
+    verif = page.get_by_role("group", name=re.compile("commercial de l.opérateur le suit-il"))
+    page.get_by_role("button", name="Transmettre le lead").click()
+    expect(page.get_by_text("Posez la question avant de transmettre")).to_be_visible()
+    verif.get_by_role("button", name="Oui", exact=True).click()
+    expect(page.get_by_text("Suivie par un commercial de l’opérateur : ce lead serait intraitable.")).to_be_visible()
+    expect(page.get_by_role("button", name="Clore la fiche")).to_be_visible()
+    page.get_by_role("button", name="Transmettre le lead").click()
+    expect(page.locator(".erreur-form")).to_contain_text("ce lead serait intraitable. Ne le transmettez pas.")
+    capture(page, f"08b-transmettre-intraitable-{suffixe}")
+    verif.get_by_role("button", name="Non", exact=True).click()
+    expect(page.get_by_role("button", name="Clore la fiche")).to_have_count(0)
     capture(page, f"08-transmettre-{suffixe}")
     page.get_by_role("button", name="Transmettre le lead").click()
     expect(page.get_by_role("heading", name="Lead déjà transmis")).to_be_visible()
@@ -273,6 +285,24 @@ def parcours_admin(page, suffixe):
     page.get_by_role("button", name="Enregistrer").click()
     expect(page.get_by_text("Lead mis à jour.")).to_be_visible()
     capture(page, f"21-admin-lead-{suffixe}")
+    # Intraitable : les raisons prévues par la mission remplissent le motif, qui est obligatoire.
+    page.get_by_label("Statut", exact=True).select_option("intraitable")
+    motifs = page.get_by_role("group", name="Raisons prévues")
+    expect(motifs).to_be_visible()
+    page.get_by_label("Motif", exact=True).fill("")
+    page.get_by_role("button", name="Enregistrer").click()
+    expect(page.get_by_text("Dites pourquoi ce lead est intraitable : l’apporteur le lira.")).to_be_visible()
+    motifs.get_by_role("button", name="Suivie par un commercial de l’opérateur").click()
+    expect(page.get_by_label("Motif", exact=True)).to_have_value("Suivie par un commercial de l'opérateur")
+    page.get_by_label("Statut", exact=True).select_option("signe")
+    expect(motifs).to_be_hidden()
+    # La mesure : les intraitables selon l'âge de l'entreprise, sur les leads tranchés (fictifs).
+    page.goto(URL + "#/a/leads")
+    mesure = page.get_by_role("table", name="Intraitables selon l’âge de l’entreprise")
+    expect(mesure.locator("tr", has_text="Plus de deux ans")).to_contain_text("50 %")
+    expect(mesure.locator("tr", has_text="Moins d’un an")).to_contain_text("0 %")
+    mesure.scroll_into_view_if_needed()
+    capture(page, f"28-admin-mesure-intraitables-{suffixe}")
 
     page.locator(".onglets").get_by_text("Missions").click()
     page.get_by_role("link", name="Nouvelle mission").first.click()
@@ -339,6 +369,21 @@ def parcours_client(page, suffixe):
     page.get_by_role("button", name="RDV tenu").click()
     expect(page.get_by_text("Statut enregistré : RDV tenu.")).to_be_visible()
     capture(page, f"31-client-lead-{suffixe}")
+    # Un lead suivi par un commercial de l'opérateur : classé intraitable, motif obligatoire, raisons prévues.
+    page.goto(URL + "#/c/leads")
+    page.get_by_role("button", name="Tous").click()
+    page.get_by_role("link", name="Électricité Leroy").click()
+    page.get_by_role("button", name="Intraitable", exact=True).click()
+    dlg = page.locator("dialog", has_text="Lead intraitable")
+    expect(dlg.get_by_label("Motif", exact=True)).to_have_value("Suivie par un commercial de l'opérateur")
+    dlg.get_by_label("Motif", exact=True).fill("")
+    dlg.get_by_role("button", name="Classer intraitable").click()
+    expect(dlg.get_by_text("Dites pourquoi : l’apporteur le lira.")).to_be_visible()
+    dlg.get_by_role("button", name="Suivie par un commercial de l’opérateur").click()
+    capture(page, f"32-client-intraitable-{suffixe}")
+    dlg.get_by_role("button", name="Classer intraitable").click()
+    expect(page.get_by_text("Statut enregistré : Intraitable.")).to_be_visible()
+    expect(page.locator(".badge", has_text="Intraitable").first).to_be_visible()
 
 
 
@@ -584,7 +629,7 @@ def parcours_recherche(page, suffixe):
     page.goto(URL + "#/demarrer")
     expect(page.get_by_role("heading", name="Prise en main", level=1)).to_be_visible()
     page.get_by_text("4. Les questions clés").click()
-    expect(page.get_by_text("A-t-il déjà un conseiller attitré chez son opérateur ?")).to_be_visible()
+    expect(page.get_by_text("Un commercial de l’opérateur le suit-il personnellement ?")).to_be_visible()
     capture(page, f"43-prise-en-main-{suffixe}")
 
     page.goto(URL + "#/fiche/nouvelle")
@@ -681,6 +726,7 @@ def parcours_jeu(page, suffixe):
     page.get_by_label("Téléphone", exact=True).fill("06 39 98 55 44")
     page.get_by_label("Quand le rappeler ?").fill("Jeudi vers 14 h")
     page.get_by_role("tab", name="Non", exact=True).click()
+    page.get_by_role("group", name=re.compile("commercial de l.opérateur le suit-il")).get_by_role("button", name="Non", exact=True).click()
     page.get_by_label("Le besoin").fill("Une ligne fixe et la fibre pour l’ouverture de l’atelier.")
     page.locator('label.case input[type="checkbox"]').check()
     page.get_by_role("button", name="Transmettre le lead").click()
@@ -729,6 +775,33 @@ def parcours_rappel(page, suffixe):
     capture(page, f"53-rappel-{suffixe}")
     dlg.get_by_role("button", name="Annuler").click()
     expect(dlg).to_have_count(0)
+
+
+def parcours_intraitable(page, suffixe):
+    # Un commercial de l'opérateur suit déjà l'entreprise : l'issue clôt la fiche, qui quitte la file.
+    choisir_role(page, "Apporteur d’affaires")
+    page.locator(".onglets").get_by_text("Carnet").click()
+    page.get_by_role("link", name="Cabinet Lefèvre").click()
+    page.get_by_role("link", name="Guide d’appel").click()
+    expect(page.get_by_role("heading", name="Cabinet Lefèvre", level=1)).to_be_visible()
+    page.get_by_role("button", name="Noter l’issue de l’appel").click()
+    dlg = page.locator("dialog", has_text="Comment s’est passé l’appel ?")
+    expect(dlg.get_by_role("button", name=re.compile("^Suivie par un commercial de l’opérateur"))).to_be_visible()
+    capture(page, f"54-issue-intraitable-{suffixe}")
+    dlg.get_by_role("button", name="Fermer", exact=True).click()
+    expect(dlg).to_have_count(0)
+    page.get_by_role("tab", name="Questions").click()
+    groupe = page.get_by_role("group", name=re.compile("commercial de l.opérateur le suit-il"))
+    groupe.get_by_role("button", name="Oui", exact=True).click()
+    expect(page.get_by_text("Suivie par un commercial de l’opérateur : lead intraitable pour Télécoms Exemple.")).to_be_visible()
+    capture(page, f"55-question-intraitable-{suffixe}")
+    page.get_by_role("button", name="Clore la fiche").click()
+    expect(page.get_by_text("Fiche close : intraitable pour Télécoms Exemple.")).to_be_visible()
+    # Sans recharger la page : la démonstration repartirait de zéro.
+    page.evaluate("location.hash = '#/carnet'")
+    closes = page.locator(".carnet-repli-closes")
+    closes.locator("summary").click()
+    expect(closes.locator(".ligne", has_text="Cabinet Lefèvre")).to_contain_text("Intraitable")
 
 
 def parcours_droits(page, suffixe):
@@ -852,7 +925,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel):
+        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel, parcours_intraitable):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()

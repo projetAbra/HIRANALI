@@ -41,6 +41,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 | `supabase/migrations/0016_horodatage_planification.sql` | Chaque minute, s'il reste des leads sans jeton, la base réveille la fonction `horodatage` (pg_cron, pg_net). L'adresse du projet y est écrite : à adapter pour un autre projet. |
 | `supabase/migrations/0017_numeros.sql` | Le journal des recherches de numéro : l'issue et la date, jamais le numéro ; les limites du jour (plateforme et apporteur), l'opposition notée dans n'importe quel carnet, les totaux du mois pour la société. Se rejoue sans risque. |
 | `supabase/migrations/0018_file_appels.sql` | Une entreprise suivie par un seul apporteur à la fois (refus d'un second ajout, sans jamais dire qui la suit), l'âge maximal de l'offre d'une mission, la statistique anonyme des issues d'appel (secteur, heure, décroché ou non), l'historique court des essais d'une fiche, les dates de création reprises des notes. |
+| `supabase/migrations/0019_intraitables.sql` | Les leads intraitables : la réponse qui exclut un lead, posée et contrôlée au dépôt, la fiche close « intraitable » pendant l'appel, le classement « intraitable » avec motif obligatoire, l'entreprise écartée pour tous les apporteurs du client pendant 24 mois, la date de création de l'entreprise gardée sur le lead. |
 | `supabase/functions/comptes/index.ts` | Création et réinitialisation des accès (clé secrète, réservée aux admins). |
 | `supabase/functions/push/index.ts` | L'envoi des notifications, chiffrées de bout en bout (Web Push, RFC 8291 et 8292), sans bibliothèque. |
 | `supabase/functions/numero/index.ts` | Le numéro d'une entreprise du carnet, lu sur Google Maps (Places API) au moment où l'apporteur le demande : annuaire public d'abord, puis une recherche gratuite et une lecture de fiche, contrôle du code postal et du nom. Rien n'est gardé. |
@@ -56,7 +57,7 @@ Démonstration avec des données fictives : ajouter `?demo` à l'adresse.
 
 ## Mise en service
 
-1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0018` (SQL Editor, ou `supabase db push`).
+1. **Base.** Appliquer les migrations dans l'ordre, de `0001` à `0019` (SQL Editor, ou `supabase db push`).
 2. **Fonctions.** Déployer `comptes`, `push`, `horodatage` et `numero` sans vérification automatique du jeton : `supabase functions deploy comptes --no-verify-jwt`, de même pour les trois autres. Chaque fonction fait le contrôle elle-même ; `horodatage` ne fait que traiter la file d'attente.
 3. **Premier admin.** Inscrire son adresse dans les réglages, puis créer le compte dans le tableau de bord (Authentication, Users, Add user, Auto Confirm) :
    ```sql
@@ -159,6 +160,16 @@ Google exige que toute application qui utilise Places API publie des conditions 
 - **L'offre des jeunes entreprises.** Une mission peut réserver son offre aux entreprises de moins de N mois (24 pour la mission télécoms). Dans les trois derniers mois, la recherche, le carnet et la session affichent « Offre jusqu'au … » et passent ces entreprises en tête, la date la plus proche d'abord ; le guide d'appel le dit comme un vrai délai. La date de création vient de l'annuaire ; pour les fiches déjà au carnet, elle est reprise des notes écrites par la recherche.
 - **Une file qui apprend.** Chaque appel noté envoie à une statistique commune le secteur de l'entreprise (section NAF), l'heure de Paris et s'il y a eu quelqu'un au bout du fil : ni apporteur, ni fiche, ni entreprise. La file range ensuite les fiches à appeler : les recommandées (la plus fraîche d'abord), les offres qui expirent, les secteurs qui décrochent le mieux à l'heure où l'on appelle, puis les signes repérés à la recherche ; à égalité, la fiche laissée de côté depuis le plus longtemps. Avec peu d'appels, l'estimation reste proche de la moyenne : l'ordre ne bouge pas sur trois essais. Cinq essais sans réponse depuis le dernier décroché, à trois moments de la journée au moins, sortent une fiche de la file (« Injoignables pour l'instant ») ; elle y revient 30 jours après le dernier essai.
 - **La recommandation.** Le formulaire de transmission rappelle de demander, avant de raccrocher, un autre dirigeant qui vient de s'installer. Après la transmission, la fenêtre permet de l'ajouter au carnet, avec l'annuaire pour le retrouver. La fiche porte « Recommandée par … », passe en tête de la file, et son guide dit s'il faut citer la personne (elle l'a accepté) ou n'en rien dire.
+
+## Les leads intraitables (décembre 2026)
+
+- **La règle.** Un client peut ne pas pouvoir traiter certaines entreprises, quelle que soit leur envie : pour la mission télécoms, celles qu'un commercial de l'opérateur suit déjà. Dans l'éditeur de mission, une question oui/non ou à choix peut porter la réponse qui rend le lead intraitable, avec une raison courte (« Suivie par un commercial de l'opérateur »).
+- **Pendant l'appel.** Dans le guide, cette réponse affiche tout de suite que le lead serait refusé et propose de clore la fiche ; l'issue de l'appel porte la même raison. La fiche close passe en « Intraitable ».
+- **Avant de transmettre.** Le formulaire pose la question si elle ne l'a pas été : sans réponse, rien ne part ; avec la réponse qui exclut, non plus. La base refuse de son côté, et refuse aussi un nouveau lead d'une entreprise déjà jugée intraitable pour ce client.
+- **La vérification.** Ce que l'apporteur ne peut pas savoir (le dirigeant ignore parfois qu'il est suivi), la société ou le client le vérifient : « Intraitable » s'ajoute aux décisions, avec un motif obligatoire que l'apporteur lit et des motifs prévus qui le remplissent d'un geste.
+- **Pour tous.** Une entreprise jugée intraitable, par un lead classé ainsi ou une fiche close ainsi, sort des recherches et des carnets de tous les apporteurs du même client pendant 24 mois (« Intraitable pour ce client »), sans dire par qui.
+- **La mesure.** Chaque lead garde la date de création de l'entreprise. La page des leads de la société montre la part d'intraitables selon l'âge au dépôt (moins d'un an, un à deux ans, plus de deux ans), sur les leads tranchés : de quoi vérifier que les jeunes entreprises sont bien plus souvent traitables. Sous 30 leads par tranche, la part reste indicative.
+- **Au passage.** Le guide écrit la fiche une requête après l'autre : une sauvegarde des réponses partie juste avant l'issue ne peut plus remettre l'ancienne étape par-dessus.
 
 ## Le dessin de l'interface : le Registre
 

@@ -589,6 +589,10 @@ form.fige .saisie { opacity: .92; }
 .cles { display: grid; grid-template-columns: minmax(116px, auto) 1fr; gap: 10px 18px; font-size: 15px; }
 .cles dt { color: var(--texte-3); font-weight: 520; }
 .cles dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* Des questions longues : la question au-dessus de sa réponse, qui n'est jamais écrasée en colonne d'une lettre. */
+.cles.cles-questions { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.cles.cles-questions dd { margin-bottom: 10px; }
+.cles.cles-questions dd:last-child { margin-bottom: 0; }
 
 /* Historique : une frise de registre */
 .frise { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -1277,10 +1281,10 @@ dialog.sacre::backdrop { background: rgba(3, 6, 12, .86); -webkit-backdrop-filte
 .modeles > span { margin-right: 2px; }
 a.puce { display: inline-flex; align-items: center; text-decoration: none; }
 .decisions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.decisions > :first-child, .decisions > :last-child:nth-child(2) { grid-column: 1 / -1; }
+.decisions > :first-child, .decisions > :last-child:nth-child(2), .decisions > :last-child:nth-child(even) { grid-column: 1 / -1; }
 @media (min-width: 560px) {
   .decisions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .decisions > :first-child, .decisions > :last-child:nth-child(2) { grid-column: auto; }
+  .decisions > :first-child, .decisions > :last-child:nth-child(2), .decisions > :last-child:nth-child(even) { grid-column: auto; }
 }
 @media (max-width: 559px) { .entete-page > .actions > .btn-plat { flex-basis: 100%; } .actions > .btn-primaire:only-child { flex: 1; } }
 
@@ -3313,7 +3317,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   }
   function telLien(t) { var c = String(t || "").replace(/[^\d+]/g, ""); return c ? "tel:" + c : null; }
   function normaliser(t) { return String(t || "").toLowerCase().replace(/[\u2019\u2018]/g, "'").normalize("NFD").replace(/[̀-ͯ]/g, ""); }
-  function debounce(fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; }
+  function debounce(fn, ms) { var t, d = function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; d.annuler = function () { clearTimeout(t); }; return d; }
   function lire(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function ecrire(k, v) { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   var reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3934,7 +3938,16 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
   // Une entreprise prise ailleurs, telle que la base la décrit (sans jamais dire par qui).
   var AILLEURS = { suivie: "Déjà suivie par un autre apporteur", transmise: "Déjà transmise pour cette mission", opposee: "Ne veut plus être appelée" };
-  var AILLEURS_CODES = { HN001: "suivie", HN002: "opposee", HN003: "transmise" };
+  var AILLEURS_CODES = { HN001: "suivie", HN002: "opposee", HN003: "transmise", HN004: "intraitable" };
+  AILLEURS.intraitable = "Intraitable pour ce client";
+  // Les questions d'une mission dont une réponse rend le lead intraitable (champ « bloque »), et ce qu'on en dit.
+  function questionsBloquantes(m) {
+    return ((m && m.questions) || []).filter(function (q) { return q && String(q.bloque || "").trim() && (q.type === "oui_non" || q.type === "choix"); });
+  }
+  function reponseBloque(q, v) { return !!String(v || "").trim() && String(v).trim().toLowerCase() === String(q.bloque || "").trim().toLowerCase(); }
+  function raisonsIntraitable(m) {
+    return questionsBloquantes(m).map(function (q) { return String(q.raison || "").trim() || q.libelle; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
+  }
 
   // L'offre d'une mission réservée aux jeunes entreprises : la date à laquelle l'entreprise n'y aura plus droit,
   // et seulement si elle tombe dans les trois prochains mois (c'est alors un vrai délai à dire au téléphone).
@@ -4197,13 +4210,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
   var STATUTS = {
     recu: ["Reçu", "bleu"], recevable: ["Validé", "vert"], doublon: ["Déjà transmis", "gris"],
-    deja_connu: ["Déjà connu du client", "gris"], hors_cible: ["Hors cible", "gris"], rdv_tenu: ["RDV tenu", "bleu"],
+    deja_connu: ["Déjà connu du client", "gris"], hors_cible: ["Hors cible", "gris"], intraitable: ["Intraitable", "gris"], rdv_tenu: ["RDV tenu", "bleu"],
     signe: ["Signé", "vert-plein"], perdu: ["Sans suite", "gris"], annule: ["Vente annulée", "rouge"]
   };
   var STATUTS_APPORTEUR = { recu: "Reçu, en vérification" };
   var ETAPES = {
     a_appeler: ["À appeler", "bleu"], a_rappeler: ["À rappeler", "jaune"], interesse: ["Intéressé", "orange"],
-    transmis: ["Transmis", "vert"], pas_interesse: ["Pas intéressé", "gris"], ne_plus_appeler: ["Ne plus appeler", "rouge"]
+    transmis: ["Transmis", "vert"], pas_interesse: ["Pas intéressé", "gris"], ne_plus_appeler: ["Ne plus appeler", "rouge"],
+    intraitable: ["Intraitable", "gris"]
   };
   var COMMISSIONS = { a_venir: "À venir", due: "Due", payee: "Payée", reprise: "Reprise", annulee: "Annulée" };
   var FACTURATION = { a_venir: "À venir", a_facturer: "À facturer", facture: "Facturé", encaisse: "Encaissé", annule: "Annulé" };
@@ -4246,7 +4260,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     });
   }
   var EN_COURS = ["recu", "recevable", "rdv_tenu"];
-  var SANS_SUITE = ["doublon", "deja_connu", "hors_cible", "perdu", "annule"];
+  var SANS_SUITE = ["doublon", "deja_connu", "hors_cible", "intraitable", "perdu", "annule"];
 
   function badgeStatut(s, pourApporteur) {
     var x = STATUTS[s] || [s, "gris"];
@@ -4573,6 +4587,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     depot({ societe: "Boulangerie Martin", contact: "Sophie Martin", telephone: "06 39 98 20 01", ville: "Caen", apporteur: a2.user_id, depose_le: il(20), statut: "signe", montant_client: 450, facturation: "facture", commission: 190, commission_statut: "due" },
       [["recu", "", il(20), "apporteur"], ["recevable", "", il(19), "client"], ["signe", "", il(11), "client"]]);
 
+    depot({ societe: "Garage des Lilas", siren: "900000003", contact: "Marc Lebrun", telephone: "06 39 98 21 07", ville: "Bayeux", apporteur: a2.user_id, depose_le: il(9), creneaux: "Lundi après-midi", concurrent: "non", statut: "intraitable", motif: "Suivie par un commercial de l'opérateur",
+      reponses: [{ id: "conseiller", question: "Un commercial de l'opérateur le suit-il personnellement ?", reponse: "Non" }] },
+      [["recu", "", il(9), "apporteur"], ["intraitable", "Suivie par un commercial de l'opérateur", il(8), "client"]]);
+    // L'âge des entreprises au dépôt, fictif lui aussi.
+    [["Pharmacie du Port", 7], ["Menuiserie Vasseur", 5], ["Coiffure Élégance", 16], ["Plomberie Normande", 30], ["Optique Centrale", 20], ["Café des Arts", 3], ["Électricité Leroy", 11], ["Boulangerie Martin", 9], ["Garage des Lilas", 41]].forEach(function (x) {
+      db.depots.filter(function (d) { return d.societe === x[0]; }).forEach(function (d) { d.creation = moisAvant(x[1]); });
+    });
+
     // Journal d'activité fictif : cinq semaines d'appels, un jour sans, une journée en cours.
     db.activite = {};
     function noterActivite(uid, quand2, appels, ajouts, leads) {
@@ -4611,9 +4633,17 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       var autres = db.carnet.filter(function (x) { return x.siren === sn && x.apporteur !== user; }), maint = Date.now(), mois = 30 * jour;
       if (autres.some(function (x) { return x.etape === "ne_plus_appeler"; })) return "opposee";
       var m = mission ? missionDe(mission) : null;
+      if (m && intraitableDemo(sn, m)) return "intraitable";
       if (m && db.depots.some(function (d) { return d.mission_id === m.id && d.siren === sn && d.apporteur !== user && d.statut !== "doublon" && Date.parse(d.depose_le) > maint - m.anteriorite_mois * 30.44 * jour; })) return "transmise";
       if (autres.some(function (x) { var pr = profilDe(x.apporteur); return pr && pr.statut === "actif" && ((x.dernier_appel && Date.parse(x.dernier_appel) > maint - mois) || (x.etape === "a_rappeler" && x.rappel_le && Date.parse(x.rappel_le) > maint - mois)); })) return "suivie";
       return "";
+    }
+    // Intraitable pour le client de la mission : un lead classé ainsi, ou une fiche close ainsi, depuis moins de 24 mois.
+    function intraitableDemo(sn, m) {
+      if (!sn || !m) return false;
+      var limite = Date.now() - 24 * 30.44 * jour;
+      return db.depots.some(function (d) { var md = missionDe(d.mission_id); return md && md.client_id === m.client_id && d.siren === sn && d.statut === "intraitable" && Date.parse(d.maj_le || d.depose_le) > limite; })
+        || db.carnet.some(function (x) { var mc = x.mission_id ? missionDe(x.mission_id) : null; return mc && mc.client_id === m.client_id && x.siren === sn && x.etape === "intraitable" && Date.parse(x.maj_le || x.cree_le) > limite; });
     }
     function suitLuiMeme(f) { var maint = Date.now(), mois = 30 * jour; return (f.dernier_appel && Date.parse(f.dernier_appel) > maint - mois) || (f.etape === "a_rappeler" && f.rappel_le && Date.parse(f.rappel_le) > maint - mois); }
     function clientDe(cid) { return db.clients.find(function (c) { return c.id === cid; }); }
@@ -4719,6 +4749,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (!f && sn && ["a_appeler", "a_rappeler", "interesse"].indexOf(p.etape || "a_appeler") >= 0) {
           var pris = ailleursDemo(sn, compte.user_id, p.mission_id || null);
           if (pris === "opposee") throw new ErreurApi("Cette entreprise a demandé à ne plus être appelée.", "HN002", 400);
+          if (pris === "intraitable") throw new ErreurApi("Cette entreprise a été jugée intraitable pour ce client : un lead serait refusé.", "HN004", 400);
           if (pris === "transmise") throw new ErreurApi("Cette entreprise a déjà été transmise pour cette mission : un nouveau lead serait refusé.", "HN003", 400);
           if (pris === "suivie") throw new ErreurApi("Un autre apporteur suit déjà cette entreprise. Elle redevient libre 30 jours après son dernier appel ou son rappel prévu.", "HN001", 400);
         }
@@ -4746,6 +4777,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         exiger(["apporteur", "admin"]);
         var m = missionDe(a.p_mission); if (!m) throw new ErreurApi("Mission introuvable.", "P0002", 404);
         if (!missionOuverte(m)) throw new ErreurApi("Cette mission ne vous est pas ouverte.", "42501", 403);
+        if (intraitableDemo(siren(a.p_siren), m)) return { libre: false, intraitable: true };
         return anterieur(m, siren(a.p_siren), telCle(a.p_telephone)) ? { libre: false, mois: m.anteriorite_mois } : { libre: true };
       },
       ap_deposer: function (a) {
@@ -4768,9 +4800,18 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (conc === "oui" && !finM) throw new ErreurApi("Indiquez le mois de fin de son engagement.", "22023", 400);
           if (conc === "oui" && moisRestants(finM) >= m.engagement_mois_max) throw new ErreurApi("Il lui reste " + moisRestants(finM) + " mois d'engagement : ce n'est pas un bon rendez-vous. Notez plutôt de le rappeler quand il lui restera moins de " + m.engagement_mois_max + " mois.", "22023", 400);
         }
+        var repsD = Array.isArray(p.reponses) ? p.reponses : [];
+        questionsBloquantes(m).forEach(function (q) {
+          var r = repsD.filter(function (x) { return x && String(x.reponse || "").trim() && (x.id === q.id || x.question === q.libelle); })[0];
+          if (!r) throw new ErreurApi("Posez cette question avant de transmettre : « " + q.libelle + " »", "22023", 400);
+          if (reponseBloque(q, r.reponse)) throw new ErreurApi((q.raison || q.libelle) + " : ce lead serait intraitable pour le client. Ne le transmettez pas.", "HN004", 400);
+        });
+        if (siren(p.siren) && intraitableDemo(siren(p.siren), m)) throw new ErreurApi("Cette entreprise a été jugée intraitable pour ce client : un nouveau lead serait refusé.", "HN004", 400);
+        var creaD = p.creation && !isNaN(Date.parse(p.creation)) && String(p.creation).slice(0, 10) <= new Date().toISOString().slice(0, 10) ? String(p.creation).slice(0, 10) : null;
+        if (!creaD && p.carnet_id) { var fCrea = db.carnet.find(function (x) { return x.id === p.carnet_id && x.apporteur === compte.user_id; }); if (fCrea && fCrea.creation) creaD = fCrea.creation; }
         var ant = anterieur(m, siren(p.siren), telCle(p.telephone));
         numero++;
-        var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, depose_le: new Date().toISOString(), type: "rappel", rdv_le: null, rdv_mode: null, concurrent: conc, fin_engagement: finM ? finM + "-01" : null, rappel_avant: new Date(Date.now() + (m.rappel_heures || 72) * 36e5).toISOString(), creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
+        var d = { id: nid(), numero: numero, mission_id: m.id, apporteur: compte.user_id, carnet_id: p.carnet_id || null, creation: creaD, depose_le: new Date().toISOString(), type: "rappel", rdv_le: null, rdv_mode: null, concurrent: conc, fin_engagement: finM ? finM + "-01" : null, rappel_avant: new Date(Date.now() + (m.rappel_heures || 72) * 36e5).toISOString(), creneaux: p.creneaux || "", societe: p.societe, siren: siren(p.siren), contact: p.contact, fonction: p.fonction || "", telephone: p.telephone, email: p.email || "", adresse: p.adresse || "", code_postal: p.code_postal || "", ville: p.ville || "", activite: p.activite || "", besoin: p.besoin || "", reponses: p.reponses || [], commentaire: p.commentaire || "", accord_prospect: true, statut: ant ? "doublon" : "recu", motif: "", note_interne: "", anteriorite_de: ant ? ant.id : null, montant_client: null, facturation: "a_venir", commission: null, commission_statut: "a_venir", commission_payee_le: null, maj_le: new Date().toISOString() };
         d.horodatage_pret = Date.now() + 1800;
         db.depots.push(d);
         if (d.statut === "recu") noterActivite(compte.user_id, new Date(), 0, 0, 1);
@@ -4813,6 +4854,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (droitDemo(compte) !== "validation") throw new ErreurApi("Accès refusé : votre accès est en lecture seule.", "42501", 403);
         var d = db.depots.find(function (x) { return x.id === a.p_id && missionDe(x.mission_id).client_id === compte.client_id && x.statut !== "doublon"; });
         if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
+        if (a.p_statut === "intraitable" && !String(a.p_motif || "").trim()) throw new ErreurApi("Dites pourquoi ce lead est intraitable : l'apporteur le lira.", "22023", 400);
         d.statut = a.p_statut; d.motif = String(a.p_motif || "").trim(); d.maj_le = new Date().toISOString();
         db.evenements.push({ id: db.evenements.length + 1, depot_id: d.id, statut: d.statut, motif: d.motif, le: d.maj_le, par: compte.user_id, par_role: "client" });
         return { id: d.id, statut: d.statut };
@@ -4834,6 +4876,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         exigerDroit(["complet", "gestion"]);
         var d = db.depots.find(function (x) { return x.id === a.p_id; }); if (!d) throw new ErreurApi("Lead introuvable.", "P0002", 404);
         var p = a.p || {}, avant = d.statut, motifAvant = d.motif;
+        if (p.statut === "intraitable" && avant !== "intraitable" && !String("motif" in p ? p.motif : d.motif || "").trim()) throw new ErreurApi("Dites pourquoi ce lead est intraitable : l'apporteur le lira.", "22023", 400);
         if (droitDemo(compte) !== "complet" && ARGENT.some(function (k) { return k in p; })) throw new ErreurApi("Accès refusé : les montants sont réservés à l'administrateur.", "42501", 403);
         ["statut", "motif", "note_interne", "facturation", "commission_statut"].forEach(function (k) { if (k in p) d[k] = p[k]; });
         ["montant_client", "commission"].forEach(function (k) { if (k in p) d[k] = p[k] === "" || p[k] === null ? null : Number(p[k]); });
@@ -5158,14 +5201,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     m.titre = "Jeunes entreprises : télécoms et internet";
     m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1; m.rappel_heures = 72; m.engagement_mois_max = 6; m.offre_age_max_mois = 24;
     m.resume = "Votre client est un revendeur agréé d'un grand opérateur. Il équipe les TPE et les petites PME : internet et fibre, forfaits mobiles, standard téléphonique, wifi, réseau et cybersécurité. Priorité aux entreprises de moins de deux ans, à qui s'applique 30 % de remise pendant un an.";
-    m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes, sans conseiller attitré chez leur opérateur\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
-    m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller de {client}, au moment qu'il a choisi : {client} s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un opérateur concurrent : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé par {client}\n- SIREN vérifié, entreprise active";
-    m.interdits = "- Ne jamais dire que vous appelez de la part de l'opérateur : vous travaillez avec {client}, revendeur agréé\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers. Notez le moment souhaité : {client} rappelle sous {delai}\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un concurrent : notez de le rappeler plus tard\n- Ne jamais critiquer l'opérateur actuel";
+    m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes\n- Dans tous les cas, pas suivies par un commercial de l'opérateur. Déjà clientes de l'opérateur, c'est possible : le conseiller fait évoluer leur offre\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
+    m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller de {client}, au moment qu'il a choisi : {client} s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un opérateur concurrent : il lui reste moins de six mois d'engagement\n- L'entreprise n'est pas suivie par un commercial de l'opérateur. Après vérification, un lead suivi est classé intraitable\n- Il a donné son accord pour être rappelé par {client}\n- SIREN vérifié, entreprise active";
+    m.interdits = "- Ne jamais dire que vous appelez de la part de l'opérateur : vous travaillez avec {client}, revendeur agréé\n- Ne citer que l'offre décrite ici : 30 % de remise pendant un an, pour les entreprises de moins de deux ans\n- Aucun prix en euros, aucune économie chiffrée, aucune négociation\n- Ne jamais fixer d'heure de rendez-vous : vous n'avez pas l'agenda des conseillers. Notez le moment souhaité : {client} rappelle sous {delai}\n- Ne pas transmettre un prospect à qui il reste six mois d'engagement ou plus chez un concurrent : notez de le rappeler plus tard\n- Ne pas transmettre une entreprise suivie par un commercial de l'opérateur : elle serait classée intraitable\n- Ne jamais critiquer l'opérateur actuel";
     m.presentation = "Je m'appelle {prenom}, je suis apporteur d'affaires indépendant. Je travaille avec {client}, revendeur agréé d'un grand opérateur, qui équipe les jeunes entreprises en internet, mobile et téléphonie.";
     m.questions = [
       { id: "decideur", libelle: "Qui choisit les abonnements ?", type: "texte", aide: "Prénom, nom et fonction" },
       { id: "equipement", libelle: "Équipement actuel", type: "choix", choix: ["Rien encore", "Forfaits personnels", "Box grand public", "Offre pro du même opérateur", "Offre pro d'un concurrent"], aide: "Chez un concurrent : demandez la fin de son engagement" },
-      { id: "conseiller", libelle: "A-t-il déjà un conseiller attitré chez son opérateur ?", type: "oui_non", aide: "" },
+      { id: "conseiller", libelle: "Un commercial de l'opérateur le suit-il personnellement ?", type: "oui_non", aide: "Un commercial dédié, qui l'appelle ou passe le voir. La boutique et le service client ne comptent pas.", bloque: "Oui", raison: "Suivie par un commercial de l'opérateur" },
       { id: "lignes", libelle: "Combien de lignes mobiles, aujourd'hui et dans six mois ?", type: "texte", aide: "" },
       { id: "internet", libelle: "Internet au local", type: "choix", choix: ["Fibre", "ADSL ou 4G", "Pas de local", "Ne sait pas"], aide: "" },
       { id: "besoins", libelle: "Ce dont il a parlé", type: "texte", aide: "Standard, wifi pour les clients, sécurité, travail à distance, deuxième site, embauche" },
@@ -5174,14 +5217,21 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     ];
     m.trame[3] = { titre: "Présenter l'offre", texte: "Si je vous appelle, c'est que {client}, revendeur agréé d'un grand opérateur, applique une offre aux entreprises de moins de deux ans : 30 % de remise pendant un an sur les solutions télécoms, internet, mobile et standard. Un conseiller regarde ce qu'il vous faut vraiment et vous dit ce que ça donne pour vous.",
       conseil: "Citez l'offre telle qu'elle est écrite, rien de plus. Les prix en euros, c'est le conseiller.",
-      relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nVous appelez de la part de l'opérateur ? => Non. Je suis indépendant, et je travaille avec {client}, un revendeur agréé : les offres sont celles de l'opérateur, avec un conseiller {client} comme interlocuteur.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place." };
+      relances: "C'est combien ? => L'offre, c'est 30 % de remise pendant un an. Le montant dépend de ce qu'il vous faut, et c'est le conseiller qui le calcule. Moi, je vous mets en relation.\nVous appelez de la part de l'opérateur ? => Non. Je suis indépendant, et je travaille avec {client}, un revendeur agréé : les offres sont celles de l'opérateur, avec un conseiller {client} comme interlocuteur.\nIl y a un engagement ? => Le conseiller vous donnera les conditions exactes, par écrit. Je ne veux rien vous promettre à sa place.\nJe suis déjà chez cet opérateur => Le conseiller regarde ce que vous avez, vous dit ce qui peut évoluer et si l'offre s'applique à votre cas. Je ne veux rien vous promettre à sa place." };
     m.trame[4] = { titre: "Proposer le rappel", texte: "Le plus simple : un conseiller de {client} vous rappelle sous {delai} pour faire le point avec vous. Quel moment vous arrange le mieux : plutôt le matin ou l'après-midi ?",
       conseil: "Vous n'avez pas l'agenda des conseillers : ne fixez pas d'heure. Notez le moment qui arrange le dirigeant et promettez un rappel sous {delai}. C'est lui que le conseiller doit avoir au bout du fil : tout se décide à ce premier échange.",
       relances: "Envoyez-moi un mail => Avec plaisir. Pour que le conseiller vous envoie quelque chose d'utile, combien de lignes vous faut-il, et vous avez un local ?\nRappelez plus tard => Bien sûr. Quel jour vous arrange, et plutôt le matin ou l'après-midi ?" };
     m.objections = m.objections.concat([
       { objection: "Vous appelez de la part de l'opérateur ?", reponse: "Non. Je suis indépendant, et je travaille avec {client}, un revendeur agréé. Les offres sont celles de l'opérateur, et c'est un conseiller {client} qui vous suit." },
-      { objection: "Je suis déjà chez cet opérateur.", reponse: "Très bien. Vous avez un conseiller attitré qui vous suit ? L'appel du conseiller sert à faire le point sur ce que vous avez, et à voir si l'offre jeunes entreprises s'applique chez vous." }
+      { objection: "Je suis déjà chez cet opérateur.", reponse: "Très bien. Un commercial de l'opérateur vous suit personnellement, ou vous passez par la boutique et le service client ? Si un commercial vous suit, c'est lui votre interlocuteur et je ne vous dérange pas plus. Sinon, un conseiller peut regarder avec vous ce qui peut évoluer dans votre offre." }
     ]);
+    m.objections = m.objections.map(function (o) {
+      return o.objection === "J'ai déjà quelqu'un qui s'en occupe." ? { objection: o.objection, reponse: "Très bien. C'est un commercial de l'opérateur ? Si oui, restez avec lui, je ne vous dérange pas plus. Sinon, le conseiller ne vous fera changer que si c'est clairement à votre avantage : l'échange sert à le vérifier, rien de plus." } : o;
+    });
+    m.trame[2] = Object.assign({}, m.trame[2], {
+      conseil: "Notez ses réponses dans l'onglet Questions : elles partent avec le lead. Si un commercial de l'opérateur le suit déjà, terminez poliment et notez l'issue « Suivie par un commercial de l'opérateur ».",
+      relances: m.trame[2].relances + "\nDéjà chez l'opérateur => Très bien. Vous avez un commercial qui vous suit personnellement, ou vous passez par la boutique et le service client ?\nUn commercial le suit => Alors c'est lui votre interlocuteur, je ne vais pas vous faire perdre de temps. Merci, et bonne continuation !\nChez l'opérateur, sans commercial => Alors un conseiller peut regarder avec vous ce qui peut évoluer dans votre offre, maintenant que l'entreprise grandit."
+    });
     return m;
   }
   // Dans une étape de trame : « ce qu'il répond => ce que vous dites », une ligne par cas.
@@ -6212,7 +6262,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   window.addEventListener("online", function () { if (direct.actif && !direct.ws) { direct.essais = 0; clearTimeout(direct.relance); direct.relance = 0; ouvrirDirect(); } });
 
   // Ce que le changement dit à chacun.
-  var MOTS_LEAD = { recevable: "validé", rdv_tenu: "rendez-vous tenu", signe: "signé", deja_connu: "déjà connu du client", hors_cible: "hors cible", perdu: "perdu", annule: "annulé", doublon: "en doublon" };
+  var MOTS_LEAD = { recevable: "validé", rdv_tenu: "rendez-vous tenu", signe: "signé", deja_connu: "déjà connu du client", hors_cible: "hors cible", intraitable: "intraitable", perdu: "perdu", annule: "annulé", doublon: "en doublon" };
   function texteLeadDirect(d, p) {
     if (p.commission_statut === "payee" && d.commission_statut === "payee") return "Commission payée pour le lead n° " + d.numero + (Number(d.commission) > 0 ? " : " + eurosCourt(Number(d.commission)) : "") + ".";
     return "Lead n° " + d.numero + " " + (MOTS_LEAD[d.statut] || (STATUTS[d.statut] || [d.statut])[0].toLowerCase()) + " : " + d.societe + ".";
@@ -7094,7 +7144,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     var enRoute = depots.filter(function (d) { return EN_COURS.indexOf(d.statut) >= 0; });
     var plafond = enRoute.reduce(function (t, d) { var m = parMission[d.mission_id]; return t + (m ? m.s / m.n : moyenne); }, 0);
     var signes = depots.filter(function (d) { return d.statut === "signe"; }).length;
-    var tranches = signes + depots.filter(function (d) { return ["deja_connu", "hors_cible", "perdu", "annule"].indexOf(d.statut) >= 0; }).length;
+    var tranches = signes + depots.filter(function (d) { return ["deja_connu", "hors_cible", "intraitable", "perdu", "annule"].indexOf(d.statut) >= 0; }).length;
     return { enRoute: enRoute.length, plafond: plafond, connu: moyenne > 0, signes: signes, tranches: tranches, taux: tranches >= 3 ? signes / tranches : null };
   }
   function cheminArgent(depots) {
@@ -7229,7 +7279,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
      La session et son historique restent sur cet appareil ; chaque appel, lui, est noté dans le carnet. */
   var ISSUES_SESSION = {
     pas_de_reponse: ["Pas de réponse", "bleu"], rappel: ["À rappeler", "jaune"], interesse: ["Intéressé", "orange"],
-    pas_interesse: ["Pas intéressé", "gris"], ne_plus_appeler: ["Ne plus appeler", "rouge"]
+    pas_interesse: ["Pas intéressé", "gris"], ne_plus_appeler: ["Ne plus appeler", "rouge"], intraitable: ["Intraitable", "gris"]
   };
   var fmtJourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
   var fmtHeureSeule = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: TZ });
@@ -7656,8 +7706,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   }
   var REPLIS_CARNET = {
     injoignables: ["Injoignables pour l'instant", "5 essais sans réponse, à des moments différents"],
-    ailleurs: ["Prises par d'autres apporteurs", "suivies, transmises ou opposées"],
-    closes: ["Fiches closes", "transmises ou refusées"]
+    ailleurs: ["Prises ailleurs ou intraitables", "suivies, transmises, opposées ou intraitables"],
+    closes: ["Fiches closes", "transmises, refusées ou intraitables"]
   };
   // Ce qui distingue une fiche dans la liste : recommandée, offre qui expire, prise ailleurs.
   function signesFiche(f) {
@@ -8581,7 +8631,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         interesse: ["Intéressée : le lead reste à transmettre.", [h("button", { class: "btn btn-accent", type: "button", onclick: function () { enregistrer(function (x) { aller("/transmettre/" + x.id); }).catch(function () {}); } }, icone("envoi"), "Transmettre le lead"), btnAppeler(false), btnGuide]],
         transmis: ["Le lead est transmis.", [h("a", { class: "btn", href: leadLie ? "#/lead/" + leadLie.id : "#/leads" }, icone("envoi"), leadLie ? "Voir le lead n° " + leadLie.numero : "Voir mes leads")]],
         pas_interesse: ["Pas intéressée" + (f.dernier_appel ? ", noté " + quand(f.dernier_appel) : "") + ".", [h("button", { class: "btn", type: "button", onclick: function () { c.etape.value = "a_appeler"; majRappel(); enregistrer().catch(function () {}); } }, icone("telephone"), "Remettre à appeler")]],
-        ne_plus_appeler: ["La personne a demandé à ne plus être appelée" + (f.dernier_appel ? ", " + quand(f.dernier_appel) : "") + ". Ne la rappelez pas.", null]
+        ne_plus_appeler: ["La personne a demandé à ne plus être appelée" + (f.dernier_appel ? ", " + quand(f.dernier_appel) : "") + ". Ne la rappelez pas.", null],
+        intraitable: ["Intraitable pour " + ((missions.filter(function (x) { return x.id === f.mission_id; })[0] || {}).client || "le client") + (f.dernier_appel ? ", noté " + quand(f.dernier_appel) : "") + ". Un lead serait refusé.",
+          [h("button", { class: "btn", type: "button", onclick: function () { c.etape.value = "a_appeler"; majRappel(); enregistrer().catch(function () {}); } }, icone("telephone"), "Remettre à appeler")]]
       };
       var etatFiche = nouvelle ? null : (etats[et] || etats.a_appeler);
       var actionsHaut = etatFiche ? etatFiche[1] : null;
@@ -8656,8 +8708,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       var j = jetons(mission, f);
       var sess = sessionActive(), enSession = !!(sess && sess.file.indexOf(f.id) >= 0);
 
+      // Les écritures de la fiche passent l'une après l'autre, chacune sur la fiche laissée par la précédente :
+      // une sauvegarde des réponses partie juste avant l'issue ne peut plus repasser par-dessus.
+      var fileFiche = Promise.resolve();
+      function enFile(fn) { var p = fileFiche.then(fn, fn); fileFiche = p.then(null, function () {}); return p; }
       var sauverReponses = debounce(function () {
-        appel("ap_carnet_enregistrer", { p: Object.assign({}, f, { reponses: reponses }) }).then(function (x) { f = x; etat.carnet = null; }, surErreur);
+        enFile(function () { return appel("ap_carnet_enregistrer", { p: Object.assign({}, f, { reponses: reponses }) }).then(function (x) { f = x; etat.carnet = null; return x; }); }).then(null, surErreur);
       }, 700);
 
       var zone = h("div");
@@ -8692,23 +8748,27 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         return h("div", { class: "carte carte-corps" }, qs.map(function (q) {
           var v = reponses[q.id] || "";
           var el;
-          if (q.type === "choix" && Array.isArray(q.choix) && q.choix.length) {
-            el = h("div", { class: "choix-boutons", role: "group", "aria-label": q.libelle }, q.choix.map(function (ch) {
+          var options = q.type === "oui_non" ? ["Oui", "Non"] : q.type === "choix" && Array.isArray(q.choix) && q.choix.length ? q.choix : null;
+          if (options) {
+            // Une réponse qui rend le lead intraitable : on le dit tout de suite, et la fiche se clôt d'un geste.
+            var avis = String(q.bloque || "").trim() ? h("div", { "aria-live": "polite" }) : null;
+            var majAvis = function () {
+              if (!avis) return;
+              vider(avis);
+              if (!reponseBloque(q, reponses[q.id])) return;
+              avis.appendChild(h("div", { class: "note ton-rouge", style: { marginTop: "10px" } }, icone("bouclier"),
+                h("div", null, h("strong", null, (q.raison || "Réponse qui exclut") + " : lead intraitable pour " + (mission.client || "le client") + "."), " Ne le transmettez pas, il serait refusé.",
+                  h("div", { style: { marginTop: "10px" } }, h("button", { class: "btn btn-petit", type: "button", onclick: function (e) { cloreIntraitable(q, e.currentTarget); } }, "Clore la fiche")))));
+            };
+            el = h("div", { class: "choix-boutons", role: "group", "aria-label": q.libelle }, options.map(function (ch) {
               return h("button", { class: "puce", type: "button", "aria-pressed": v === ch ? "true" : "false", onclick: function (e) {
                 reponses[q.id] = reponses[q.id] === ch ? "" : ch; sauverReponses();
-                Array.prototype.forEach.call(e.currentTarget.parentNode.children, function (b) { b.setAttribute("aria-pressed", b.textContent === reponses[q.id] ? "true" : "false"); });
+                Array.prototype.forEach.call(e.currentTarget.parentNode.children, function (b, i) { b.setAttribute("aria-pressed", options[i] === reponses[q.id] ? "true" : "false"); });
+                majAvis();
               } }, ch);
             }));
-            return h("div", { class: "champ" }, h("span", { class: "etiquette" }, q.libelle), el, q.aide ? h("div", { class: "aide" }, q.aide) : null);
-          }
-          if (q.type === "oui_non") {
-            el = h("div", { class: "choix-boutons", role: "group", "aria-label": q.libelle }, ["Oui", "Non"].map(function (ch) {
-              return h("button", { class: "puce", type: "button", "aria-pressed": v === ch ? "true" : "false", onclick: function (e) {
-                reponses[q.id] = reponses[q.id] === ch ? "" : ch; sauverReponses();
-                Array.prototype.forEach.call(e.currentTarget.parentNode.children, function (b) { b.setAttribute("aria-pressed", b.textContent === reponses[q.id] ? "true" : "false"); });
-              } }, ch);
-            }));
-            return h("div", { class: "champ" }, h("span", { class: "etiquette" }, q.libelle), el);
+            majAvis();
+            return h("div", { class: "champ" }, h("span", { class: "etiquette" }, q.libelle), el, q.aide ? h("div", { class: "aide" }, q.aide) : null, avis);
           }
           el = q.type === "date" ? saisie({ type: "date", value: v }) : zoneTexte({ rows: "2", value: v, style: { minHeight: "60px" } });
           el.addEventListener("input", function () { reponses[q.id] = el.value; sauverReponses(); });
@@ -8734,17 +8794,30 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (f.ailleurs === "suivie") l.push(h("p", { class: "note ton-orange" }, icone("info"), "Un autre apporteur suit cette entreprise : ne l'appelez pas. Elle redevient libre 30 jours après son dernier appel ou son rappel prévu."));
         if (f.ailleurs === "transmise") l.push(h("p", { class: "note ton-orange" }, icone("info"), "Un autre apporteur l'a déjà transmise pour cette mission : un nouveau lead serait refusé."));
         if (f.ailleurs === "opposee") l.push(h("p", { class: "note ton-rouge" }, icone("bouclier"), "Cette entreprise a demandé à ne plus être appelée."));
+        if (f.ailleurs === "intraitable") l.push(h("p", { class: "note ton-rouge" }, icone("bouclier"), "Cette entreprise a été jugée intraitable pour " + (mission.client || "ce client") + " : un lead serait refusé. Ne l'appelez pas pour cette mission."));
         if (r) l.push(h("p", { class: "note ton-vert" }, icone("coche"), r.accord
           ? "Recommandée par " + [r.contact, r.societe && "(" + r.societe + ")"].filter(Boolean).join(" ") + ", qui accepte d'être citée. Commencez par là : « " + (r.contact || r.societe) + " m'a conseillé de vous appeler. »"
           : "Recommandée par " + (r.societe || r.contact) + ", qui ne souhaite pas être citée : n'en parlez pas."));
         if (o && !f.ailleurs) l.push(h("p", { class: "note ton-orange" }, icone("horloge"), "Offre encore possible jusqu'au " + date(o.toISOString()) + " : ensuite, l'entreprise sera trop ancienne. C'est un vrai délai, dites-le."));
         return l.length ? h("div", { class: "notes-appel" }, l) : null;
       }
+      // La réponse qui exclut, notée sur la fiche, qui se clôt : les autres apporteurs du client ne l'appelleront pas.
+      function cloreIntraitable(q, btn) {
+        var rep = Object.assign({}, reponses); rep[q.id] = q.bloque;
+        reponses = rep;
+        if (btn) enCours(btn, true);
+        issue({ etape: "intraitable", rappel_le: null, reponses: rep }, "Fiche close : intraitable pour " + (mission.client || "le client") + ".", null, "intraitable");
+      }
       function issue(maj, message, ensuite, quoi) {
+        // L'issue enregistre aussi les réponses : la sauvegarde différée encore en attente n'a plus lieu d'être.
+        sauverReponses.annuler();
         vibrer("leger");
-        var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString(),
-          appel: quoi === "pas_de_reponse" ? "sans_reponse" : "decroche", naf: nafDeFiche(f) }, maj), ici = location.hash;
-        return appel("ap_carnet_enregistrer", { p: d }).then(function (x) {
+        var ici = location.hash;
+        return enFile(function () {
+          var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString(),
+            appel: quoi === "pas_de_reponse" ? "sans_reponse" : "decroche", naf: nafDeFiche(f) }, maj);
+          return appel("ap_carnet_enregistrer", { p: d });
+        }).then(function (x) {
           etat.carnet = null; etat.taux = null; f = x; gagner(BAREME.appel, "appels");
           // En session, la fiche suivante vient de la file ; sinon, de la même mission.
           var s = noterSession(x, quoi);
@@ -8813,6 +8886,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           mission.engagement_mois_max ? b("Engagé trop longtemps", (mission.engagement_mois_max) + " mois ou plus chez un concurrent : le rappeler plus tard", "horloge", demanderEngagement, "jaune") : null,
           b("Pas de réponse", "Compter l'essai, la fiche reste à appeler", "telephone", function () { issue({}, "Essai noté.", null, "pas_de_reponse"); }, "bleu"),
           b("Pas intéressé", "La fiche est mise de côté", "fermer", function () { issue({ etape: "pas_interesse", rappel_le: null }, "Fiche mise de côté.", null, "pas_interesse"); }),
+          questionsBloquantes(mission).map(function (q) {
+            return b(q.raison || "Lead intraitable", "Le lead serait refusé : la fiche est close", "bouclier", function () { cloreIntraitable(q); });
+          }),
           b("Ne plus appeler", "La personne l'a demandé", "bouclier", function () { issue({ etape: "ne_plus_appeler", rappel_le: null }, "C'est noté : vous ne la rappellerez pas.", null, "ne_plus_appeler"); }, "rouge")
         ), null);
       }
@@ -8847,6 +8923,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
               f.etape === "ne_plus_appeler" ? null : f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : sansNumero),
             zoneNumeroGuide,
             f.etape === "ne_plus_appeler" ? h("p", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette personne a demandé à ne plus être appelée.") : null,
+            f.etape === "intraitable" ? h("p", { class: "note", style: { marginTop: "14px" } }, icone("info"), "Fiche close : intraitable pour " + (mission.client || "le client") + ". Un lead serait refusé.") : null,
             notesAvantAppel(f, mission)),
           avant, segs, zone,
           f.etape === "ne_plus_appeler" ? null : enSession
@@ -9075,14 +9152,16 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
       var zoneReponses = h("div");
       var reponsesFiche = f.reponses || {};
+      var repVerif = {};
       function dessinerReponses() {
         var m = missions.find(function (x) { return x.id === c.mission_id.value; }) || {};
-        var lignes = (m.questions || []).map(function (q) { return { question: q.libelle, reponse: reponsesFiche[q.id] || "" }; }).filter(function (x) { return String(x.reponse).trim(); });
+        var rep = Object.assign({}, reponsesFiche, repVerif);
+        var lignes = (m.questions || []).map(function (q) { return { id: q.id, question: q.libelle, reponse: rep[q.id] || "" }; }).filter(function (x) { return String(x.reponse).trim(); });
         zoneReponses._lignes = lignes;
         vider(zoneReponses);
         if (!lignes.length) return;
         zoneReponses.appendChild(h("div", { class: "champ", style: { marginTop: "14px" } }, h("span", { class: "etiquette" }, "Réponses notées pendant l'appel"),
-          h("dl", { class: "cles", style: { marginTop: "4px" } }, lignes.map(function (x) { return [h("dt", null, x.question), h("dd", null, x.reponse)]; }))));
+          h("dl", { class: "cles cles-questions", style: { marginTop: "4px" } }, lignes.map(function (x) { return [h("dt", null, x.question), h("dd", null, x.reponse)]; }))));
       }
       var ant = h("div", { "aria-live": "polite" });
       var verifierAnt = debounce(function () {
@@ -9090,15 +9169,59 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         vider(ant);
         if (!s && t.length < 9) return;
         appel("ap_anteriorite", { p_mission: c.mission_id.value, p_siren: s, p_telephone: c.telephone.value }).then(function (r2) {
-          vider(ant).appendChild(r2.libre
+          vider(ant).appendChild(r2.intraitable
+            ? h("div", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette entreprise a été jugée intraitable pour ce client : un nouveau lead serait refusé.")
+            : r2.libre
             ? h("div", { class: "note ton-vert", style: { marginTop: "14px" } }, icone("coche"), "Aucune transmission antérieure pour cette mission.")
             : h("div", { class: "note ton-orange", style: { marginTop: "14px" } }, icone("info"), "Cette entreprise a déjà été transmise pour cette mission depuis moins de " + r2.mois + " mois. Votre dépôt sera enregistré, mais l'antériorité revient au premier."));
         }, function () { /* vérification indicative */ });
       }, 450);
       c.siren.addEventListener("input", verifierAnt);
       c.telephone.addEventListener("input", verifierAnt);
-      c.mission_id.addEventListener("change", function () { verifierAnt(); dessinerReponses(); majAccord(); majRappel(); majEngagement(); });
+      c.mission_id.addEventListener("change", function () { verifierAnt(); majVerif(); dessinerReponses(); majAccord(); majRappel(); majEngagement(); });
       dessinerReponses();
+
+      // Les questions dont une réponse rend le lead intraitable : posées avant de transmettre, réponse obligatoire.
+      var blocVerif = h("div", { class: "carte carte-corps" });
+      function questionsVerif() { return questionsBloquantes(missionCourante()); }
+      function verifManquante() { return questionsVerif().filter(function (q) { return !String(repVerif[q.id] || "").trim(); })[0] || null; }
+      function verifBloquee() { return questionsVerif().filter(function (q) { return reponseBloque(q, repVerif[q.id]); })[0] || null; }
+      function cloreFiche(q, btn) {
+        var rep2 = Object.assign({}, f.reponses || {}); rep2[q.id] = q.bloque;
+        enCours(btn, true);
+        appel("ap_carnet_enregistrer", { p: Object.assign({}, f, { etape: "intraitable", rappel_le: null, reponses: rep2 }) }).then(function () {
+          etat.carnet = null; toast("Fiche close : intraitable pour " + (missionCourante().client || "le client") + "."); aller("/carnet");
+        }, function (e) { enCours(btn, false); surErreur(e); });
+      }
+      function majVerif() {
+        var qs = questionsVerif();
+        vider(blocVerif); blocVerif.hidden = !qs.length;
+        if (!qs.length) return;
+        blocVerif.appendChild(h("h2", { style: { marginBottom: "6px" } }, "Avant de transmettre"));
+        blocVerif.appendChild(h("p", { class: "petit attenue", style: { margin: "0 0 10px" } }, "Avec la mauvaise réponse, ce lead serait intraitable pour " + (missionCourante().client || "le client") + " : vérifiez avec la personne."));
+        qs.forEach(function (q) {
+          if (repVerif[q.id] === undefined) repVerif[q.id] = String(reponsesFiche[q.id] || "");
+          var options = q.type === "oui_non" ? ["Oui", "Non"] : (q.choix || []);
+          var avis = h("div", { "aria-live": "polite" });
+          var groupe = h("div", { class: "choix-boutons", role: "group", "aria-label": q.libelle }, options.map(function (ch) {
+            return h("button", { class: "puce", type: "button", "aria-pressed": repVerif[q.id] === ch ? "true" : "false", onclick: function () {
+              repVerif[q.id] = repVerif[q.id] === ch ? "" : ch;
+              Array.prototype.forEach.call(groupe.children, function (b, i) { b.setAttribute("aria-pressed", options[i] === repVerif[q.id] ? "true" : "false"); });
+              dessinerAvis(); dessinerReponses();
+            } }, ch);
+          }));
+          function dessinerAvis() {
+            vider(avis);
+            if (!reponseBloque(q, repVerif[q.id])) return;
+            avis.appendChild(h("div", { class: "note ton-rouge", style: { marginTop: "10px" } }, icone("bouclier"), h("div", null,
+              h("strong", null, (q.raison || "Réponse qui exclut") + " : ce lead serait intraitable."), " Ne le transmettez pas.",
+              f.id ? h("div", { style: { marginTop: "10px" } }, h("button", { class: "btn btn-petit", type: "button", onclick: function (e) { cloreFiche(q, e.currentTarget); } }, "Clore la fiche")) : null)));
+          }
+          dessinerAvis();
+          blocVerif.appendChild(h("div", { class: "champ" }, h("span", { class: "etiquette" }, q.libelle), groupe, q.aide ? h("div", { class: "aide" }, q.aide) : null, avis));
+        });
+      }
+      majVerif(); dessinerReponses();
 
       var accord = h("input", { type: "checkbox" });
       var texteAccord = h("span");
@@ -9121,8 +9244,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (mEng && !conc) { erreur.textContent = fr("Dites s'il est engagé chez un concurrent."); segsEng.children[0].focus(); return; }
         if (mEng && conc === "oui" && !moisCle(champFin.value)) { erreur.textContent = fr("Indiquez le mois de fin de son engagement."); champFin.focus(); return; }
         if (mEng && bloque) { erreur.textContent = fr("Avec " + moisRestants(moisCle(champFin.value)) + " mois d'engagement restants, ce lead serait refusé. Notez plutôt de le rappeler plus tard."); return; }
+        var qManque = verifManquante(), qBloque = verifBloquee();
+        if (qManque) { erreur.textContent = fr("Posez la question avant de transmettre : « " + qManque.libelle + " »."); blocVerif.scrollIntoView({ block: "center" }); return; }
+        if (qBloque) { erreur.textContent = fr((qBloque.raison || "Réponse qui exclut") + " : ce lead serait intraitable. Ne le transmettez pas."); return; }
         if (!accord.checked) { erreur.textContent = fr("L'accord de la personne est obligatoire pour transmettre."); accord.focus(); return; }
-        var p = { mission_id: c.mission_id.value, type: "rappel", carnet_id: f.id || null, accord_prospect: true, reponses: zoneReponses._lignes || [],
+        var p = { mission_id: c.mission_id.value, type: "rappel", carnet_id: f.id || null, creation: f.creation || null, accord_prospect: true, reponses: zoneReponses._lignes || [],
           concurrent: mEng ? conc : "", fin_engagement: mEng && conc === "oui" ? moisCle(champFin.value) : null };
         ["societe", "siren", "contact", "fonction", "telephone", "email", "adresse", "code_postal", "ville", "activite", "besoin", "commentaire", "creneaux"].forEach(function (k) { p[k] = c[k].value; });
         enCours(bouton, true);
@@ -9172,6 +9298,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         ),
         h("div", { class: "carte carte-corps" }, blocRappel),
         blocEng,
+        blocVerif,
         h("div", { class: "carte carte-corps" }, h("h2", { class: "titre-section" }, "La qualification"), champ("Le besoin", c.besoin), zoneReponses, champ("Pour le conseiller", c.commentaire)),
         h("label", { class: "case", style: { marginTop: "14px" } }, accord, texteAccord),
         h("p", { class: "conseil", style: { marginTop: "14px" } }, icone("ampoule"), "Avant de raccrocher, demandez si la personne connaît un autre dirigeant qui vient de s'installer. Vous l'ajouterez juste après la transmission."),
@@ -9256,7 +9383,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   function blocQualification(d) {
     var items = [];
     if (d.besoin) items.push(h("div", null, h("div", { class: "etiquette" }, "Le besoin"), h("p", { style: { marginTop: "4px" } }, d.besoin)));
-    if (d.reponses && d.reponses.length) items.push(h("dl", { class: "cles", style: { marginTop: "12px" } }, d.reponses.map(function (x) { return [h("dt", null, x.question), h("dd", null, x.reponse)]; })));
+    if (d.reponses && d.reponses.length) items.push(h("dl", { class: "cles cles-questions", style: { marginTop: "12px" } }, d.reponses.map(function (x) { return [h("dt", null, x.question), h("dd", null, x.reponse)]; })));
     if (d.commentaire) items.push(h("div", { style: { marginTop: "12px" } }, h("div", { class: "etiquette" }, "Pour le conseiller"), h("p", { style: { marginTop: "4px" } }, d.commentaire)));
     return items.length ? items : h("p", { class: "attenue" }, "Pas d'information de qualification.");
   }
@@ -9331,7 +9458,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             section("Votre rémunération", h("div", null, m.remuneration ? texteRiche(m.remuneration) : h("p", { class: "attenue" }, "Selon votre contrat."),
               h("p", { class: "tres-petit discret", style: { marginTop: "10px" } }, m.anteriorite_mois ? "Antériorité : " + m.anteriorite_mois + " mois sur le SIREN ou le téléphone." : "Pas de règle d'antériorité sur cette mission."),
               h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Rappel promis au prospect : sous " + delaiRappel(m) + ". Vous ne fixez pas d'heure, vous notez le moment qui l'arrange."),
-              m.engagement_mois_max ? h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Chez un concurrent : il doit lui rester moins de " + m.engagement_mois_max + " mois d'engagement.") : null))),
+              m.engagement_mois_max ? h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Chez un concurrent : il doit lui rester moins de " + m.engagement_mois_max + " mois d'engagement.") : null,
+              questionsBloquantes(m).map(function (q) { return h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, "Intraitable, donc refusé : « " + q.bloque + " » à « " + q.libelle + " »."); })))),
           section("Comment vous présenter", m.presentation ? script(m.presentation, j) : null),
           (m.trame || []).length ? h("div", { class: "carte" }, h("div", { class: "carte-titre", style: { paddingBottom: "6px" } }, h("h2", null, "La trame d'appel")),
             m.trame.map(function (s, i) { return h("details", { class: "detail" }, h("summary", null, (i + 1) + ". " + (s.titre || "Étape"), icone("bas")), h("div", { class: "detail-corps" }, script(s.texte, j), s.conseil ? h("p", { class: "conseil" }, icone("ampoule"), remplacer(s.conseil, j)) : null)); })) : null,
@@ -9449,7 +9577,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   });
 
   route("/c/lead/:id", function (id) {
-    return (etat.client.depots ? Promise.resolve(etat.client.depots) : appel("ap_client_depots")).then(function (depots) {
+    return Promise.all([etat.client.depots ? Promise.resolve(etat.client.depots) : appel("ap_client_depots"), charger("missions", "ap_missions").catch(function () { return []; })]).then(function (r) {
+      var depots = r[0], missionsC = r[1] || [];
       var d = depots.find(function (x) { return x.id === id; });
       if (!d) throw new ErreurApi("Lead introuvable.");
       var motif = zoneTexte({ rows: "2", placeholder: "Une précision utile (facultatif)" });
@@ -9459,11 +9588,29 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           etat.client.depots = null; toast("Statut enregistré : " + STATUTS[statut][0] + "."); aller("/c/lead/" + d.id);
         }, function (e) { enCours(btn, false); surErreur(e); });
       }
-      var choix = !peut("qualifier") ? [] : d.statut === "recu" ? [["recevable", "Valider", "btn-primaire"], ["deja_connu", "Déjà connu", ""], ["hors_cible", "Hors cible", ""]]
-        : d.statut === "recevable" ? [["rdv_tenu", "RDV tenu", "btn-primaire"], ["signe", "Signé", ""], ["perdu", "Sans suite", ""]]
+      // Intraitable : le motif est obligatoire, et l'entreprise sort des recherches de tous les apporteurs du client.
+      function classerIntraitable(btnOrig) {
+        var raisons = raisonsIntraitable(missionsC.filter(function (x) { return x.id === d.mission_id; })[0]);
+        var zoneM = zoneTexte({ rows: "3", value: motif.value.trim() || raisons[0] || "" });
+        var erreurI = h("div", { class: "erreur-form", role: "alert" });
+        var f2;
+        var bOk = h("button", { class: "btn btn-primaire", type: "button", onclick: function () {
+          if (!zoneM.value.trim()) { erreurI.textContent = fr("Dites pourquoi : l'apporteur le lira."); zoneM.focus(); return; }
+          motif.value = zoneM.value.trim(); f2.fermer(); maj("intraitable", btnOrig);
+        } }, "Classer intraitable");
+        f2 = fenetre("Lead intraitable", h("div", null,
+          h("p", { class: "attenue", style: { marginTop: "0" } }, "L'entreprise sortira des recherches et des carnets de vos apporteurs pendant 24 mois. Le motif est visible par l'apporteur."),
+          raisons.length ? h("div", { class: "choix-boutons", role: "group", "aria-label": "Raisons prévues", style: { margin: "12px 0" } }, raisons.map(function (x) {
+            return h("button", { class: "puce", type: "button", onclick: function () { zoneM.value = x; } }, x);
+          })) : null,
+          champ("Motif", zoneM), erreurI),
+          [h("button", { class: "btn btn-plat", type: "button", onclick: function () { f2.fermer(); } }, "Annuler"), bOk]);
+      }
+      var choix = !peut("qualifier") ? [] : d.statut === "recu" ? [["recevable", "Valider", "btn-primaire"], ["deja_connu", "Déjà connu", ""], ["hors_cible", "Hors cible", ""], ["intraitable", "Intraitable", ""]]
+        : d.statut === "recevable" ? [["rdv_tenu", "RDV tenu", "btn-primaire"], ["signe", "Signé", ""], ["perdu", "Sans suite", ""], ["intraitable", "Intraitable", ""]]
         : d.statut === "rdv_tenu" ? [["signe", "Signé", "btn-or"], ["perdu", "Sans suite", ""]]
         : d.statut === "signe" ? [["annule", "Vente annulée", "btn-danger"]] : [];
-      var boutons = choix.map(function (x) { var b = h("button", { class: "btn " + x[2], type: "button" }, x[1]); b.addEventListener("click", function () { maj(x[0], b); }); return b; });
+      var boutons = choix.map(function (x) { var b = h("button", { class: "btn " + x[2], type: "button" }, x[1]); b.addEventListener("click", function () { if (x[0] === "intraitable") classerIntraitable(b); else maj(x[0], b); }); return b; });
       return {
         titre: "Lead n° " + d.numero,
         etroit: true,
@@ -9496,7 +9643,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       depots.forEach(function (d) { apporteurs[d.apporteur] = d.apporteur_nom; });
       var zone = h("div", { class: "carte" });
       var puces = h("div", { class: "puces" });
-      var groupes = [["a_traiter", "À traiter", function (d) { return d.statut === "recu"; }], ["cours", "En cours", function (d) { return ["recevable", "rdv_tenu"].indexOf(d.statut) >= 0; }], ["signe", "Signés", function (d) { return d.statut === "signe"; }], ["doublon", "Doublons", function (d) { return d.statut === "doublon"; }], ["suite", "Sans suite", function (d) { return ["deja_connu", "hors_cible", "perdu", "annule"].indexOf(d.statut) >= 0; }], ["tout", "Tous", function () { return true; }]];
+      var groupes = [["a_traiter", "À traiter", function (d) { return d.statut === "recu"; }], ["cours", "En cours", function (d) { return ["recevable", "rdv_tenu"].indexOf(d.statut) >= 0; }], ["signe", "Signés", function (d) { return d.statut === "signe"; }], ["doublon", "Doublons", function (d) { return d.statut === "doublon"; }], ["suite", "Sans suite", function (d) { return ["deja_connu", "hors_cible", "intraitable", "perdu", "annule"].indexOf(d.statut) >= 0; }], ["tout", "Tous", function () { return true; }]];
       var selMission = liste([["", "Toutes les missions"]].concat(missions.map(function (m) { return [m.id, m.titre + " (" + m.client + ")"]; })), filtresAdmin.mission, { "aria-label": "Mission" });
       var selApp = liste([["", "Tous les apporteurs"]].concat(Object.keys(apporteurs).map(function (k) { return [k, apporteurs[k]]; })), filtresAdmin.apporteur, { "aria-label": "Apporteur" });
       var q = saisie({ type: "search", placeholder: "Entreprise, n°, ville…", value: filtresAdmin.q, "aria-label": "Rechercher" });
@@ -9551,14 +9698,46 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
                   || h("p", { class: "attenue" }, "Aucun lead sur ces six mois.")),
                 tableauMois(mois, nb, "Leads")),
               h("section", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Où en est le réseau")), entonnoir(depots, "Où en est le réseau")));
-          })() : null
+          })() : null,
+          mesureIntraitables(depots)
         ]
       };
     });
   });
 
+  // Les intraitables selon l'âge de l'entreprise au dépôt, sur les leads tranchés : de quoi vérifier que les jeunes
+  // entreprises sont plus souvent traitables. Sur peu de leads, une part reste indicative.
+  function moisEntre(a, b) {
+    var x = new Date(a), y = new Date(b);
+    if (isNaN(x.getTime()) || isNaN(y.getTime())) return null;
+    var m = (y.getUTCFullYear() - x.getUTCFullYear()) * 12 + y.getUTCMonth() - x.getUTCMonth();
+    if (y.getUTCDate() < x.getUTCDate()) m--;
+    return m;
+  }
+  function mesureIntraitables(depots) {
+    var tr = [["Moins d'un an", 0, 12], ["Un à deux ans", 12, 24], ["Plus de deux ans", 24, Infinity], ["Âge inconnu", null, null]].map(function (x) { return { lib: x[0], min: x[1], max: x[2], n: 0, i: 0 }; });
+    depots.forEach(function (d) {
+      if (d.statut === "recu" || d.statut === "doublon") return;
+      var m = d.creation ? moisEntre(d.creation, d.depose_le) : null;
+      var t2 = m === null ? tr[3] : tr.filter(function (x) { return x.min !== null && m >= x.min && m < x.max; })[0] || tr[3];
+      t2.n++; if (d.statut === "intraitable") t2.i++;
+    });
+    var vus = tr.filter(function (x) { return x.n; });
+    if (!vus.length) return null;
+    return h("section", { class: "carte", style: { marginTop: "16px" } },
+      h("div", { class: "carte-titre" }, h("h2", null, "Intraitables selon l'âge de l'entreprise"), h("span", { class: "petit attenue" }, "leads tranchés")),
+      h("div", { class: "carte-corps" },
+        h("table", { class: "tableau", "aria-label": "Intraitables selon l'âge de l'entreprise" },
+          h("thead", null, h("tr", null, h("th", null, "Âge au dépôt"), h("th", { class: "nombre" }, "Leads tranchés"), h("th", { class: "nombre" }, "Intraitables"), h("th", { class: "nombre" }, "Part"))),
+          h("tbody", null, vus.map(function (x) {
+            return h("tr", null, h("td", null, x.lib), h("td", { class: "nombre" }, fmtNombre.format(x.n)), h("td", { class: "nombre" }, fmtNombre.format(x.i)), h("td", { class: "nombre" }, Math.round(x.i / x.n * 100) + " %"));
+          }))),
+        h("p", { class: "tres-petit discret", style: { marginTop: "10px" } }, "Tant qu'une tranche compte moins de 30 leads tranchés, sa part reste indicative.")));
+  }
+
   route("/a/lead/:id", function (id) {
-    return charger("admin.depots", "ap_admin_depots").then(function (depots) {
+    return Promise.all([charger("admin.depots", "ap_admin_depots"), charger("admin.missions", "ap_admin_missions").catch(function () { return []; })]).then(function (r) {
+      var depots = r[0], missionsA = r[1] || [];
       var d = depots.find(function (x) { return x.id === id; });
       if (!d) throw new ErreurApi("Lead introuvable.");
       var c = {
@@ -9573,16 +9752,25 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       };
       var argent = peut("argent");
       if (!argent) ["montant_client", "facturation", "commission", "commission_statut", "commission_payee_le"].forEach(function (k) { delete c[k]; });
+      // Intraitable : les raisons prévues par la mission remplissent le motif d'un geste.
+      var raisonsA = raisonsIntraitable(missionsA.filter(function (x) { return x.id === d.mission_id; })[0]);
+      var motifsPrevus = raisonsA.length ? h("div", { class: "choix-boutons", role: "group", "aria-label": "Raisons prévues", style: { margin: "-4px 0 14px" } }, raisonsA.map(function (x) {
+        return h("button", { class: "puce", type: "button", onclick: function () { c.motif.value = x; } }, x);
+      })) : null;
+      function majMotifsPrevus() { if (motifsPrevus) motifsPrevus.hidden = c.statut.value !== "intraitable"; }
+      c.statut.addEventListener("change", majMotifsPrevus); majMotifsPrevus();
       c.statut.addEventListener("change", function () { if (argent && c.statut.value === "signe" && c.commission_statut.value === "a_venir" && c.commission.value) c.commission_statut.value = "due"; });
       var bouton = h("button", { class: "btn btn-primaire", type: "submit" }, "Enregistrer");
       var form = h("form", { novalidate: true, onsubmit: function (e) {
         e.preventDefault();
         var p = {}; Object.keys(c).forEach(function (k) { p[k] = c[k].value; });
+        if (p.statut === "intraitable" && d.statut !== "intraitable" && !String(p.motif || "").trim()) { toast("Dites pourquoi ce lead est intraitable : l'apporteur le lira.", "erreur"); c.motif.focus(); return; }
         enCours(bouton, true);
         appel("ap_admin_maj_depot", { p_id: d.id, p: p }).then(function () { enCours(bouton, false); etat.admin.depots = null; toast("Lead mis à jour."); aller("/a/lead/" + d.id); }, function (er) { enCours(bouton, false); surErreur(er); });
       } },
         argent ? h("div", { class: "rangee rangee-2" }, champ("Statut", c.statut), champ("Facturation au client", c.facturation)) : champ("Statut", c.statut),
         champ("Motif", c.motif, "Visible par l'apporteur et par le client."),
+        motifsPrevus,
         champ("Note interne", c.note_interne, "Visible par la société seulement."),
         argent ? h("div", { class: "rangee rangee-2" }, champ("Montant dû par le client", c.montant_client), champ("Commission de l'apporteur", c.commission)) : null,
         argent ? h("div", { class: "rangee rangee-2" }, champ("Statut de la commission", c.commission_statut), champ("Payée le", c.commission_payee_le)) : null,
@@ -9635,9 +9823,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var ligne = h("div", { class: "editeur-ligne" });
         champs.forEach(function (c) {
           var el;
-          if (c.type === "select") { el = liste(c.options, e[c.k] || c.options[0][0]); el.addEventListener("change", function () { e[c.k] = el.value; if (c.redessine) dessiner(); }); }
+          if (c.type === "select") { var opts = typeof c.options === "function" ? c.options(e) : c.options; el = liste(opts, e[c.k] || opts[0][0]); el.addEventListener("change", function () { e[c.k] = el.value; if (c.redessine) dessiner(); }); }
           else if (c.type === "zone") { el = zoneTexte({ rows: c.rows || "3", value: e[c.k] || "" }); el.addEventListener("input", function () { e[c.k] = el.value; }); }
-          else if (c.type === "liste") { el = saisie({ value: (e[c.k] || []).join(", "), placeholder: "Séparez par des virgules" }); el.addEventListener("input", function () { e[c.k] = el.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); }); }
+          else if (c.type === "liste") { el = saisie({ value: (e[c.k] || []).join(", "), placeholder: "Séparez par des virgules" }); el.addEventListener("input", function () { e[c.k] = el.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); }); if (c.redessine) el.addEventListener("change", function () { dessiner(); }); }
           else { el = saisie({ value: e[c.k] || "" }); el.addEventListener("input", function () { e[c.k] = el.value; }); }
           if (c.si && !c.si(e)) return;
           var bloc = champ(c.lib, el, c.aide);
@@ -9687,8 +9875,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       var questions = editeurListe("Questions à poser", m.questions || [], [
         { k: "libelle", lib: "Question" },
         { k: "type", lib: "Type de réponse", type: "select", options: [["texte", "Texte libre"], ["choix", "Choix"], ["oui_non", "Oui ou non"], ["date", "Date"]], redessine: true },
-        { k: "choix", lib: "Choix possibles", type: "liste", si: function (e) { return e.type === "choix"; } },
-        { k: "aide", lib: "Aide (facultatif)" }
+        { k: "choix", lib: "Choix possibles", type: "liste", si: function (e) { return e.type === "choix"; }, redessine: true },
+        { k: "aide", lib: "Aide (facultatif)" },
+        { k: "bloque", lib: "Réponse qui rend le lead intraitable", type: "select", redessine: true,
+          options: function (e) { return [["", "Aucune"]].concat((e.type === "oui_non" ? ["Oui", "Non"] : e.choix || []).map(function (x) { return [x, x]; })); },
+          si: function (e) { return e.type === "oui_non" || (e.type === "choix" && (e.choix || []).length > 0); },
+          aide: "Avec cette réponse, la transmission est refusée et la fiche se clôt « intraitable »." },
+        { k: "raison", lib: "Raison affichée", si: function (e) { return !!e.bloque && (e.type === "oui_non" || e.type === "choix"); },
+          aide: "Courte : elle nomme l'issue de l'appel et sert de motif quand un lead est classé intraitable." }
       ], function () { return { id: "q" + Date.now().toString(36), libelle: "", type: "texte", aide: "" }; });
       var trame = editeurListe("Trame d'appel", m.trame || [], [
         { k: "titre", lib: "Étape" }, { k: "texte", lib: "Ce qu'on dit", type: "zone", aide: "Jetons : {prenom}, {client}, {contact}, {entreprise}. Entre crochets, ce que l'apporteur adapte : [jour]." }, { k: "conseil", lib: "Conseil", type: "zone", rows: "2" }, { k: "relances", lib: "Selon sa réponse (facultatif)", type: "zone", rows: "3", aide: "Une ligne par cas : ce qu'il répond => ce que vous dites" }
@@ -9739,7 +9933,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var p = { id: nouvelle ? null : m.id };
         Object.keys(c).forEach(function (k) { p[k] = c[k].value; });
         p.actif = c.actif.value === "oui";
-        p.questions = questions.valeur().filter(function (q) { return String(q.libelle || "").trim(); }).map(function (q, i) { return { id: q.id || ("q" + i), libelle: q.libelle.trim(), type: q.type || "texte", choix: q.type === "choix" ? (q.choix || []) : [], aide: q.aide || "" }; });
+        p.questions = questions.valeur().filter(function (q) { return String(q.libelle || "").trim(); }).map(function (q, i) {
+          var o = { id: q.id || ("q" + i), libelle: q.libelle.trim(), type: q.type || "texte", choix: q.type === "choix" ? (q.choix || []) : [], aide: q.aide || "" };
+          var possibles = o.type === "oui_non" ? ["Oui", "Non"] : o.choix;
+          if (q.bloque && possibles.indexOf(q.bloque) >= 0) { o.bloque = q.bloque; o.raison = String(q.raison || "").trim(); }
+          return o;
+        });
+        var sansRaison = p.questions.filter(function (q) { return q.bloque && !q.raison; })[0];
+        if (sansRaison) { erreur.textContent = fr("Donnez la raison affichée pour la question « " + sansRaison.libelle + " »."); return; }
         p.trame = trame.valeur().filter(function (s) { return String(s.titre || s.texte || "").trim(); });
         p.objections = objections.valeur().filter(function (o) { return String(o.objection || "").trim(); });
         enCours(bouton, true);

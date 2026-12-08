@@ -237,5 +237,12 @@ const avant = (await notifs(a1)).length;
 await db.query('select app.push_preparer()');
 ok((await notifs(a1)).length === avant, 'sans appareil, aucun rappel n’entre dans la file');
 
+// Un lead classé intraitable (0019) : l'apporteur le sait, avec le motif.
+for (const f of ['0018_file_appels', '0019_intraitables']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+await en(a1, 'ap_push_abonner', JSON.stringify(ABO));
+await en(cl, 'ap_client_maj_depot', d1.id, 'intraitable', 'Suivie par un commercial');
+liste = await notifs(a1);
+ok(liste[liste.length - 1].titre === 'Lead n° ' + d1.numero + ' intraitable' && liste[liste.length - 1].corps === 'Atelier Vasseur. Suivie par un commercial', "l'apporteur apprend que son lead est intraitable, et pourquoi");
+
 console.log(`${reussis} vérifications réussies, ${echecs.length} en échec.`);
 if (echecs.length) process.exit(1);

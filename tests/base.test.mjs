@@ -81,6 +81,10 @@ await db.exec(numerosSql);
 const fileSql = readFileSync(new URL('../supabase/migrations/0018_file_appels.sql', import.meta.url), 'utf8');
 await db.exec(fileSql);
 await db.exec(fileSql);
+// Les leads intraitables (0019) : posé deux fois aussi.
+const intraitablesSql = readFileSync(new URL('../supabase/migrations/0019_intraitables.sql', import.meta.url), 'utf8');
+await db.exec(intraitablesSql);
+await db.exec(intraitablesSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -631,6 +635,84 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   ok(mo3.offre_age_max_mois === null && mo3.titre === 'Mission Offre renommée', "sans le champ, la limite reste telle quelle");
 
   for (const [uid, id] of [[e1, g1.id], [e1, g2.id], [e1, o1.id], [e1, g4.id], [e3, h3.id], [e2, autre.id]]) await en(uid, 'ap_carnet_supprimer', id);
+}
+
+// --- 0019 : les leads intraitables ------------------------------------------------------------------
+{
+  const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'depots'`)).rows.map((r) => r.column_name);
+  ok(colonnes.includes('creation'), 'le lead garde la date de création de l\'entreprise');
+
+  // Une mission dont une réponse rend le lead intraitable.
+  const qI = [
+    { id: 'decide', libelle: 'Qui décide ?', type: 'texte' },
+    { id: 'suivi', libelle: 'Un commercial le suit-il ?', type: 'oui_non', bloque: 'Oui', raison: 'Suivie par un commercial' },
+    { id: 'equip', libelle: 'Équipement', type: 'choix', choix: ['Rien', 'Pro'], bloque: '', raison: '' }
+  ];
+  const mI = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c1.id, titre: 'Mission Intraitable', questions: qI, anteriorite_mois: 12 }));
+  ok(mI.questions[1].bloque === 'Oui' && mI.questions[1].raison === 'Suivie par un commercial', 'la réponse qui exclut et sa raison sont gardées');
+  const bloquantes = (await db.query(`select app.questions_bloquantes($1::jsonb) as q`, [JSON.stringify(qI)])).rows;
+  ok(bloquantes.length === 1 && bloquantes[0].q.id === 'suivi', 'seules les questions avec une réponse qui exclut comptent');
+
+  const i1 = await inviter('intr1@exemple.fr', { role: 'apporteur', nom: 'Iris Intraitable' });
+  const i2 = await inviter('intr2@exemple.fr', { role: 'apporteur', nom: 'Igor Intraitable' });
+  await en(i1, 'ap_accepter_charte');
+  await en(i2, 'ap_accepter_charte');
+  const leadI = (extra) => lead({ mission_id: mI.id, societe: 'Garage Suivi', siren: '777000010', contact: 'Gaston Suivi', telephone: '06 55 44 33 22', ...extra });
+
+  await attendErreur(en(i1, 'ap_deposer', leadI({ reponses: [] })), /Posez cette question/, 'sans la réponse à la question qui exclut, rien ne part');
+  await attendErreur(en(i1, 'ap_deposer', leadI({ reponses: [{ id: 'suivi', question: 'Un commercial le suit-il ?', reponse: 'Oui' }] })), /HN004|intraitable/, 'la réponse qui exclut bloque la transmission');
+  await attendErreur(en(i1, 'ap_deposer', leadI({ reponses: [{ question: 'Un commercial le suit-il ?', reponse: ' oui ' }] })), /HN004|intraitable/, 'reconnue aussi par le libellé, sans tenir compte des majuscules');
+  const dI = await en(i1, 'ap_deposer', leadI({ creation: '2025-06-01', reponses: [{ id: 'suivi', question: 'Un commercial le suit-il ?', reponse: 'Non' }] }));
+  ok(dI.statut === 'recu', 'avec la bonne réponse, le lead part');
+  ok((await db.query('select creation::text as c from app.depots where id = $1', [dI.id])).rows[0].c === '2025-06-01', 'la date de création lue par l\'apporteur est gardée');
+
+  // Sans date envoyée, celle de la fiche ; une date absurde est ignorée.
+  const fI = await en(i1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Fiche Datée', siren: '777000011', mission_id: mI.id, creation: '2024-02-01' }));
+  const dF = await en(i1, 'ap_deposer', leadI({ societe: 'Fiche Datée', siren: '777000011', telephone: '06 55 44 33 23', carnet_id: fI.id, creation: '3000-01-01', reponses: [{ id: 'suivi', reponse: 'Non' }] }));
+  ok((await db.query('select creation::text as c from app.depots where id = $1', [dF.id])).rows[0].c === '2024-02-01', 'sans date lisible, celle de la fiche du carnet');
+  await db.query('update app.depots set creation = null where id = $1', [dF.id]);
+  await db.exec(intraitablesSql);
+  ok((await db.query('select creation::text as c from app.depots where id = $1', [dF.id])).rows[0].c === '2024-02-01', 'un lead sans date la retrouve sur sa fiche quand la migration repasse');
+
+  // Le client classe le lead intraitable, motif obligatoire ; l'apporteur le voit.
+  await attendErreur(en(u1, 'ap_client_maj_depot', dI.id, 'intraitable', '  '), /pourquoi/, 'intraitable sans motif est refusé');
+  await en(u1, 'ap_client_maj_depot', dI.id, 'intraitable', 'Suivie par un commercial');
+  const vuI = (await en(i1, 'ap_mes_depots')).find((d) => d.id === dI.id);
+  ok(vuI.statut === 'intraitable' && vuI.motif === 'Suivie par un commercial', "l'apporteur voit le lead intraitable et pourquoi");
+
+  // Toute la clientèle de ce client le sait pendant 24 mois, sans savoir par qui ; les autres clients non.
+  ok((await en(i2, 'ap_suivies', '{777000010}', mI.id))['777000010'] === 'intraitable', 'un autre apporteur la voit intraitable');
+  ok((await en(i2, 'ap_suivies', '{777000010}', m1.id))['777000010'] === 'intraitable', 'pour toutes les missions du même client');
+  ok(JSON.stringify(await en(i2, 'ap_suivies', '{777000010}', m2.id)) === '{}', "pour un autre client, elle reste libre");
+  ok(!JSON.stringify(await en(i2, 'ap_suivies', '{777000010}', mI.id)).includes(i1), "l'apporteur d'origine n'est jamais nommé");
+  await attendErreur(en(i2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Suivi', siren: '777000010', mission_id: mI.id })), /HN004|intraitable/, "elle n'entre plus dans un carnet pour ce client");
+  const autreClient = await en(i2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Suivi', siren: '777000010', mission_id: m2.id }));
+  ok(autreClient.id && !autreClient.deja, 'pour un autre client, elle entre dans le carnet');
+  const antI = await en(i2, 'ap_anteriorite', mI.id, '777000010', '');
+  ok(antI.libre === false && antI.intraitable === true, "avant de transmettre, l'apporteur est prévenu");
+  await attendErreur(en(i2, 'ap_deposer', leadI({ mission_id: m1.id, contact: 'Autre', telephone: '06 55 44 33 99', reponses: [] })), /HN004|jugée intraitable/, 'un nouveau lead de cette entreprise est refusé, même sur une autre mission du client');
+  await db.query(`update app.depots set maj_le = now() - interval '25 months' where id = $1`, [dI.id]);
+  ok(JSON.stringify(await en(i2, 'ap_suivies', '{777000010}', m1.id)) === '{}', 'après 24 mois, elle redevient libre');
+  await db.query(`update app.depots set maj_le = now() where id = $1`, [dI.id]);
+
+  // Pendant l'appel : la fiche close « intraitable » prévient les autres de la même façon.
+  const fC = await en(i1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Close Pendant Appel', siren: '777000012', mission_id: mI.id }));
+  const fC2 = await en(i1, 'ap_carnet_enregistrer', JSON.stringify({ ...fC, etape: 'intraitable', tentatives: 1, appel: 'decroche', reponses: { suivi: 'Oui' } }));
+  ok(fC2.etape === 'intraitable', 'une fiche se clôt « intraitable »');
+  ok((await en(i2, 'ap_suivies', '{777000012}', mI.id))['777000012'] === 'intraitable', 'les autres apporteurs du client la voient intraitable');
+  ok((await en(i1, 'ap_carnet')).find((f) => f.id === fC.id).ailleurs === null, "sur la fiche close elle-même, rien de plus n'est marqué");
+  const fRem = await en(i1, 'ap_carnet_enregistrer', JSON.stringify({ ...fC2, etape: 'a_appeler' }));
+  ok(fRem.etape === 'a_appeler' && JSON.stringify(await en(i2, 'ap_suivies', '{777000012}', mI.id)) !== '{"777000012":"intraitable"}', 'remise à appeler, elle ne bloque plus personne pour cette raison');
+
+  // La société classe aussi, motif obligatoire.
+  await attendErreur(en(admin, 'ap_admin_maj_depot', dF.id, JSON.stringify({ statut: 'intraitable', motif: '' })), /pourquoi/, 'la société doit aussi donner un motif');
+  await en(admin, 'ap_admin_maj_depot', dF.id, JSON.stringify({ statut: 'intraitable', motif: 'Suivie par un commercial' }));
+  const vueAdm = (await en(admin, 'ap_admin_depots')).find((d) => d.id === dF.id);
+  ok(vueAdm.statut === 'intraitable' && vueAdm.creation === '2024-02-01', "la société voit le statut et la date de création pour la mesure");
+  await en(admin, 'ap_admin_maj_depot', dF.id, JSON.stringify({ statut: 'intraitable', note_interne: 'Vérifié' }));
+  ok((await en(admin, 'ap_admin_depots')).find((d) => d.id === dF.id).note_interne === 'Vérifié', 'un lead déjà intraitable se retouche sans redonner le motif');
+
+  for (const [uid, id] of [[i1, fI.id], [i1, fC.id], [i2, autreClient.id]]) await en(uid, 'ap_carnet_supprimer', id);
 }
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);
