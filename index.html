@@ -400,6 +400,12 @@ a.ligne:active, button.ligne:active { background: color-mix(in srgb, var(--texte
 .ligne-haute { align-items: flex-start; }
 .ligne-haute .ligne-sous { white-space: normal; }
 .ligne-liens { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+/* Recherche : ce qui fait passer une entreprise devant, et les profils écartés d'office */
+.signes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.signes .badge { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 1.3; }
+.ecartes { margin-top: 10px; padding: 0 4px; font-size: 13.5px; line-height: 1.45; color: var(--texte-2); }
+.ecartes p { margin: 0 0 2px; max-width: 64ch; }
+.ecartes .btn { margin-left: -12px; }
 .chevron { color: var(--texte-3); width: 18px; height: 18px; flex: none; transition: transform var(--dur-base) var(--ressort); }
 a.ligne:hover .chevron { transform: translateX(3px); color: var(--laiton); }
 a.carte.ligne { border: 1px solid var(--filet); border-radius: var(--rayon); }
@@ -3832,7 +3838,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     var dir = (e.dirigeants || []).filter(function (d) { return d && masque(d.nom) && d.type_dirigeant !== "personne morale"; })[0];
     var naf = et.activite_principale || e.activite_principale || "";
     var lat = parseFloat(et.latitude), lon = parseFloat(et.longitude);
-    return {
+    return qualifier({
       societe: masque(e.nom_complet) || masque(e.nom_raison_sociale), siren: e.siren || "", siret: et.siret || "",
       adresse: masque(et.adresse), code_postal: masque(et.code_postal), ville: nomPropre(masque(et.libelle_commune)),
       naf: naf, activite: NAF[naf] || "", section: e.section_activite_principale || "",
@@ -3844,8 +3850,71 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       oppose: e.statut_diffusion === "P",
       nbEtab: typeof e.nombre_etablissements_ouverts === "number" ? e.nombre_etablissements_ouverts : null,
       distance: centre && isFinite(lat) && isFinite(lon) ? distanceKm(centre.lat, centre.lon, lat, lon) : null,
-      lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null
-    };
+      lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null,
+      // Pour écarter les profils sans besoin et classer les autres : forme juridique, enseigne, salariés, ouverture de l'établissement.
+      nature: e.nature_juridique || "", asso: !!(e.complements && e.complements.est_association),
+      enseigne: (et.liste_enseignes || []).map(function (x) { return masque(x); }).filter(Boolean)[0] || masque(et.nom_commercial),
+      employeur: et.caractere_employeur === "O", etabCreation: et.date_creation || ""
+    });
+  }
+
+  // Les profils qui n'achètent presque jamais d'abonnement : la recherche les écarte d'office, sauf si on les demande.
+  // [code, au pluriel dans une phrase, au singulier sur une ligne]
+  var HORS_CIBLE = [
+    ["immobilier", "SCI et locations immobilières", "SCI ou location immobilière"],
+    ["holding", "holdings et fonds", "Holding ou fonds"],
+    ["association", "associations", "Association"],
+    ["electricite", "production d'électricité", "Production d'électricité"],
+    ["sans_local", "coursiers et vente à domicile", "Coursier ou vente à domicile"]];
+  var HORS_CIBLE_NAF = { "68.20A": "immobilier", "68.20B": "immobilier", "41.10D": "immobilier",
+    "70.10Z": "holding", "64.20Z": "holding", "64.30Z": "holding", "66.30Z": "holding",
+    "35.11Z": "electricite", "94.99Z": "association", "53.20Z": "sans_local", "47.99A": "sans_local" };
+  // Des salariés connus : l'établissement se dit employeur, ou l'entreprise a une tranche d'effectif d'au moins un salarié.
+  function aDesSalaries(e) { return !!e.employeur || (!!e.effectif && e.effectif !== "NN" && e.effectif !== "00"); }
+  function horsCible(e) {
+    var nj = String(e.nature || "");
+    // SCI et sociétés civiles de placement immobilier, quelle que soit l'activité déclarée
+    if (/^654[0-4]$/.test(nj) || nj === "6521") return "immobilier";
+    // Une structure qui emploie garde sa place, même dans ces activités.
+    if (aDesSalaries(e)) return "";
+    if (e.asso || nj.slice(0, 2) === "92") return "association";
+    return HORS_CIBLE_NAF[e.naf] || "";
+  }
+  // Un établissement ouvert au moins deux mois après la société, dans les deux dernières années : un déménagement ou
+  // un deuxième site, donc des lignes à poser. Pas pour un entrepreneur individuel, souvent installé chez lui.
+  function nouveauLocal(e) {
+    if (!e.etabCreation || !e.creation || String(e.nature || "").charAt(0) === "1") return false;
+    var o = new Date(e.etabCreation), c = new Date(e.creation), lim = new Date();
+    lim.setMonth(lim.getMonth() - 24);
+    return !isNaN(o) && !isNaN(c) && o - c >= 60 * 864e5 && o >= lim;
+  }
+  // Les signes d'un vrai local ou de personnel, qui font passer une entreprise devant les autres.
+  function qualifier(e) {
+    e.signaux = [];
+    if (e.enseigne) e.signaux.push("enseigne");
+    if (aDesSalaries(e)) e.signaux.push("salaries");
+    if (nouveauLocal(e)) e.signaux.push("local");
+    e.horsCible = horsCible(e);
+    return e;
+  }
+  // L'ordre de la liste et de l'export : les profils écartés d'habitude (s'ils sont affichés) en dernier,
+  // puis les entreprises qui montrent le plus de signes, puis la plus récente.
+  function ordreRecherche(a, b) {
+    if (!a.horsCible !== !b.horsCible) return a.horsCible ? 1 : -1;
+    var d = b.signaux.length - a.signaux.length;
+    if (d) return d;
+    return a.creation < b.creation ? 1 : a.creation > b.creation ? -1 : 0;
+  }
+  function effectifTexte(e) {
+    if (TRANCHES[e.effectif] && e.effectif !== "NN" && e.effectif !== "00") return TRANCHES[e.effectif];
+    return e.employeur ? "Emploie des salariés" : TRANCHES[e.effectif] || "";
+  }
+  function moisOuverture(e) { return moisLibelle(String(e.etabCreation || "").slice(0, 7)); }
+  function texteSignes(e) {
+    var t = e.signaux.map(function (x) { return x === "enseigne" ? "enseigne" : x === "salaries" ? "salariés" : "local ouvert en " + moisOuverture(e); });
+    var hc = HORS_CIBLE.filter(function (c) { return c[0] === e.horsCible; })[0];
+    if (hc) t.push("profil écarté d'habitude : " + hc[1]);
+    return majuscule(t.join(", "));
   }
   function verifierNumero(n) {
     return lireJson(URL_ANNUAIRE + "/search?per_page=1&limite_matching_etablissements=100&q=" + encodeURIComponent(n)).then(function (j) {
@@ -7474,7 +7543,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   function nouvelleRecherche(garder) {
     garder = garder || {};
     rech = { ville: garder.ville || null, rayon: garder.rayon || 10, groupes: garder.groupes || [], section: garder.section || "", age: garder.age === undefined ? 24 : garder.age, mission: garder.mission || "",
-      reseaux: !!garder.reseaux, liste: [], vus: {}, cache: {}, manquees: [], prochaine: 0, limite: 0, pages: null, total: null, analyses: 0, passes: 0,
+      reseaux: !!garder.reseaux, tous: !!garder.tous, liste: [], ecartes: [], vus: {}, cache: {}, manquees: [], prochaine: 0, limite: 0, pages: null, total: null, analyses: 0, passes: 0,
       fin: false, queReseaux: false, arret: false, stoppe: false, erreurLot: null, enLecture: false, fictif: false, lance: false,
       debut: 0, luesPages: 0, affiche: 50, ajout: null, points: [] };
   }
@@ -7493,14 +7562,20 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     });
   }
   function entreprisesFictives(ville) {
-    var noms = [["Atelier Exemple", "43.32A", "Léa Morel", 2], ["Studio Fictif", "74.10Z", "Hugo Bernard", 5], ["Maison Démo Traiteur", "56.21Z", "Inès Caron", 7], ["Cabinet Modèle Conseil", "70.22Z", "Paul Renaud", 9],
-      ["Garage Illustration", "45.20A", "Nora Lucas", 11], ["Institut Spécimen", "96.02B", "Emma Giraud", 14], ["Fictif Rénovation", "43.34Z", "Karim Diallo", 17], ["Exemple Transports", "49.41B", "Julie Perrin", 21]];
+    var noms = [["Atelier Exemple", "43.32A", "Léa Morel", 2, { employeur: true }], ["Studio Fictif", "74.10Z", "Hugo Bernard", 5],
+      ["Maison Démo Traiteur", "56.21Z", "Inès Caron", 7, { enseigne: "LA TABLE DÉMO", employeur: true }], ["Cabinet Modèle Conseil", "70.22Z", "Paul Renaud", 9],
+      ["Garage Illustration", "45.20A", "Nora Lucas", 11, { enseigne: "GARAGE DE L'EXEMPLE", local: 3 }], ["Institut Spécimen", "96.02B", "Emma Giraud", 14, { enseigne: "INSTITUT SPÉCIMEN" }],
+      ["Fictif Rénovation", "43.34Z", "Karim Diallo", 17, { local: 4 }], ["Exemple Transports", "49.41B", "Julie Perrin", 21],
+      ["SCI Exemple Patrimoine", "68.20B", "Marc Fictif", 3, { nature: "6540", effectif: "" }], ["Holding Démo Participations", "70.10Z", "Anne Exemple", 6, { effectif: "" }],
+      ["Coursier Fictif", "53.20Z", "Tom Démo", 8, { nature: "1000", effectif: "" }]];
     return noms.map(function (x, i) {
       var d = new Date(); d.setMonth(d.getMonth() - x[3]); d.setDate(3 + i * 3);
-      return { societe: x[0], siren: String(900000001 + i * 1111), siret: "", adresse: (4 + i * 6) + " rue de l'Exemple " + ville.cp + " " + ville.nom, code_postal: ville.cp, ville: ville.nom,
-        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, nbEtab: 1, distance: 0.8 + i * 1.1,
+      var plus = x[4] || {}, ouverture = "";
+      if (plus.local) { var o = new Date(); o.setMonth(o.getMonth() - plus.local); ouverture = o.toISOString().slice(0, 10); }
+      return qualifier({ nature: plus.nature || "5710", asso: false, enseigne: plus.enseigne || "", employeur: !!plus.employeur, etabCreation: ouverture, societe: x[0], siren: String(900000001 + i * 1111), siret: "", adresse: (4 + i * 6) + " rue de l'Exemple " + ville.cp + " " + ville.nom, code_postal: ville.cp, ville: ville.nom,
+        naf: x[1], activite: NAF[x[1]] || "", ferme: false, etabFerme: false, etabTrouve: true, creation: d.toISOString().slice(0, 10), effectif: plus.effectif !== undefined ? plus.effectif : i % 3 ? "" : "01", dirigeant: x[2], qualite: "Gérant", oppose: false, nbEtab: 1, distance: 0.8 + i * 1.1,
         // Une place fictive autour de la ville, à la distance annoncée, pour que le radar ait quelque chose à montrer
-        lat: ville.lat + (0.8 + i * 1.1) * Math.cos(i * 2.4) / 110.574, lon: ville.lon + (0.8 + i * 1.1) * Math.sin(i * 2.4) / (111.32 * Math.cos(ville.lat * Math.PI / 180)) };
+        lat: ville.lat + (0.8 + i * 1.1) * Math.cos(i * 2.4) / 110.574, lon: ville.lon + (0.8 + i * 1.1) * Math.sin(i * 2.4) / (111.32 * Math.cos(ville.lat * Math.PI / 180)) });
     });
   }
 
@@ -7619,9 +7694,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           r.vus[x.siren] = 1;
           if (!r.reseaux && enTete(x)) { r.passes++; return; }
           r.analyses++;
-          var e = lireEntreprise(x, null, r.ville), ok = garde(e, r);
-          if (ok) r.liste.push(e);
-          if (e.lat !== null && e.lon !== null) r.points.push({ lat: e.lat, lon: e.lon, ok: ok, e: ok ? e : null });
+          var e = lireEntreprise(x, null, r.ville), ok = garde(e, r), vu = ok && (r.tous || !e.horsCible);
+          if (vu) r.liste.push(e); else if (ok) r.ecartes.push(e);
+          // Un profil écarté reste un point gris du radar ; il s'allume si l'on choisit de l'afficher.
+          if (e.lat !== null && e.lon !== null) r.points.push({ lat: e.lat, lon: e.lon, ok: vu, e: vu ? e : null, hc: ok && !!e.horsCible, ref: e });
         });
       }
       function rafraichir() {
@@ -7659,9 +7735,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         }).catch(function (e) {
           if (rech !== r) return;
           if (api.mode === "demo" && e.code === "reseau" && r.total === null) {
-            r.fictif = true; r.fin = true; r.total = 8; r.analyses = 8; r.erreurLot = null;
-            r.liste = entreprisesFictives(r.ville).filter(function (x) { return garde(x, r); });
-            r.points = r.liste.map(function (x) { return { lat: x.lat, lon: x.lon, ok: true, e: x }; });
+            var fictives = entreprisesFictives(r.ville).filter(function (x) { return garde(x, r); });
+            r.fictif = true; r.fin = true; r.total = fictives.length; r.analyses = fictives.length; r.erreurLot = null;
+            r.liste = fictives.filter(function (x) { return r.tous || !x.horsCible; });
+            r.ecartes = fictives.filter(function (x) { return !r.tous && x.horsCible; });
+            r.points = fictives.map(function (x) { var vu = r.tous || !x.horsCible; return { lat: x.lat, lon: x.lon, ok: vu, e: vu ? x : null, hc: !!x.horsCible, ref: x }; });
             return;
           }
           r.erreurLot = e;
@@ -7699,7 +7777,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         });
       }
       function ficheDepuis(e) {
-        var note = ["Trouvée dans l'annuaire des entreprises.", e.creation && "Créée le " + date(e.creation) + ".", e.adresse, TRANCHES[e.effectif]].filter(Boolean).join(" ");
+        var note = ["Trouvée dans l'annuaire des entreprises.", e.enseigne && "Enseigne : " + e.enseigne + ".", e.creation && "Créée le " + date(e.creation) + ".",
+          e.signaux.indexOf("local") >= 0 ? "Local ouvert le " + date(e.etabCreation) + "." : "", e.adresse, effectifTexte(e)].filter(Boolean).join(" ");
         return { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 };
       }
       // Ajout en série : une entreprise déjà au carnet n'est jamais ajoutée deux fois (la base le refuse aussi).
@@ -7735,7 +7814,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
       // L'export Excel des entreprises retenues : toute la liste, pas seulement les lignes affichées, avec la recherche qui l'a produite.
       function exporterExcel() {
-        var r = rech, l = r.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
+        var r = rech, l = r.liste.slice().sort(ordreRecherche);
         if (!l.length || !r.ville) return;
         var colonnes = [
           { titre: "Entreprise", largeur: 34 }, { titre: "SIREN", largeur: 12 }, { titre: "SIRET", largeur: 17 },
@@ -7743,13 +7822,15 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           { titre: "Effectif", largeur: 18 }, { titre: "Dirigeant", largeur: 22 }, { titre: "Qualité", largeur: 18 },
           { titre: "Adresse", largeur: 42 }, { titre: "Code postal", largeur: 11 }, { titre: "Ville", largeur: 22 },
           { titre: "Distance (km)", largeur: 12, type: "decimal" }, { titre: "Établissements ouverts", largeur: 12, type: "entier" },
-          { titre: "Dans mon carnet", largeur: 11 }, { titre: "Chercher le numéro", largeur: 18, type: "lien" }, { titre: "Fiche de l'annuaire", largeur: 18, type: "lien" }];
+          { titre: "Dans mon carnet", largeur: 11 }, { titre: "Chercher le numéro", largeur: 18, type: "lien" }, { titre: "Fiche de l'annuaire", largeur: 18, type: "lien" },
+          { titre: "Enseigne", largeur: 26 }, { titre: "Signes repérés", largeur: 40 }];
         var lignes = l.map(function (e) {
           return [e.societe, e.siren, e.siret, e.creation, e.activite, e.naf, TRANCHES[e.effectif] || "Non renseigné", e.dirigeant, e.qualite,
             e.adresse, e.code_postal, e.ville, e.distance !== null ? Math.round(e.distance * 10) / 10 : null, e.nbEtab,
             dansCarnet[e.siren] ? "Oui" : "Non",
             { url: lienGoogle(e.societe, e.ville), texte: "Sur Google" },
-            { url: "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren, texte: "Voir la fiche" }];
+            { url: "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren, texte: "Voir la fiche" },
+            e.enseigne || "", texteSignes(e)];
         });
         var sect = SECTIONS.filter(function (x) { return x[0] === r.section; })[0];
         var eff = GROUPES_EFFECTIF.filter(function (g) { return r.groupes.indexOf(g[0]) >= 0; }).map(function (g) { return g[1].toLowerCase(); });
@@ -7758,6 +7839,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           ["Ville", r.ville.nom], ["Rayon", r.rayon + " km"], ["Créées depuis", AGES_RECH[r.age] || "tout âge"],
           ["Secteur", sect ? sect[1] : "Tous les secteurs"], ["Effectif", eff.length ? eff.join(", ") : "Tous"],
           ["Enseignes et réseaux", r.reseaux ? "inclus" : "passés"],
+          ["Profils écartés d'office", (r.tous ? "affichés en fin de liste" : r.ecartes.length ? pluriel(r.ecartes.length, "écarté", "écartés") : "aucun dans ce rayon")
+            + ". Ce sont les SCI et locations immobilières, holdings et fonds, associations, producteurs d'électricité, coursiers et vendeurs à domicile, sauf s'ils emploient des salariés."],
+          ["Ordre", "D'abord les entreprises qui ont une enseigne, des salariés ou un local ouvert récemment, puis les plus récentes."],
           ["Entreprises examinées", fmtNombre.format(r.analyses)], ["Entreprises retenues", fmtNombre.format(l.length)],
           ["Lecture", r.fin ? "tout le rayon a été lu" : "partielle, la recherche a été arrêtée avant la fin"],
           ["Extrait le", date(maintenant.toISOString()) + " à " + String(maintenant.getHours()).padStart(2, "0") + " h " + String(maintenant.getMinutes()).padStart(2, "0")],
@@ -7961,7 +8045,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       }
 
       // Affichage. Pendant la lecture, les nouvelles entreprises s'ajoutent en bas de liste et rien ne bouge sous le doigt ;
-      // à la fin, la liste est triée par date de création, la plus récente en tête.
+      // à la fin, la liste est triée : d'abord celles qui montrent un local ou du personnel, puis la plus récente.
       var vue = { lignes: {}, nb: 0, tri: [] };
       function phrasesBilan(r) {
         var enRoute = !!r.enLecture, fini = r.fictif || r.fin, phrases = [];
@@ -7973,7 +8057,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         phrases.push("L'annuaire compte " + (plein ? "plus de 10 000" : fmtNombre.format(r.total)) + " entreprises dans ce rayon, fermées comprises.");
         phrases.push([r.passes ? pluriel(r.passes, "enseigne ou réseau passé", "enseignes et réseaux passés") : "",
           pluriel(r.analyses, "entreprise examinée", "entreprises examinées"),
-          pluriel(r.liste.length, "retenue") + (deja ? " dont " + fmtNombre.format(deja) + " déjà dans votre carnet" : "")].filter(Boolean).join(", ") + ".");
+          pluriel(r.liste.length, "retenue") + (deja ? " dont " + fmtNombre.format(deja) + " déjà dans votre carnet" : ""),
+          !r.tous && r.ecartes.length ? pluriel(r.ecartes.length, "écartée d'office", "écartées d'office") : ""].filter(Boolean).join(", ") + ".");
         if (r.queReseaux) phrases.push("Les 10 000 entreprises que l'annuaire ouvre ici sont toutes des enseignes ou des réseaux : réduisez le rayon ou choisissez un secteur.");
         else if (fini && plein) phrases.push("L'annuaire n'en ouvre que 10 000 par recherche : réduisez le rayon ou choisissez un secteur pour voir les autres.");
         else if (fini) phrases.push("Tout le rayon a été lu.");
@@ -7993,10 +8078,46 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           h("div", { class: "ligne-corps" },
             h("div", { class: "ligne-titre" }, e.societe),
             h("div", { class: "ligne-sous" }, [e.creation && "Créée le " + date(e.creation), e.ville + (e.distance !== null ? " (" + (e.distance < 1 ? "moins d'1" : Math.round(e.distance)) + " km)" : "")].filter(Boolean).join(", ")),
-            h("div", { class: "ligne-sous" }, [e.activite || e.naf, e.dirigeant, TRANCHES[e.effectif], e.nbEtab > 1 ? e.nbEtab + " établissements" : ""].filter(Boolean).join(", ")),
+            h("div", { class: "ligne-sous" }, [e.activite || e.naf, e.dirigeant, e.signaux.indexOf("salaries") >= 0 ? "" : TRANCHES[e.effectif], e.nbEtab > 1 ? e.nbEtab + " établissements" : ""].filter(Boolean).join(", ")),
+            etiquettesSignes(e),
             h("div", { class: "ligne-liens tres-petit" }, h("span", { class: "mono discret" }, "SIREN " + e.siren),
               deja ? null : h("a", { href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer" }, "Voir sur Google"))),
           droite));
+      }
+      // Ce qui fait passer une entreprise devant : une enseigne, des salariés, un local ouvert récemment.
+      // Si on les affiche, les profils écartés d'habitude le disent aussi.
+      function etiquettesSignes(e) {
+        var l = e.signaux.map(function (x) {
+          var t = x === "enseigne" ? "Enseigne : " + (e.enseigne.length > 30 ? e.enseigne.slice(0, 29).trim() + "…" : e.enseigne)
+            : x === "salaries" ? effectifTexte(e) : "Local ouvert en " + moisOuverture(e);
+          return h("span", { class: "badge sans-point ton-vert" }, t);
+        });
+        var hc = HORS_CIBLE.filter(function (c) { return c[0] === e.horsCible; })[0];
+        if (hc) l.push(h("span", { class: "badge sans-point ton-gris" }, "Écartée d'habitude : " + hc[2]));
+        return l.length ? h("div", { class: "signes" }, l) : null;
+      }
+      // Les profils écartés d'office : combien, lesquels, et de quoi les afficher sans relire l'annuaire.
+      function blocEcartes(r) {
+        var l = r.tous ? r.liste.filter(function (e) { return e.horsCible; }) : r.ecartes;
+        if (!l.length) return null;
+        var n = {};
+        l.forEach(function (e) { n[e.horsCible] = (n[e.horsCible] || 0) + 1; });
+        var detail = HORS_CIBLE.filter(function (c) { return n[c[0]]; }).map(function (c) { return c[1] + " (" + fmtNombre.format(n[c[0]]) + ")"; }).join(", ");
+        var texte = r.tous
+          ? (l.length > 1 ? "Les " + fmtNombre.format(l.length) + " entreprises écartées d'habitude sont en fin de liste : " : "L'entreprise écartée d'habitude est en fin de liste : ") + detail + "."
+          : pluriel(l.length, "entreprise écartée", "entreprises écartées") + " d'office, des profils qui n'achètent presque jamais d'abonnement : " + detail + ". Celles qui emploient des salariés restent dans la liste.";
+        return h("div", { class: "ecartes" }, h("p", null, fr(texte)),
+          h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function () { basculerEcartes(!r.tous); } }, r.tous ? "Les écarter" : "Les afficher quand même"));
+      }
+      // Afficher ou écarter les profils sans besoin, sans relire l'annuaire ; le radar repart d'un nouveau tableau de points.
+      function basculerEcartes(voir) {
+        var r = rech;
+        if (r.tous === voir) return;
+        r.tous = voir;
+        if (voir) { r.liste = r.liste.concat(r.ecartes); r.ecartes = []; }
+        else { r.ecartes = r.liste.filter(function (e) { return e.horsCible; }); r.liste = r.liste.filter(function (e) { return !e.horsCible; }); }
+        r.points = r.points.map(function (q) { return q.hc ? { lat: q.lat, lon: q.lon, ok: voir, e: voir ? q.ref : null, hc: true, ref: q.ref } : q; });
+        rafraichir();
       }
       function majBilan() {
         var r = rech;
@@ -8048,6 +8169,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var r = rech, enRoute = !!r.enLecture, fini = r.fictif || r.fin;
         vue.bilan = h("span", { id: "bilan-recherche" });
         zone.appendChild(h("div", { class: "note" + (r.fictif ? " ton-orange" : ""), style: enRoute ? { minHeight: "5em" } : null }, icone("info"), vue.bilan));
+        if (!enRoute) ajouter(zone, [blocEcartes(r)]);
         if (enRoute) {
           vue.barre = h("span", { style: { width: "0%" } });
           vue.etape = h("span", { class: "tres-petit discret", "aria-live": "polite" });
@@ -8058,7 +8180,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
               r.arret = true; r.stoppe = true; ev.currentTarget.disabled = true; ev.currentTarget.lastChild.textContent = fr("Arrêt en cours…");
             } }, icone("fermer"), h("span", null, "Arrêter la recherche"))));
         }
-        vue.tri = enRoute ? r.liste : r.liste.slice().sort(function (a, b) { return a.creation < b.creation ? 1 : -1; });
+        vue.tri = enRoute ? r.liste : r.liste.slice().sort(ordreRecherche);
         var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren]; });
         if (vue.tri.length && !enRoute) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
           aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget.getBoundingClientRect()); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,

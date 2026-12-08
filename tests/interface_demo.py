@@ -358,16 +358,19 @@ def place(siren):
     h = int(siren) * 2654435761 % 4294967296
     r, a = .6 + (h % 89) / 10, (h >> 8) % 3600 / 10 * math.pi / 180
     return "%.5f" % (49.1829 + r * math.cos(a) / 110.574), "%.5f" % (-0.3707 + r * math.sin(a) / (111.32 * math.cos(49.1829 * math.pi / 180)))
-def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, diffusion="O"):
+def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, diffusion="O", naf="43.32A", nature="5710", enseigne=None, employeur="N"):
     lat, lon = place(siren)
     etab = {"siret": siret or siren + "00010", "adresse": "12 RUE DES ESSAIS 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN",
-            "activite_principale": "43.32A", "latitude": lat, "longitude": lon, "etat_administratif": "A" if etat == "A" else "F"}
+            "activite_principale": naf, "latitude": lat, "longitude": lon, "etat_administratif": "A" if etat == "A" else "F",
+            "date_creation": creation, "liste_enseignes": [enseigne] if enseigne else None, "nom_commercial": None, "caractere_employeur": employeur}
     return {"siren": siren, "nom_complet": nom, "date_creation": creation, "etat_administratif": etat, "tranche_effectif_salarie": None,
             "nombre_etablissements_ouverts": nb if etat == "A" else 0, "section_activite_principale": "F", "statut_diffusion": diffusion, "siege": etab,
+            "activite_principale": naf, "nature_juridique": nature, "complements": {"est_association": nature.startswith("92")},
             "matching_etablissements": etabs or [etab], "dirigeants": [{"nom": "MARTIN", "prenoms": "CHLOE ANNE", "qualite": "Gérant", "type_dirigeant": "personne physique"}]}
 def rayon_simule():
     """Même ordre que l’API (code source search-api, es_search_runner.py) : actives d’abord, nombre d’établissements
-    ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d’un seul site, 30 fermées."""
+    ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d’un seul site, 30 fermées.
+    Parmi les jeunes : une SCI, une holding et un coursier sans salarié, écartés d’office ; un coursier qui emploie, gardé."""
     jours = lambda n: (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
     tete = []
     for i in range(300):
@@ -377,14 +380,19 @@ def rayon_simule():
     for i in range(70):
         siren = cle_luhn(f"6{i:07d}")
         if i == 0: queue.append(entreprise(cle_luhn("11111111"), "VIEILLE MAISON TEST", "2012-03-01"))
-        elif i == 5: queue.append(entreprise(SIREN_JEUNE, "JEUNE POUSSE TEST", jours(240), siret=SIRET_JEUNE))
+        elif i == 5: queue.append(entreprise(SIREN_JEUNE, "JEUNE POUSSE TEST", jours(240), siret=SIRET_JEUNE, enseigne="LA JEUNE POUSSE", employeur="O"))
+        elif i == 10: queue.append(entreprise(siren, "SCI PATRIMOINE TEST", jours(120), naf="68.20B", nature="6540"))
+        elif i == 30: queue.append(entreprise(siren, "HOLDING FAMILLE TEST", jours(90), naf="70.10Z"))
+        elif i == 50: queue.append(entreprise(siren, "COURSIER RAPIDE TEST", jours(60), naf="53.20Z", nature="1000"))
+        elif i == 55: queue.append(entreprise(siren, "LIVRAISONS EQUIPE TEST", jours(150), naf="53.20Z", nature="5499", employeur="O"))
         elif i == 20:
             ferme = {"siret": siren + "00010", "adresse": "3 RUE QUITTEE 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "activite_principale": "43.32A", "latitude": "49.18", "longitude": "-0.37", "etat_administratif": "F"}
             queue.append(entreprise(siren, "DEMENAGEE TEST", jours(200), etabs=[ferme]))
         elif i == 40: queue.append(entreprise(siren, "SECONDE POUSSE TEST", jours(100)))
         elif i == 60:
-            ferme = {"siret": siren + "00010", "adresse": "8 RUE ANCIENNE 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "activite_principale": "43.32A", "latitude": "49.18", "longitude": "-0.37", "etat_administratif": "F"}
-            ouvert = {"siret": siren + "00028", "adresse": "5 AVENUE NEUVE 14200 HEROUVILLE-SAINT-CLAIR", "code_postal": "14200", "libelle_commune": "HEROUVILLE-SAINT-CLAIR", "activite_principale": "43.32A", "latitude": "49.204", "longitude": "-0.33", "etat_administratif": "A"}
+            ferme = {"siret": siren + "00010", "adresse": "8 RUE ANCIENNE 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "activite_principale": "43.32A", "latitude": "49.18", "longitude": "-0.37", "etat_administratif": "F", "date_creation": jours(300)}
+            # Le local d'Hérouville ouvre dix mois après la société : un déménagement, donc des lignes à poser.
+            ouvert = {"siret": siren + "00028", "adresse": "5 AVENUE NEUVE 14200 HEROUVILLE-SAINT-CLAIR", "code_postal": "14200", "libelle_commune": "HEROUVILLE-SAINT-CLAIR", "activite_principale": "43.32A", "latitude": "49.204", "longitude": "-0.33", "etat_administratif": "A", "date_creation": jours(45)}
             queue.append(entreprise(siren, "DEUX ADRESSES TEST", jours(300), etabs=[ferme, ouvert]))
         else: queue.append(entreprise(siren, f"ARTISAN {i:02d} TEST", f"{2010 + i % 10}-06-15"))
     fermees = [entreprise(cle_luhn(f"5{i:07d}"), f"FERMEE {i:02d} TEST", "2001-01-01", etat="C") for i in range(30)]
@@ -429,11 +437,35 @@ def parcours_recherche(page, suffixe):
     page.get_by_role("textbox", name="Ville").fill("caen")
     page.get_by_role("button", name="Chercher", exact=True).click()
     bilan = page.locator("#bilan-recherche")
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 3 retenues. Tout le rayon a été lu.")
-    for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST"):
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 4 retenues, 3 écartées d’office. Tout le rayon a été lu.")
+    for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST", "LIVRAISONS EQUIPE TEST"):
         expect(page.get_by_text(nom, exact=True)).to_be_visible()
-    for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST"):
+    for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST", "SCI PATRIMOINE TEST", "HOLDING FAMILLE TEST", "COURSIER RAPIDE TEST"):
         expect(page.get_by_text(nom, exact=True)).to_have_count(0)
+    # Les profils sans besoin sont écartés d'office, avec leur détail ; ceux qui emploient restent.
+    ecartes = page.locator(".ecartes")
+    expect(ecartes).to_contain_text("3 entreprises écartées d’office, des profils qui n’achètent presque jamais d’abonnement : SCI et locations immobilières (1), holdings et fonds (1), coursiers et vente à domicile (1). Celles qui emploient des salariés restent dans la liste.")
+    # L'ordre : d'abord les signes d'un local ou de personnel, puis la plus récente.
+    lignes = page.locator(".recherche-zone .liste > li")
+    expect(lignes).to_have_count(4)
+    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(4)] == ["JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST"]
+    expect(lignes.nth(0).locator(".signes")).to_have_text(re.compile(r"^Enseigne\s:\sLA JEUNE POUSSE\s*Emploie des salariés$"))
+    expect(lignes.nth(1).locator(".signes")).to_have_text("Emploie des salariés")
+    expect(lignes.nth(2).locator(".signes")).to_have_text(re.compile(r"^Local ouvert en [a-zéû]+\s\d{4}$"))
+    expect(lignes.nth(3).locator(".signes")).to_have_count(0)
+    # Les afficher quand même, sans relire l'annuaire : en fin de liste, marqués ; puis les écarter de nouveau.
+    pages_avant = len(PAGES_ANNUAIRE)
+    ecartes.get_by_role("button", name="Les afficher quand même").click()
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 7 retenues. Tout le rayon a été lu.")
+    expect(lignes).to_have_count(7)
+    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(4, 7)] == ["COURSIER RAPIDE TEST", "HOLDING FAMILLE TEST", "SCI PATRIMOINE TEST"]
+    expect(lignes.nth(6).locator(".signes")).to_have_text("Écartée d’habitude : SCI ou location immobilière")
+    expect(ecartes).to_contain_text("Les 3 entreprises écartées d’habitude sont en fin de liste")
+    expect(page.locator(".radar[aria-label]")).to_have_attribute("aria-label", re.compile(r"^Radar\s:\s7\sentreprises retenues"))
+    ecartes.get_by_role("button", name="Les écarter").click()
+    expect(lignes).to_have_count(4)
+    expect(bilan).to_contain_text("4 retenues, 3 écartées d’office.")
+    assert len(PAGES_ANNUAIRE) == pages_avant, PAGES_ANNUAIRE
     expect(page.locator("li", has_text="DEUX ADRESSES TEST")).to_contain_text("Herouville-Saint-Clair")
     expect(page.get_by_text("Chloe Martin").first).to_be_visible()
     # Les enseignes sont sautées par dichotomie : les pages 2 à 8 et 10 ne sont jamais demandées.
@@ -447,7 +479,7 @@ def parcours_recherche(page, suffixe):
     google = ligne.get_by_role("link", name=re.compile("Google"))
     expect(google).to_have_attribute("target", "_blank")
     expect(google).to_have_attribute("href", re.compile(r"google\.com/search\?q=JEUNE%20POUSSE%20TEST%20Caen$"))
-    expect(bilan).to_contain_text("3 retenues dont 1 déjà dans votre carnet.")
+    expect(bilan).to_contain_text("4 retenues dont 1 déjà dans votre carnet, 3 écartées d’office.")
     # L'export Excel : toutes les retenues, numéros en texte, dates en dates, liens cliquables, la recherche dans une seconde feuille.
     with page.expect_download() as telechargement:
         page.get_by_role("button", name="Exporter en Excel").click()
@@ -459,14 +491,19 @@ def parcours_recherche(page, suffixe):
     feuille = classeur["Entreprises"]
     assert [c.value for c in feuille[1]][:4] == ["Entreprise", "SIREN", "SIRET", "Créée le"], [c.value for c in feuille[1]]
     lignes = list(feuille.iter_rows(min_row=2, values_only=True))
-    assert sorted(l[0] for l in lignes) == ["DEUX ADRESSES TEST", "JEUNE POUSSE TEST", "SECONDE POUSSE TEST"], lignes
-    jeune = [l for l in lignes if l[0] == "JEUNE POUSSE TEST"][0]
+    # Même ordre qu'à l'écran ; l'enseigne et les signes repérés en fin de tableau.
+    assert [l[0] for l in lignes] == ["JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST"], lignes
+    jeune = lignes[0]
     assert jeune[1] == SIREN_JEUNE and isinstance(jeune[1], str), jeune
     assert isinstance(jeune[3], datetime) and isinstance(jeune[12], (int, float)) and jeune[14] == "Oui", jeune
+    assert jeune[17] == "LA JEUNE POUSSE" and jeune[18] == "Enseigne, salariés", jeune
+    assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[2][18]).replace("\u00a0", " ")), lignes[2]
+    assert lignes[3][17] in (None, "") and lignes[3][18] in (None, ""), lignes[3]
     assert str(feuille["P2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["P2"].value
-    assert feuille.auto_filter.ref == "A1:Q4" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    assert feuille.auto_filter.ref == "A1:S5" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
     recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
-    assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "3", recherche
+    assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "4", recherche
+    assert recherche["Profils écartés d’office"].startswith("3 écartés. Ce sont les SCI et locations immobilières"), recherche
     # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
     PAGES_ANNUAIRE.clear()
     # Les filtres sont rangés dans un panneau, résumés en une ligne.
@@ -478,14 +515,14 @@ def parcours_recherche(page, suffixe):
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
     assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
     page.get_by_role("button", name="Reprendre la recherche").click()
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 4 retenues dont 1 déjà dans votre carnet. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 5 retenues dont 1 déjà dans votre carnet, 3 écartées d’office. Tout le rayon a été lu.")
     expect(page.locator("li", has_text="RESEAU RECENT TEST")).to_contain_text("3 établissements")
     assert sorted(set(PAGES_ANNUAIRE))[:15] == list(range(1, 16)), PAGES_ANNUAIRE
     assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
     # Pas de doublon : l'ajout en série saute celle qui est déjà au carnet.
-    page.get_by_role("button", name="Ajouter les 3 au carnet").click()
-    expect(page.get_by_text("3 fiches ajoutées au carnet.")).to_be_visible()
-    expect(page.get_by_role("link", name="Dans le carnet")).to_have_count(4)
+    page.get_by_role("button", name="Ajouter les 4 au carnet").click()
+    expect(page.get_by_text("4 fiches ajoutées au carnet.")).to_be_visible()
+    expect(page.get_by_role("link", name="Dans le carnet")).to_have_count(5)
     page.get_by_role("link", name="Voir ma liste à appeler").click()
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
     expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()

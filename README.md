@@ -145,6 +145,13 @@ Google exige que toute application qui utilise Places API publie des conditions 
 - **Coût tenu.** Par défaut, 1 000 lectures par mois au plus (`NUMEROS_PLAFOND_MOIS`), comptées sur le mois de Google, qui commence le 1er à minuit heure du Pacifique ; une lecture en cours compte déjà. Par jour, 50 recherches pour la plateforme et 20 par apporteur, pour étaler le mois. La société voit dans Réglages les totaux du mois (recherches, numéros affichés, sans numéro, introuvables, lectures, coût estimé), jamais le détail par apporteur.
 - **Démonstration.** Un numéro fictif (06 39 98, plage réservée à la fiction), dit comme tel à l'écran, sans aucun appel à Google.
 
+## Recherche : profils écartés et ordre de la liste (décembre 2026)
+
+- **Écartés d'office.** Les profils qui n'achètent presque jamais d'abonnement ne remplissent plus la liste : SCI et locations immobilières (activités 68.20A, 68.20B, 41.10D, et toute société civile immobilière quelle que soit son activité), holdings et fonds (70.10Z, 64.20Z, 64.30Z, 66.30Z), associations (formes juridiques 92, activité 94.99Z), production d'électricité (35.11Z), coursiers et vente à domicile (53.20Z, 47.99A). Une structure qui emploie des salariés garde sa place, sauf une SCI.
+- **Toujours visibles sur demande.** Sous le bilan, le nombre écarté et son détail, avec « Les afficher quand même » : ils reviennent en fin de liste, marqués, sans relire l'annuaire ; « Les écarter » les retire. Le choix suit d'une recherche à l'autre. Sur le radar, ils restent des points gris.
+- **L'ordre.** D'abord les entreprises qui montrent un vrai local ou du personnel, puis la plus récente. Trois signes, lus dans l'annuaire sans coût : une enseigne ou un nom commercial, des salariés (établissement employeur ou tranche d'effectif), un établissement ouvert au moins deux mois après la société et depuis moins de deux ans (un déménagement ou un deuxième site, donc des lignes à poser ; pas pour un entrepreneur individuel). Chaque ligne affiche ses signes.
+- **Carnet et export.** Une fiche ajoutée garde l'enseigne et la date d'ouverture du local dans ses notes. L'export Excel suit le même ordre et ajoute les colonnes « Enseigne » et « Signes repérés » ; sa feuille « Recherche » dit ce qui a été écarté et pourquoi.
+
 ## Le dessin de l'interface : le Registre
 
 L'apport d'affaires repose sur une preuve : qui a transmis quoi, et quand. L'interface en a pris l'esthétique, celle d'un registre et des papiers de valeur.
