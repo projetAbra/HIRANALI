@@ -278,9 +278,12 @@ def parcours_admin(page, suffixe):
     page.get_by_role("link", name="Nouvelle mission").first.click()
     expect(page.get_by_role("heading", name="Trame d’appel")).to_be_visible()
     page.get_by_label("Titre").fill("Mission d’essai")
+    # L'offre réservée aux jeunes entreprises : un âge maximal en mois, gardé à l'enregistrement.
+    page.get_by_label("Offre réservée aux entreprises de moins de (mois)").fill("24")
     capture(page, f"22-admin-mission-{suffixe}")
     page.get_by_role("button", name="Enregistrer la mission").click()
     expect(page.get_by_text("Mission enregistrée.")).to_be_visible()
+    expect(page.get_by_label("Offre réservée aux entreprises de moins de (mois)")).to_have_value("24")
 
     page.locator(".onglets").get_by_text("Réseau").click()
     expect(page.get_by_role("heading", name="Réseau", level=1)).to_be_visible()
@@ -370,7 +373,8 @@ def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, dif
 def rayon_simule():
     """Même ordre que l’API (code source search-api, es_search_runner.py) : actives d’abord, nombre d’établissements
     ouverts décroissant, fermées en dernier. 300 enseignes et réseaux, 70 entreprises d’un seul site, 30 fermées.
-    Parmi les jeunes : une SCI, une holding et un coursier sans salarié, écartés d’office ; un coursier qui emploie, gardé."""
+    Parmi les jeunes : une SCI, une holding et un coursier sans salarié, écartés d’office ; un coursier qui emploie, gardé ;
+    une entreprise de presque deux ans, et une autre déjà suivie par un apporteur de la démo."""
     jours = lambda n: (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
     tete = []
     for i in range(300):
@@ -382,6 +386,10 @@ def rayon_simule():
         if i == 0: queue.append(entreprise(cle_luhn("11111111"), "VIEILLE MAISON TEST", "2012-03-01"))
         elif i == 5: queue.append(entreprise(SIREN_JEUNE, "JEUNE POUSSE TEST", jours(240), siret=SIRET_JEUNE, enseigne="LA JEUNE POUSSE", employeur="O"))
         elif i == 10: queue.append(entreprise(siren, "SCI PATRIMOINE TEST", jours(120), naf="68.20B", nature="6540"))
+        # Presque deux ans : l'offre de la mission télécoms tombe dans un mois, elle passe en tête.
+        elif i == 15: queue.append(entreprise(siren, "PRESQUE DEUX ANS TEST", jours(700)))
+        # Le même SIREN que l'« Atelier Exemple » que Julien, autre apporteur de la démo, a appelé il y a trois jours.
+        elif i == 25: queue.append(entreprise("900000001", "DEJA SUIVIE TEST", jours(50)))
         elif i == 30: queue.append(entreprise(siren, "HOLDING FAMILLE TEST", jours(90), naf="70.10Z"))
         elif i == 50: queue.append(entreprise(siren, "COURSIER RAPIDE TEST", jours(60), naf="53.20Z", nature="1000"))
         elif i == 55: queue.append(entreprise(siren, "LIVRAISONS EQUIPE TEST", jours(150), naf="53.20Z", nature="5499", employeur="O"))
@@ -437,34 +445,39 @@ def parcours_recherche(page, suffixe):
     page.get_by_role("textbox", name="Ville").fill("caen")
     page.get_by_role("button", name="Chercher", exact=True).click()
     bilan = page.locator("#bilan-recherche")
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 4 retenues, 3 écartées d’office. Tout le rayon a été lu.")
-    for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST", "LIVRAISONS EQUIPE TEST"):
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 6 retenues dont 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu.")
+    for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST", "LIVRAISONS EQUIPE TEST", "PRESQUE DEUX ANS TEST", "DEJA SUIVIE TEST"):
         expect(page.get_by_text(nom, exact=True)).to_be_visible()
     for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST", "SCI PATRIMOINE TEST", "HOLDING FAMILLE TEST", "COURSIER RAPIDE TEST"):
         expect(page.get_by_text(nom, exact=True)).to_have_count(0)
     # Les profils sans besoin sont écartés d'office, avec leur détail ; ceux qui emploient restent.
     ecartes = page.locator(".ecartes")
     expect(ecartes).to_contain_text("3 entreprises écartées d’office, des profils qui n’achètent presque jamais d’abonnement : SCI et locations immobilières (1), holdings et fonds (1), coursiers et vente à domicile (1). Celles qui emploient des salariés restent dans la liste.")
-    # L'ordre : d'abord les signes d'un local ou de personnel, puis la plus récente.
+    # L'ordre : l'offre qui expire bientôt, puis les signes d'un local ou de personnel, puis la plus récente ; au bout, celle qu'un autre suit.
     lignes = page.locator(".recherche-zone .liste > li")
-    expect(lignes).to_have_count(4)
-    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(4)] == ["JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST"]
-    expect(lignes.nth(0).locator(".signes")).to_have_text(re.compile(r"^Enseigne\s:\sLA JEUNE POUSSE\s*Emploie des salariés$"))
-    expect(lignes.nth(1).locator(".signes")).to_have_text("Emploie des salariés")
-    expect(lignes.nth(2).locator(".signes")).to_have_text(re.compile(r"^Local ouvert en [a-zéû]+\s\d{4}$"))
-    expect(lignes.nth(3).locator(".signes")).to_have_count(0)
+    expect(lignes).to_have_count(6)
+    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(6)] == ["PRESQUE DEUX ANS TEST", "JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST", "DEJA SUIVIE TEST"]
+    expect(lignes.nth(0).locator(".signes")).to_have_text(re.compile(r"^Offre jusqu.au \d{1,2}\s[a-zéû]+\.?\s\d{4}$"))
+    expect(lignes.nth(1).locator(".signes")).to_have_text(re.compile(r"^Enseigne\s:\sLA JEUNE POUSSE\s*Emploie des salariés$"))
+    expect(lignes.nth(2).locator(".signes")).to_have_text("Emploie des salariés")
+    expect(lignes.nth(3).locator(".signes")).to_have_text(re.compile(r"^Local ouvert en [a-zéû]+\s\d{4}$"))
+    expect(lignes.nth(4).locator(".signes")).to_have_count(0)
+    # Un autre apporteur l'a appelée il y a trois jours : elle est marquée, sans bouton d'ajout ni nom de qui la suit.
+    expect(lignes.nth(5).locator(".signes")).to_have_text("Déjà suivie par un autre apporteur")
+    expect(lignes.nth(5).get_by_role("button", name="Ajouter", exact=True)).to_have_count(0)
+    expect(lignes.nth(5)).not_to_contain_text("Julien")
     # Les afficher quand même, sans relire l'annuaire : en fin de liste, marqués ; puis les écarter de nouveau.
     pages_avant = len(PAGES_ANNUAIRE)
     ecartes.get_by_role("button", name="Les afficher quand même").click()
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 7 retenues. Tout le rayon a été lu.")
-    expect(lignes).to_have_count(7)
-    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(4, 7)] == ["COURSIER RAPIDE TEST", "HOLDING FAMILLE TEST", "SCI PATRIMOINE TEST"]
-    expect(lignes.nth(6).locator(".signes")).to_have_text("Écartée d’habitude : SCI ou location immobilière")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 9 retenues dont 1 déjà prise ailleurs. Tout le rayon a été lu.")
+    expect(lignes).to_have_count(9)
+    assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(5, 9)] == ["COURSIER RAPIDE TEST", "HOLDING FAMILLE TEST", "SCI PATRIMOINE TEST", "DEJA SUIVIE TEST"]
+    expect(lignes.nth(7).locator(".signes")).to_have_text("Écartée d’habitude : SCI ou location immobilière")
     expect(ecartes).to_contain_text("Les 3 entreprises écartées d’habitude sont en fin de liste")
-    expect(page.locator(".radar[aria-label]")).to_have_attribute("aria-label", re.compile(r"^Radar\s:\s7\sentreprises retenues"))
+    expect(page.locator(".radar[aria-label]")).to_have_attribute("aria-label", re.compile(r"^Radar\s:\s9\sentreprises retenues"))
     ecartes.get_by_role("button", name="Les écarter").click()
-    expect(lignes).to_have_count(4)
-    expect(bilan).to_contain_text("4 retenues, 3 écartées d’office.")
+    expect(lignes).to_have_count(6)
+    expect(bilan).to_contain_text("6 retenues dont 1 déjà prise ailleurs, 3 écartées d’office.")
     assert len(PAGES_ANNUAIRE) == pages_avant, PAGES_ANNUAIRE
     expect(page.locator("li", has_text="DEUX ADRESSES TEST")).to_contain_text("Herouville-Saint-Clair")
     expect(page.get_by_text("Chloe Martin").first).to_be_visible()
@@ -479,7 +492,7 @@ def parcours_recherche(page, suffixe):
     google = ligne.get_by_role("link", name=re.compile("Google"))
     expect(google).to_have_attribute("target", "_blank")
     expect(google).to_have_attribute("href", re.compile(r"google\.com/search\?q=JEUNE%20POUSSE%20TEST%20Caen$"))
-    expect(bilan).to_contain_text("4 retenues dont 1 déjà dans votre carnet, 3 écartées d’office.")
+    expect(bilan).to_contain_text("6 retenues dont 1 déjà dans votre carnet et 1 déjà prise ailleurs, 3 écartées d’office.")
     # L'export Excel : toutes les retenues, numéros en texte, dates en dates, liens cliquables, la recherche dans une seconde feuille.
     with page.expect_download() as telechargement:
         page.get_by_role("button", name="Exporter en Excel").click()
@@ -492,17 +505,19 @@ def parcours_recherche(page, suffixe):
     assert [c.value for c in feuille[1]][:4] == ["Entreprise", "SIREN", "SIRET", "Créée le"], [c.value for c in feuille[1]]
     lignes = list(feuille.iter_rows(min_row=2, values_only=True))
     # Même ordre qu'à l'écran ; l'enseigne et les signes repérés en fin de tableau.
-    assert [l[0] for l in lignes] == ["JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST"], lignes
-    jeune = lignes[0]
+    assert [l[0] for l in lignes] == ["PRESQUE DEUX ANS TEST", "JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST", "DEJA SUIVIE TEST"], lignes
+    assert re.match(r"^Offre possible jusqu.au \d{1,2} [a-zéû]+\.? \d{4}$", str(lignes[0][18]).replace("\u00a0", " ")), lignes[0]
+    assert lignes[5][18] == "Déjà suivie par un autre apporteur", lignes[5]
+    jeune = lignes[1]
     assert jeune[1] == SIREN_JEUNE and isinstance(jeune[1], str), jeune
     assert isinstance(jeune[3], datetime) and isinstance(jeune[12], (int, float)) and jeune[14] == "Oui", jeune
     assert jeune[17] == "LA JEUNE POUSSE" and jeune[18] == "Enseigne, salariés", jeune
-    assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[2][18]).replace("\u00a0", " ")), lignes[2]
-    assert lignes[3][17] in (None, "") and lignes[3][18] in (None, ""), lignes[3]
+    assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[3][18]).replace("\u00a0", " ")), lignes[3]
+    assert lignes[4][17] in (None, "") and lignes[4][18] in (None, ""), lignes[4]
     assert str(feuille["P2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["P2"].value
-    assert feuille.auto_filter.ref == "A1:S5" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    assert feuille.auto_filter.ref == "A1:S7" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
     recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
-    assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "4", recherche
+    assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "6", recherche
     assert recherche["Profils écartés d’office"].startswith("3 écartés. Ce sont les SCI et locations immobilières"), recherche
     # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
     PAGES_ANNUAIRE.clear()
@@ -515,20 +530,33 @@ def parcours_recherche(page, suffixe):
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
     assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
     page.get_by_role("button", name="Reprendre la recherche").click()
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 5 retenues dont 1 déjà dans votre carnet, 3 écartées d’office. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 7 retenues dont 1 déjà dans votre carnet et 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu.")
     expect(page.locator("li", has_text="RESEAU RECENT TEST")).to_contain_text("3 établissements")
     assert sorted(set(PAGES_ANNUAIRE))[:15] == list(range(1, 16)), PAGES_ANNUAIRE
     assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
     # Pas de doublon : l'ajout en série saute celle qui est déjà au carnet.
-    page.get_by_role("button", name="Ajouter les 4 au carnet").click()
-    expect(page.get_by_text("4 fiches ajoutées au carnet.")).to_be_visible()
-    expect(page.get_by_role("link", name="Dans le carnet")).to_have_count(5)
+    # L'ajout en série laisse de côté celle qu'un autre apporteur suit.
+    page.get_by_role("button", name="Ajouter les 5 au carnet").click()
+    expect(page.get_by_text("5 fiches ajoutées au carnet.")).to_be_visible()
+    expect(page.get_by_role("link", name="Dans le carnet")).to_have_count(6)
     page.get_by_role("link", name="Voir ma liste à appeler").click()
     expect(page.get_by_role("heading", name="Carnet", level=1)).to_be_visible()
     expect(page.get_by_text("JEUNE POUSSE TEST")).to_be_visible()
     expect(page.get_by_text("Fleurs de Saison")).to_have_count(0)
     # Les fiches closes (ici, une entreprise qui ne veut plus être appelée) sont repliées en bas du carnet.
-    expect(page.locator(".carnet-closes")).to_contain_text("Auto-École Horizon")
+    expect(page.locator(".carnet-repli-closes")).to_contain_text("Auto-École Horizon")
+    # La file à appeler : la recommandée, puis les offres qui expirent, la plus proche d'abord.
+    a_appeler = page.locator(".carnet-groupe", has_text="À appeler").locator(".ligne-titre")
+    expect(a_appeler.nth(0)).to_have_text("Optique Lumière")
+    expect(a_appeler.nth(1)).to_have_text("PRESQUE DEUX ANS TEST")
+    expect(a_appeler.nth(2)).to_have_text("Cabinet Lefèvre")
+    expect(page.locator(".carnet-groupe li", has_text="Optique Lumière")).to_contain_text("Recommandée par Pharmacie du Port")
+    expect(page.locator(".carnet-groupe li", has_text="Cabinet Lefèvre")).to_contain_text("Offre jusqu’au")
+    # Repliées en bas : l'injoignable du moment (cinq essais sans réponse à des moments différents), celle qu'un autre suit.
+    expect(page.locator(".carnet-repli-injoignables")).to_contain_text("Imprimerie Exemple")
+    expect(page.locator(".carnet-repli-ailleurs")).to_contain_text("Menuiserie Exemple")
+    expect(page.locator(".carnet-groupe", has_text="À appeler")).not_to_contain_text("Imprimerie Exemple")
+    capture(page, f"46-carnet-file-{suffixe}")
     # Le numéro de la fiche Google en un geste, montré sans être enregistré (en démonstration : un numéro fictif, dit comme tel).
     page.get_by_role("link", name=re.compile("SECONDE POUSSE TEST")).first.click()
     expect(page.get_by_role("heading", name="SECONDE POUSSE TEST", level=1)).to_be_visible()
@@ -622,7 +650,10 @@ def parcours_jeu(page, suffixe):
     page.locator(".onglets").get_by_text("Carnet").click()
     page.get_by_role("link", name="Cabinet Lefèvre").click()
     page.get_by_role("link", name="Guide d’appel").click()
-    for ici, suivante in (("Cabinet Lefèvre", "Chaîne Test"), ("Chaîne Test", "Cabinet Lefèvre"), ("Cabinet Lefèvre", "Chaîne Test")):
+    # Avant de composer : l'offre des moins de deux ans tombe dans deux mois, c'est un vrai délai.
+    expect(page.locator(".notes-appel")).to_contain_text("Offre encore possible jusqu’au")
+    # La suivante vient de la file rangée : la recommandée passe avant la fiche qu'on vient de créer.
+    for ici, suivante in (("Cabinet Lefèvre", "Optique Lumière"), ("Optique Lumière", "Cabinet Lefèvre"), ("Cabinet Lefèvre", "Optique Lumière")):
         expect(page.get_by_role("heading", name=ici, level=1)).to_be_visible()
         expect(page.get_by_role("heading", name="Se présenter")).to_be_visible()
         page.get_by_role("button", name="Noter l’issue de l’appel").click()
@@ -660,8 +691,24 @@ def parcours_jeu(page, suffixe):
     expect(page.locator(".preuve-attente")).to_contain_text("Qualifiée eIDAS, signée le", timeout=9000)
     page.wait_for_timeout(650)
     page.screenshot(path=str(CAPTURES / f"52-lead-transmis-{suffixe}.png"))
+    # Une recommandation, notée dans la fenêtre : la fiche passe en tête de la file, avec la consigne de citer.
+    fen = page.locator("dialog", has_text="Lead transmis")
+    fen.get_by_role("button", name="On m’en recommande un").click()
+    fen.get_by_label("Entreprise recommandée").fill("Boulangerie Voisine")
+    fen.get_by_label("Dirigeant").fill("Marc Voisin")
+    fen.get_by_text("La personne accepte que je la cite").click()
+    fen.get_by_role("button", name="Ajouter au carnet").click()
+    expect(fen.get_by_text("Boulangerie Voisine passe en tête de votre liste à appeler.")).to_be_visible()
+    capture(page, f"54-recommandation-{suffixe}")
     page.get_by_role("button", name="Voir mes leads").click()
     expect(page.get_by_role("heading", name="Mes leads", level=1)).to_be_visible()
+    page.goto(URL + "#/carnet")
+    premiere = page.locator(".carnet-groupe", has_text="À appeler").locator("li").first
+    expect(premiere.locator(".ligne-titre")).to_have_text("Boulangerie Voisine")
+    expect(premiere).to_contain_text("Recommandée par Atelier Neuf")
+    premiere.get_by_role("link").click()
+    page.get_by_role("link", name="Guide d’appel").click()
+    expect(page.locator(".notes-appel")).to_contain_text("Recommandée par Léa Roy (Atelier Neuf), qui accepte d’être citée. Commencez par là : « Léa Roy m’a conseillé de vous appeler. »")
     page.goto(URL + "#/progression")
     expect(page.locator(".defi").nth(2)).to_contain_text("Fait")
 

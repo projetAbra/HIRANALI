@@ -65,6 +65,8 @@ await db.exec(readFileSync(new URL('../../supabase/migrations/0014_candidatures_
 // La preuve d'antériorité (0015) : sa planification (0016) demande pg_cron, absent ici.
 await db.exec(readFileSync(new URL('../../supabase/migrations/0015_horodatage.sql', ici), 'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/0017_numeros.sql', ici), 'utf8'));
+// SANS_0018=1 : la base d'avant la file d'appels, pour vérifier que le site d'après s'y tient.
+if (!process.env.SANS_0018) await db.exec(readFileSync(new URL('../../supabase/migrations/0018_file_appels.sql', ici), 'utf8'));
 await db.query(`update app.reglages set valeur = '["admin@societe.fr"]'::jsonb where cle = 'admins_amorce'`);
 
 // PGlite n'a qu'une connexion : chaque appel passe à son tour.

@@ -400,6 +400,15 @@ a.ligne:active, button.ligne:active { background: color-mix(in srgb, var(--texte
 .ligne-haute { align-items: flex-start; }
 .ligne-haute .ligne-sous { white-space: normal; }
 .ligne-liens { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+/* Guide d'appel : ce qu'il faut savoir avant de composer */
+.notes-appel { display: grid; gap: 8px; margin-top: 14px; }
+.notes-appel .note { margin: 0; }
+/* Après un lead transmis : une recommandation */
+.reco { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--filet); }
+.reco-question { margin: 0 0 10px; font-weight: 560; }
+.reco .champ { margin-top: 10px; }
+.reco .case { margin-top: 14px; }
+.reco .actions { margin-top: 12px; }
 /* Recherche : ce qui fait passer une entreprise devant, et les profils écartés d'office */
 .signes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .signes .badge { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 1.3; }
@@ -3897,10 +3906,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     e.horsCible = horsCible(e);
     return e;
   }
-  // L'ordre de la liste et de l'export : les profils écartés d'habitude (s'ils sont affichés) en dernier,
+  // L'ordre de la liste et de l'export : les entreprises prises ailleurs tout au bout, les profils écartés d'habitude
+  // (s'ils sont affichés) juste avant ; en tête, celles dont l'offre de la mission expire bientôt, la plus proche d'abord ;
   // puis les entreprises qui montrent le plus de signes, puis la plus récente.
   function ordreRecherche(a, b) {
+    if (!a.ailleurs !== !b.ailleurs) return a.ailleurs ? 1 : -1;
     if (!a.horsCible !== !b.horsCible) return a.horsCible ? 1 : -1;
+    if (!a.offre !== !b.offre) return a.offre ? -1 : 1;
+    if (a.offre && b.offre && a.offre - b.offre) return a.offre - b.offre;
     var d = b.signaux.length - a.signaux.length;
     if (d) return d;
     return a.creation < b.creation ? 1 : a.creation > b.creation ? -1 : 0;
@@ -3912,10 +3925,101 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   function moisOuverture(e) { return moisLibelle(String(e.etabCreation || "").slice(0, 7)); }
   function texteSignes(e) {
     var t = e.signaux.map(function (x) { return x === "enseigne" ? "enseigne" : x === "salaries" ? "salariés" : "local ouvert en " + moisOuverture(e); });
+    if (e.offre) t.unshift("offre possible jusqu'au " + date(e.offre.toISOString()));
     var hc = HORS_CIBLE.filter(function (c) { return c[0] === e.horsCible; })[0];
     if (hc) t.push("profil écarté d'habitude : " + hc[1]);
+    if (e.ailleurs) t.push(AILLEURS[e.ailleurs].toLowerCase());
     return majuscule(t.join(", "));
   }
+
+  // Une entreprise prise ailleurs, telle que la base la décrit (sans jamais dire par qui).
+  var AILLEURS = { suivie: "Déjà suivie par un autre apporteur", transmise: "Déjà transmise pour cette mission", opposee: "Ne veut plus être appelée" };
+  var AILLEURS_CODES = { HN001: "suivie", HN002: "opposee", HN003: "transmise" };
+
+  // L'offre d'une mission réservée aux jeunes entreprises : la date à laquelle l'entreprise n'y aura plus droit,
+  // et seulement si elle tombe dans les trois prochains mois (c'est alors un vrai délai à dire au téléphone).
+  function finOffre(creation, mission) {
+    var mois = mission && Number(mission.offre_age_max_mois);
+    if (!mois || !creation) return null;
+    var c = new Date(creation);
+    if (isNaN(c)) return null;
+    var f = new Date(c.getTime()); f.setMonth(f.getMonth() + mois);
+    return f;
+  }
+  function offreProche(creation, mission) {
+    var f = finOffre(creation, mission);
+    if (!f) return null;
+    var reste = f.getTime() - Date.now();
+    return reste > 0 && reste <= 92 * 864e5 ? f : null;
+  }
+
+  // Le code d'activité d'une fiche : enregistré depuis la recherche, ou retrouvé par son libellé.
+  var nafParLibelle = null;
+  function nafDeFiche(f) {
+    if (f.naf) return f.naf;
+    if (!nafParLibelle) { nafParLibelle = {}; Object.keys(NAF).forEach(function (k) { if (!nafParLibelle[NAF[k]]) nafParLibelle[NAF[k]] = k; }); }
+    return nafParLibelle[f.activite] || "";
+  }
+  // La section NAF : 43.32A est dans la construction (F).
+  var SECTIONS_NAF = [[1, 3, "A"], [5, 9, "B"], [10, 33, "C"], [35, 35, "D"], [36, 39, "E"], [41, 43, "F"], [45, 47, "G"], [49, 53, "H"], [55, 56, "I"], [58, 63, "J"],
+    [64, 66, "K"], [68, 68, "L"], [69, 75, "M"], [77, 82, "N"], [84, 84, "O"], [85, 85, "P"], [86, 88, "Q"], [90, 93, "R"], [94, 96, "S"], [97, 98, "T"], [99, 99, "U"]];
+  function sectionNaf(naf) {
+    var d = parseInt(String(naf || "").slice(0, 2), 10);
+    if (!(d >= 0)) return "";
+    var s = SECTIONS_NAF.filter(function (x) { return d >= x[0] && d <= x[1]; })[0];
+    return s ? s[2] : "";
+  }
+  function heureParis(d) { return parseInt(fmtHeureSeule.format(d || new Date()), 10) % 24; }
+
+  // Les chances de décrocher, par secteur et par heure, d'après les appels de toute la plateforme. Peu d'appels :
+  // l'estimation reste proche de la moyenne de l'heure, puis de la moyenne générale ; rien ne bouge sur trois essais.
+  function tableTaux(taux) {
+    var t = { n: 0, d: 0, h: {}, sh: {} };
+    (taux || []).forEach(function (x) {
+      var n = Number(x.n) || 0, d = Number(x.d) || 0, hh = Number(x.h);
+      t.n += n; t.d += d;
+      t.h[hh] = t.h[hh] || { n: 0, d: 0 }; t.h[hh].n += n; t.h[hh].d += d;
+      t.sh[x.s + hh] = { n: n, d: d };
+    });
+    return t;
+  }
+  function chanceDecroche(t, section, heure) {
+    var k = 15, g = (t.d + 1) / (t.n + 2), ch = t.h[heure] || { n: 0, d: 0 }, cs = t.sh[section + heure] || { n: 0, d: 0 };
+    var ph = (ch.d + k * g) / (ch.n + k);
+    return section ? (cs.d + k * ph) / (cs.n + k) : ph;
+  }
+
+  // Cinq essais sans réponse depuis le dernier décroché, à trois moments différents de la journée au moins, le dernier
+  // il y a moins de 30 jours : la fiche sort de la file, sans être perdue. Passé 30 jours, elle y revient.
+  function injoignable(f) {
+    var e = Array.isArray(f.essais) ? f.essais : [], rates = [];
+    for (var i = e.length - 1; i >= 0 && e[i] && !e[i].ok; i--) rates.push(e[i]);
+    if (rates.length < 5 || Date.now() - new Date(rates[0].le).getTime() > 30 * 864e5) return false;
+    var moments = {};
+    rates.forEach(function (x) { var hh = heureParis(new Date(x.le)); moments[hh < 12 ? "matin" : hh < 14 ? "midi" : hh < 17 ? "apres-midi" : "soir"] = 1; });
+    return Object.keys(moments).length >= 3;
+  }
+  function recommandation(f) {
+    var r = f && f.reponses && f.reponses.recommande;
+    return r && (r.societe || r.contact) ? r : null;
+  }
+  // La file « à appeler » : les recommandées d'abord, puis celles dont l'offre expire bientôt (la plus proche d'abord),
+  // puis les secteurs qui décrochent le mieux à cette heure-ci, puis les signes repérés à la recherche ;
+  // à égalité, la fiche laissée de côté depuis le plus longtemps.
+  function rangerFile(fiches) {
+    var hh = heureParis(), t = tableTaux(etat.taux), mParId = {};
+    (etat.missions || []).forEach(function (m) { mParId[m.id] = m; });
+    return fiches.map(function (f) {
+      var o = offreProche(f.creation, mParId[f.mission_id]);
+      // Entre deux recommandées, la plus fraîche d'abord : une recommandation se refroidit.
+      var rec = recommandation(f);
+      return { f: f, r: rec ? Date.parse(rec.le) || 1 : 0, o: o ? o.getTime() : Infinity, p: Math.round(chanceDecroche(t, sectionNaf(nafDeFiche(f)), hh) * 20),
+        s: (f.signes || []).length, m: f.maj_le || "" };
+    }).sort(function (a, b) {
+      return (b.r - a.r) || (a.o === b.o ? 0 : a.o < b.o ? -1 : 1) || (b.p - a.p) || (b.s - a.s) || (a.m < b.m ? -1 : a.m > b.m ? 1 : 0);
+    }).map(function (x) { return x.f; });
+  }
+  function fichePrenable(f) { return !f.ailleurs && !injoignable(f); }
   function verifierNumero(n) {
     return lireJson(URL_ANNUAIRE + "/search?per_page=1&limite_matching_etablissements=100&q=" + encodeURIComponent(n)).then(function (j) {
       var e = (j.results || []).filter(function (x) { return x.siren === n.slice(0, 9); })[0];
@@ -3958,6 +4062,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (e.ferme) { dire("rouge", "fermer", (e.societe || "Cette entreprise") + " est fermée. Ne la transmettez pas."); return; }
         if (e.oppose) { dire("orange", "info", (e.societe || "Cette entreprise") + " s'est opposée à la prospection commerciale. Ne l'appelez pas."); return; }
         var r = poser(e, false);
+        zone.annuaire = e;   // activité, date de création et signes, pour la fiche qui sera enregistrée
         var suite = r.ecarts ? h("button", { class: "btn btn-petit", type: "button", style: { marginTop: "8px" }, onclick: function () { poser(e, true); dire("vert", "coche", "Champs remplacés par ceux de l'annuaire."); } }, "Remplacer mes champs par ceux de l'annuaire") : null;
         if (!e.etabTrouve) { dire("jaune", "info", "Entreprise reconnue (" + e.societe + "), mais cet établissement n'apparaît pas. Vérifiez les 5 derniers chiffres.", suite); return; }
         if (e.etabFerme) { dire("jaune", "info", e.societe + " est active, mais cet établissement est fermé.", suite); return; }
@@ -4407,7 +4512,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       { user_id: nid(), role: "apporteur", droit: "standard", email: "marc@example.com", nom: "Marc Delaunay", telephone: "", societe: "", siret: "", ville: "Lyon", client_id: null, statut: "suspendu", doit_changer_mdp: false, charte_le: il(40), cree_le: il(45), derniere_connexion: il(21) }
     );
 
-    function fiche(o) { return Object.assign({ id: nid(), apporteur: moi.user_id, mission_id: m1.id, societe: "", siren: "", contact: "", fonction: "", telephone: "", email: "", ville: "", code_postal: "", activite: "", etape: "a_appeler", rappel_le: null, tentatives: 0, dernier_appel: null, reponses: {}, notes: "", cree_le: il(6), maj_le: il(1) }, o); }
+    function moisAvant(n) { var d = new Date(maintenant); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); }
+    function aHeure(joursAvant, heure) { var d = new Date(maintenant - joursAvant * jour); d.setHours(heure, 0, 0, 0); return d.toISOString(); }
+    function fiche(o) { return Object.assign({ id: nid(), apporteur: moi.user_id, mission_id: m1.id, naf: "", creation: null, signes: [], essais: [], societe: "", siren: "", contact: "", fonction: "", telephone: "", email: "", ville: "", code_postal: "", activite: "", etape: "a_appeler", rappel_le: null, tentatives: 0, dernier_appel: null, reponses: {}, notes: "", cree_le: il(6), maj_le: il(1) }, o); }
     db.carnet.push(
       fiche({ societe: "Boulangerie Martin", contact: "Sophie Martin", fonction: "Gérante", telephone: "06 39 98 20 01", ville: "Caen", code_postal: "14000", activite: "Boulangerie", etape: "a_rappeler", rappel_le: dans(0, 15, 30), tentatives: 2, dernier_appel: il(1), notes: "Préfère être appelée après 15 h, quand la boutique est calme." }),
       fiche({ societe: "Garage des Tilleuls", contact: "Marc Lebon", fonction: "Gérant", telephone: "06 39 98 20 02", ville: "Hérouville-Saint-Clair", code_postal: "14200", activite: "Réparation automobile", etape: "a_rappeler", rappel_le: dans(0, 17, 0), tentatives: 1, dernier_appel: il(2) }),
@@ -4420,8 +4527,26 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       fiche({ societe: "Atelier Bois & Métal", contact: "Karim Saidi", fonction: "Dirigeant", telephone: "06 39 98 20 05", ville: "Lisieux", activite: "Menuiserie", etape: "interesse", tentatives: 1, dernier_appel: il(0, 3), mission_id: m3.id, notes: "Intéressé, veut un rendez-vous la semaine prochaine." }),
       fiche({ societe: "Pharmacie du Port", contact: "Claire Dumas", telephone: "06 39 98 20 06", ville: "Ouistreham", etape: "transmis", tentatives: 1, dernier_appel: il(4) }),
       fiche({ societe: "Le Petit Bistrot", contact: "Olivier Roux", telephone: "06 39 98 20 07", ville: "Caen", activite: "Restaurant", etape: "pas_interesse", tentatives: 3, dernier_appel: il(3), mission_id: m2.id, notes: "Contrat renouvelé le mois dernier." }),
-      fiche({ societe: "Auto-École Horizon", contact: "Nadia Ferhat", telephone: "06 39 98 20 08", ville: "Caen", etape: "ne_plus_appeler", tentatives: 1, dernier_appel: il(8), notes: "Ne souhaite plus être appelée." })
+      fiche({ societe: "Auto-École Horizon", contact: "Nadia Ferhat", telephone: "06 39 98 20 08", ville: "Caen", etape: "ne_plus_appeler", tentatives: 1, dernier_appel: il(8), notes: "Ne souhaite plus être appelée." }),
+      fiche({ societe: "Optique Lumière", contact: "Paul Girard", fonction: "Gérant", telephone: "06 39 98 20 13", ville: "Ouistreham", code_postal: "14150", activite: "Commerces de détail d'optique", naf: "47.78A", creation: moisAvant(9),
+        cree_le: il(4), maj_le: il(4), notes: "Recommandée par Claire Dumas (Pharmacie du Port), qui accepte d'être citée.", reponses: { recommande: { societe: "Pharmacie du Port", contact: "Claire Dumas", accord: true, le: il(4) } } }),
+      fiche({ societe: "Imprimerie Exemple", contact: "Lucas Bernard", telephone: "06 39 98 20 14", ville: "Caen", code_postal: "14000", activite: "Autre imprimerie (labeur)", naf: "18.12Z", tentatives: 5, dernier_appel: il(1),
+        essais: [aHeure(6, 9), aHeure(5, 12), aHeure(4, 15), aHeure(2, 18), aHeure(1, 10)].map(function (le) { return { le: le, ok: false }; }) }),
+      fiche({ societe: "Menuiserie Exemple", contact: "Théo Martin", telephone: "06 39 98 20 15", ville: "Caen", code_postal: "14000", activite: "Travaux de menuiserie bois et PVC", naf: "43.32A", siren: "900000002", creation: moisAvant(14) }),
+      // Chez Julien, un autre apporteur : deux entreprises qu'il vient d'appeler, donc réservées pour lui.
+      fiche({ apporteur: a2.user_id, societe: "Atelier Exemple", siren: "900000001", contact: "Léa Morel", ville: "Caen", activite: "Travaux de menuiserie bois et PVC", naf: "43.32A", tentatives: 1, dernier_appel: il(3) }),
+      fiche({ apporteur: a2.user_id, societe: "Menuiserie Exemple", siren: "900000002", contact: "Théo Martin", ville: "Caen", tentatives: 1, dernier_appel: il(2) })
     );
+    // Le Cabinet Lefèvre a 22 mois : l'offre des moins de deux ans tombe dans deux mois.
+    db.carnet.filter(function (f) { return f.societe === "Cabinet Lefèvre"; }).forEach(function (f) { f.creation = moisAvant(22); f.naf = "69.10Z"; f.signes = ["enseigne"]; });
+    // Les issues d'appel de la démonstration, fictives : par secteur et par heure, sans personne.
+    db.appelsIssues = [];
+    [["F", [7, 8, 17, 18], [12, 13]], ["I", [15, 16, 17], [12, 13, 19, 20]], ["G", [10, 11, 15], [12, 18]], ["M", [9, 10, 14, 15, 16], [12, 13]], ["S", [10, 14, 15], [12, 18]]].forEach(function (x) {
+      for (var hh = 7; hh <= 20; hh++) {
+        var taux = x[1].indexOf(hh) >= 0 ? .62 : x[2].indexOf(hh) >= 0 ? .18 : .38;
+        for (var k = 0; k < 12; k++) db.appelsIssues.push({ s: x[0], h: hh, d: k < Math.round(taux * 12) });
+      }
+    });
 
     var numero = 0;
     function finDans(k) { var n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth() + k, 1)).toISOString().slice(0, 10); }
@@ -4480,6 +4605,17 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     compte.derniere_connexion = new Date().toISOString();
 
     function profilDe(uid) { return db.profils.find(function (p) { return p.user_id === uid; }); }
+    // Une entreprise prise ailleurs, comme la base le dit : opposée, transmise pour cette mission, ou suivie par un autre.
+    function ailleursDemo(sn, user, mission) {
+      if (!sn) return "";
+      var autres = db.carnet.filter(function (x) { return x.siren === sn && x.apporteur !== user; }), maint = Date.now(), mois = 30 * jour;
+      if (autres.some(function (x) { return x.etape === "ne_plus_appeler"; })) return "opposee";
+      var m = mission ? missionDe(mission) : null;
+      if (m && db.depots.some(function (d) { return d.mission_id === m.id && d.siren === sn && d.apporteur !== user && d.statut !== "doublon" && Date.parse(d.depose_le) > maint - m.anteriorite_mois * 30.44 * jour; })) return "transmise";
+      if (autres.some(function (x) { var pr = profilDe(x.apporteur); return pr && pr.statut === "actif" && ((x.dernier_appel && Date.parse(x.dernier_appel) > maint - mois) || (x.etape === "a_rappeler" && x.rappel_le && Date.parse(x.rappel_le) > maint - mois)); })) return "suivie";
+      return "";
+    }
+    function suitLuiMeme(f) { var maint = Date.now(), mois = 30 * jour; return (f.dernier_appel && Date.parse(f.dernier_appel) > maint - mois) || (f.etape === "a_rappeler" && f.rappel_le && Date.parse(f.rappel_le) > maint - mois); }
     function clientDe(cid) { return db.clients.find(function (c) { return c.id === cid; }); }
     function missionDe(mid) { return db.missions.find(function (m) { return m.id === mid; }); }
     function exiger(roles) { if (compte.statut !== "actif" || roles.indexOf(compte.role) < 0) throw new ErreurApi("Accès refusé.", "42501", 403); }
@@ -4543,7 +4679,27 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           .sort(function (a, b) { return a.ordre - b.ordre; }).map(missionJson);
       },
       ap_progression: function () { exiger(["apporteur"]); return { aujourdhui: cleJour(new Date()), jours: copie(db.activite[compte.user_id] || []) }; },
-      ap_carnet: function () { exiger(["apporteur"]); return db.carnet.filter(function (f) { return f.apporteur === compte.user_id; }).sort(function (a, b) { return a.maj_le < b.maj_le ? 1 : -1; }).map(function (f) { var o = copie(f); delete o.apporteur; return o; }); },
+      ap_carnet: function () {
+        exiger(["apporteur"]);
+        return db.carnet.filter(function (f) { return f.apporteur === compte.user_id; }).sort(function (a, b) { return a.maj_le < b.maj_le ? 1 : -1; }).map(function (f) {
+          var o = copie(f); delete o.apporteur;
+          var a = f.etape === "a_appeler" || f.etape === "a_rappeler" ? ailleursDemo(f.siren, f.apporteur, f.mission_id) : "";
+          o.ailleurs = a === "suivie" && suitLuiMeme(f) ? null : a || null;
+          return o;
+        });
+      },
+      ap_suivies: function (a) {
+        exiger(["apporteur"]);
+        var r = {};
+        (a.p_sirens || []).forEach(function (x) { var sn = siren(x), e = sn ? ailleursDemo(sn, compte.user_id, a.p_mission || null) : ""; if (e) r[sn] = e; });
+        return r;
+      },
+      ap_appels_taux: function () {
+        exiger(["apporteur", "admin"]);
+        var t = {};
+        db.appelsIssues.forEach(function (x) { var k = x.s + "|" + x.h; t[k] = t[k] || { s: x.s, h: x.h, n: 0, d: 0 }; t[k].n++; if (x.d) t[k].d++; });
+        return Object.keys(t).map(function (k) { return t[k]; });
+      },
       ap_carnet_enregistrer: function (a) {
         exiger(["apporteur"]);
         var p = a.p || {};
@@ -4560,7 +4716,21 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           var dj = copie(meme); delete dj.apporteur; dj.deja = true; return dj;
         }
         var neuve = !f, avantT = f ? f.tentatives : 0;
-        if (!f) { f = { id: nid(), apporteur: compte.user_id, cree_le: new Date().toISOString(), tentatives: 0, reponses: {} }; db.carnet.push(f); }
+        if (!f && sn && ["a_appeler", "a_rappeler", "interesse"].indexOf(p.etape || "a_appeler") >= 0) {
+          var pris = ailleursDemo(sn, compte.user_id, p.mission_id || null);
+          if (pris === "opposee") throw new ErreurApi("Cette entreprise a demandé à ne plus être appelée.", "HN002", 400);
+          if (pris === "transmise") throw new ErreurApi("Cette entreprise a déjà été transmise pour cette mission : un nouveau lead serait refusé.", "HN003", 400);
+          if (pris === "suivie") throw new ErreurApi("Un autre apporteur suit déjà cette entreprise. Elle redevient libre 30 jours après son dernier appel ou son rappel prévu.", "HN001", 400);
+        }
+        if (!f) { f = { id: nid(), apporteur: compte.user_id, cree_le: new Date().toISOString(), tentatives: 0, reponses: {}, naf: "", creation: null, signes: [], essais: [] }; db.carnet.push(f); }
+        if (/^\d{2}\.\d{2}[A-Z]$/.test(p.naf || "")) f.naf = p.naf;
+        if (p.creation && !isNaN(Date.parse(p.creation))) f.creation = String(p.creation).slice(0, 10);
+        if (Array.isArray(p.signes)) f.signes = ["enseigne", "salaries", "local"].filter(function (x) { return p.signes.indexOf(x) >= 0; });
+        var tentativesApres = Math.max(0, Math.min(999, parseInt(p.tentatives || 0, 10) || 0));
+        if ((p.appel === "decroche" || p.appel === "sans_reponse") && tentativesApres > avantT) {
+          f.essais = (f.essais || []).concat([{ le: new Date().toISOString(), ok: p.appel === "decroche" }]).slice(-20);
+          db.appelsIssues.push({ s: sectionNaf(f.naf || p.naf || ""), h: heureParis(), d: p.appel === "decroche" });
+        }
         ["mission_id", "societe", "contact", "fonction", "telephone", "email", "ville", "code_postal", "activite", "notes"].forEach(function (k) { f[k] = k === "mission_id" ? (p[k] || null) : String(p[k] || "").trim(); });
         f.siren = siren(p.siren); f.etape = p.etape || "a_appeler"; f.rappel_le = p.rappel_le || null;
         f.tentatives = Math.max(0, Math.min(999, parseInt(p.tentatives || 0, 10) || 0));
@@ -4694,6 +4864,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var eng = String(p.engagement_mois_max === null || p.engagement_mois_max === undefined ? "" : p.engagement_mois_max).trim();
         if (eng && (!(parseInt(eng, 10) >= 1) || parseInt(eng, 10) > 60)) throw new ErreurApi("L'engagement restant maximal va de 1 à 60 mois.", "22023", 400);
         m.engagement_mois_max = eng ? parseInt(eng, 10) : null;
+        if ("offre_age_max_mois" in p) {
+          var age = String(p.offre_age_max_mois === null || p.offre_age_max_mois === undefined ? "" : p.offre_age_max_mois).trim();
+          if (age && (!(parseInt(age, 10) >= 1) || parseInt(age, 10) > 120)) throw new ErreurApi("L'âge maximal de l'offre va de 1 à 120 mois.", "22023", 400);
+          m.offre_age_max_mois = age ? parseInt(age, 10) : null;
+        }
         ["questions", "trame", "objections"].forEach(function (k) { m[k] = Array.isArray(p[k]) ? copie(p[k]) : []; });
         m.actif = p.actif !== false; m.ordre = parseInt(p.ordre, 10) || 0; m.maj_le = new Date().toISOString();
         return copie(m);
@@ -4981,7 +5156,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   function missionTelecoms() {
     var m = modeleJeunes();
     m.titre = "Jeunes entreprises : télécoms et internet";
-    m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1; m.rappel_heures = 72; m.engagement_mois_max = 6;
+    m.secteur = "Télécoms"; m.zone = "France entière"; m.ordre = 1; m.rappel_heures = 72; m.engagement_mois_max = 6; m.offre_age_max_mois = 24;
     m.resume = "Votre client est un revendeur agréé d'un grand opérateur. Il équipe les TPE et les petites PME : internet et fibre, forfaits mobiles, standard téléphonique, wifi, réseau et cybersécurité. Priorité aux entreprises de moins de deux ans, à qui s'applique 30 % de remise pendant un an.";
     m.cible = "- En priorité : TPE et petites PME créées depuis moins de deux ans\n- Aussi : TPE et petites PME plus anciennes, sans conseiller attitré chez leur opérateur\n- Le dirigeant, ou la personne qui choisit les abonnements\n- Entreprises actives, qui ne se sont pas opposées à la prospection";
     m.recevable = "- Le dirigeant accepte d'être rappelé par un conseiller de {client}, au moment qu'il a choisi : {client} s'engage à le rappeler sous {delai}\n- C'est lui que le conseiller rappellera : tout se décide à ce premier échange\n- S'il est chez un opérateur concurrent : il lui reste moins de six mois d'engagement\n- Il a donné son accord pour être rappelé par {client}\n- SIREN vérifié, entreprise active";
@@ -5045,6 +5220,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     });
   }
 
+  // Sans réponse de la base (fonction pas encore installée, réseau), la file garde son ordre et l'on ne redemande
+  // qu'après le prochain appel noté.
+  function chargerTaux() { return charger("taux", "ap_appels_taux").catch(function () { etat.taux = []; return []; }); }
   function charger(cle, nom, force) {
     var cible = cle.indexOf(".") > 0 ? etat[cle.split(".")[0]] : etat;
     var k = cle.indexOf(".") > 0 ? cle.split(".")[1] : cle;
@@ -7079,12 +7257,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     try { a = JSON.parse(lire(cleSession("sessions")) || "[]"); } catch (e) { a = null; }
     return Array.isArray(a) ? a : [];
   }
-  // La file : les rappels dont l'heure est passée, du plus ancien au plus récent, puis les fiches à appeler, la plus ancienne d'abord.
+  // La file : les rappels dont l'heure est passée, du plus ancien au plus récent, puis les fiches à appeler, rangées
+  // (recommandées, offres qui expirent, secteurs qui décrochent à cette heure-ci). Les entreprises prises ailleurs
+  // et les injoignables du moment n'y entrent pas.
   function fileSession(carnet, mission) {
-    var maint = Date.now(), dans = function (f) { return !mission || f.mission_id === mission; };
+    var maint = Date.now(), dans = function (f) { return (!mission || f.mission_id === mission) && !f.ailleurs; };
     var rappels = carnet.filter(function (f) { return f.etape === "a_rappeler" && f.rappel_le && new Date(f.rappel_le).getTime() <= maint && dans(f); })
       .sort(function (a, b) { return a.rappel_le < b.rappel_le ? -1 : 1; });
-    return rappels.concat(carnet.filter(function (f) { return f.etape === "a_appeler" && dans(f); }).reverse());
+    return rappels.concat(rangerFile(carnet.filter(function (f) { return f.etape === "a_appeler" && dans(f) && !injoignable(f); })));
   }
   function suivanteSession(s, carnet) {
     var par = {};
@@ -7409,7 +7589,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
 
   var filtreCarnet = "tout", rechercheCarnet = "", missionCarnet = "";
   route("/carnet", function () {
-    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions")]).then(function (r) {
+    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions"), chargerTaux()]).then(function (r) {
       var carnet = r[0], missions = r[1];
       var demandee = (location.hash.match(/[?&]mission=([^&]+)/) || [])[1];
       if (demandee) missionCarnet = demandee;
@@ -7456,27 +7636,42 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   });
 
   // Le carnet dans l'ordre de la prochaine action : rappels dus, leads à transmettre, rappels du jour, fiches à appeler
-  // (la plus ancienne d'abord, comme la file de session), rappels plus lointains. Les fiches closes se replient en bas.
+  // (dans l'ordre de la file de session), rappels plus lointains. Se replient en bas : les injoignables du moment,
+  // les entreprises prises ailleurs, les fiches closes.
   function groupesCarnet(liste) {
     var maint = Date.now(), finJour = new Date(cleJour(new Date()) + "T23:59:59").getTime();
-    var g = { dus: [], transmettre: [], jour: [], appeler: [], tard: [], closes: [] };
+    var g = { dus: [], transmettre: [], jour: [], appeler: [], tard: [], injoignables: [], ailleurs: [], closes: [] };
     liste.forEach(function (f) {
       var t = f.rappel_le ? new Date(f.rappel_le).getTime() : null;
-      if (f.etape === "a_rappeler") (t === null || t <= maint ? g.dus : t <= finJour ? g.jour : g.tard).push(f);
+      if ((f.etape === "a_rappeler" || f.etape === "a_appeler") && f.ailleurs) g.ailleurs.push(f);
+      else if (f.etape === "a_rappeler") (t === null || t <= maint ? g.dus : t <= finJour ? g.jour : g.tard).push(f);
       else if (f.etape === "interesse") g.transmettre.push(f);
-      else if (f.etape === "a_appeler") g.appeler.push(f);
+      else if (f.etape === "a_appeler") (injoignable(f) ? g.injoignables : g.appeler).push(f);
       else g.closes.push(f);
     });
     function parRappel(a, b) { return (a.rappel_le || "") < (b.rappel_le || "") ? -1 : 1; }
     g.dus.sort(parRappel); g.jour.sort(parRappel); g.tard.sort(parRappel);
-    g.appeler.reverse();
-    return [["Maintenant", g.dus.concat(g.transmettre, g.jour)], ["À appeler", g.appeler], ["Plus tard", g.tard], ["closes", g.closes]];
+    return [["Maintenant", g.dus.concat(g.transmettre, g.jour)], ["À appeler", rangerFile(g.appeler)], ["Plus tard", g.tard],
+      ["injoignables", g.injoignables], ["ailleurs", g.ailleurs], ["closes", g.closes]];
+  }
+  var REPLIS_CARNET = {
+    injoignables: ["Injoignables pour l'instant", "5 essais sans réponse, à des moments différents"],
+    ailleurs: ["Prises par d'autres apporteurs", "suivies, transmises ou opposées"],
+    closes: ["Fiches closes", "transmises ou refusées"]
+  };
+  // Ce qui distingue une fiche dans la liste : recommandée, offre qui expire, prise ailleurs.
+  function signesFiche(f) {
+    var l = [], r = recommandation(f), m = (etat.missions || []).filter(function (x) { return x.id === f.mission_id; })[0], o = offreProche(f.creation, m);
+    if (f.ailleurs) l.push(h("span", { class: "badge sans-point " + (f.ailleurs === "opposee" ? "ton-rouge" : "ton-gris") }, AILLEURS[f.ailleurs]));
+    if (r) l.push(h("span", { class: "badge sans-point ton-vert" }, "Recommandée par " + (r.societe || r.contact)));
+    if (o && !f.ailleurs && (f.etape === "a_appeler" || f.etape === "a_rappeler")) l.push(h("span", { class: "badge sans-point ton-orange" }, "Offre jusqu'au " + date(o.toISOString())));
+    return l.length ? h("div", { class: "signes" }, l) : null;
   }
   function ligneCarnet(f, courant) {
     var sous = [f.contact, f.ville].filter(Boolean).join(", ");
     var indice = f.etape === "a_rappeler" && f.rappel_le ? quand(f.rappel_le) : f.etape === "interesse" ? "à transmettre" : null;
     return h("li", null, h("a", { class: "ligne", href: "#/fiche/" + f.id, "aria-current": courant ? "page" : null },
-      h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, sous || "Sans contact")),
+      h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, sous || "Sans contact"), signesFiche(f)),
       h("div", { class: "ligne-fin" }, badgeEtape(f.etape), indice ? h("span", { class: "tres-petit discret" }, indice) : null),
       icone("chevron", "chevron")));
   }
@@ -7488,10 +7683,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     var bloc = h("div", { class: "carnet-groupes" });
     groupes.forEach(function (g) {
       if (!g[1].length) return;
-      if (g[0] === "closes") {
+      if (REPLIS_CARNET[g[0]]) {
         var ouvert = opts.courant && g[1].some(function (f) { return f.id === opts.courant; });
-        bloc.appendChild(h("details", { class: "carnet-closes", open: !!ouvert },
-          h("summary", null, h("span", null, "Fiches closes"), h("span", { class: "discret" }, "transmises ou refusées"), h("span", { class: "compte" }, String(g[1].length)), icone("bas")), ul(g[1])));
+        bloc.appendChild(h("details", { class: "carnet-closes carnet-repli-" + g[0], open: !!ouvert },
+          h("summary", null, h("span", null, REPLIS_CARNET[g[0]][0]), h("span", { class: "discret" }, REPLIS_CARNET[g[0]][1]), h("span", { class: "compte" }, String(g[1].length)), icone("bas")), ul(g[1])));
       } else bloc.appendChild(h("section", { class: "carnet-groupe" }, h("h3", { class: "carnet-groupe-titre" }, g[0], h("span", { class: "compte" }, String(g[1].length))), ul(g[1])));
     });
     return bloc;
@@ -7530,6 +7725,46 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       });
     } }, icone("loupe"), "Chercher dans l'annuaire");
     return h("div", { style: { marginTop: "8px" } }, bouton, zone);
+  }
+
+
+  // Après un lead transmis : la personne connaît-elle un autre dirigeant qui vient de s'installer ? La fiche créée
+  // passe en tête de la file, avec le nom de qui l'a recommandée, et la consigne de le citer ou de le taire.
+  function blocRecommandation(source) {
+    var zone = h("div", { class: "reco" });
+    function ouvrir() {
+      vider(zone);
+      var c = { societe: saisie({ autocomplete: "off", "aria-label": "Entreprise recommandée" }), contact: saisie({ autocomplete: "off" }),
+        telephone: saisie({ type: "tel", inputmode: "tel", autocomplete: "off" }), ville: saisie({ autocomplete: "off" }) };
+      var annuaire = null, accord = h("input", { type: "checkbox" }), err = h("div", { class: "erreur-form", role: "alert" });
+      var b = h("button", { class: "btn", type: "button", onclick: function () {
+        err.textContent = "";
+        if (!String(c.societe.value).trim() && !String(c.contact.value).trim()) { err.textContent = fr("Indiquez au moins l'entreprise ou le dirigeant."); c.societe.focus(); return; }
+        var le = new Date().toISOString(), a = annuaire && annuaire.societe === c.societe.value ? annuaire : null;
+        var par = [source.contact, source.societe && "(" + source.societe + ")"].filter(Boolean).join(" ");
+        enCours(b, true);
+        appel("ap_carnet_enregistrer", { p: {
+          mission_id: source.mission_id || null, societe: c.societe.value, contact: c.contact.value, telephone: c.telephone.value,
+          ville: c.ville.value, siren: a ? a.siren : "", code_postal: a ? a.code_postal : "", activite: a ? a.activite : "",
+          naf: a ? a.naf : "", creation: a && a.creation ? a.creation : null, signes: a ? a.signaux.slice() : [], etape: "a_appeler",
+          notes: "Recommandée par " + par + " le " + date(le) + (accord.checked ? ", qui accepte d'être citée." : ", qui ne souhaite pas être citée."),
+          reponses: { recommande: { societe: source.societe || "", contact: source.contact || "", accord: accord.checked, le: le } } } }).then(function (x) {
+          etat.carnet = null;
+          vider(zone).appendChild(h("p", { class: "note ton-vert" }, icone("coche"), x.deja ? "Cette entreprise était déjà dans votre carnet." : (x.societe || x.contact) + " passe en tête de votre liste à appeler."));
+        }, function (e) { enCours(b, false); err.textContent = fr(messageErreur(e)); });
+      } }, icone("plus"), "Ajouter au carnet");
+      ajouter(zone, [
+        h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Entreprise"), c.societe,
+          aideEntreprise(c.societe, function (e) { c.societe.value = e.societe; annuaire = e; if (!c.ville.value) c.ville.value = e.ville; if (!c.contact.value && e.dirigeant) c.contact.value = e.dirigeant; })),
+        champ("Dirigeant", c.contact),
+        h("div", { class: "rangee rangee-2" }, champ("Téléphone", c.telephone, "Facultatif."), champ("Ville", c.ville)),
+        h("label", { class: "case" }, accord, h("span", null, "La personne accepte que je la cite", h("small", null, "Sinon, l'appel se fera sans la nommer."))),
+        err, h("div", { class: "actions" }, b)]);
+      c.societe.focus();
+    }
+    ajouter(zone, [h("p", { class: "reco-question" }, "Une dernière question à lui poser : connaît-elle un autre dirigeant qui vient de s'installer ?"),
+      h("button", { class: "btn", type: "button", onclick: ouvrir }, icone("plus"), "On m'en recommande un")]);
+    return zone;
   }
 
 
@@ -7631,6 +7866,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       // les fermées en dernier, et n'en ouvre que 10 000 par recherche (page × par page ≤ 10 000). Il ne filtre ni la date
       // de création ni l'effectif. On saute donc par dichotomie les enseignes et réseaux, puis on lit page par page.
       var PAR_PAGE = 25;
+      function missionRech() { return missions.filter(function (m) { return m.id === rech.mission; })[0] || null; }
       function garde(e, r) {
         if (e.ferme || e.etabFerme || !e.siren || e.oppose) return false;
         if (r.age) {
@@ -7695,6 +7931,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (!r.reseaux && enTete(x)) { r.passes++; return; }
           r.analyses++;
           var e = lireEntreprise(x, null, r.ville), ok = garde(e, r), vu = ok && (r.tous || !e.horsCible);
+          e.offre = offreProche(e.creation, missionRech());
           if (vu) r.liste.push(e); else if (ok) r.ecartes.push(e);
           // Un profil écarté reste un point gris du radar ; il s'allume si l'on choisit de l'afficher.
           if (e.lat !== null && e.lon !== null) r.points.push({ lat: e.lat, lon: e.lon, ok: vu, e: vu ? e : null, hc: ok && !!e.horsCible, ref: e });
@@ -7736,6 +7973,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (rech !== r) return;
           if (api.mode === "demo" && e.code === "reseau" && r.total === null) {
             var fictives = entreprisesFictives(r.ville).filter(function (x) { return garde(x, r); });
+            fictives.forEach(function (x) { x.offre = offreProche(x.creation, missionRech()); });
             r.fictif = true; r.fin = true; r.total = fictives.length; r.analyses = fictives.length; r.erreurLot = null;
             r.liste = fictives.filter(function (x) { return r.tous || !x.horsCible; });
             r.ecartes = fictives.filter(function (x) { return !r.tous && x.horsCible; });
@@ -7772,14 +8010,34 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (nouveau && cible.scrollIntoView) cible.scrollIntoView({ behavior: reduit ? "auto" : "smooth", block: "start" });
         lot().then(function () {
           if (rech !== r) return;
+          return verifierSuivies(r);
+        }).then(function () {
+          if (rech !== r) return;
           r.enLecture = false;
           rafraichir();
         });
       }
+      // Les entreprises retenues que d'autres suivent déjà, ont transmises, ou qui ne veulent plus être appelées.
+      // La base répond sans dire qui ; si elle ne répond pas, la liste reste telle quelle et l'ajout tranchera.
+      function verifierSuivies(r) {
+        var l = r.liste.concat(r.ecartes).filter(function (e) { return e.siren && !dansCarnet[e.siren]; });
+        var sirens = l.map(function (e) { return e.siren; }).filter(function (x, i, t) { return t.indexOf(x) === i; });
+        var lots = [];
+        for (var i = 0; i < sirens.length; i += 1000) lots.push(sirens.slice(i, i + 1000));
+        var vus = {};
+        return lots.reduce(function (suite, lot2) {
+          return suite.then(function () {
+            return appel("ap_suivies", { p_sirens: lot2, p_mission: r.mission || null }).then(function (m) { Object.assign(vus, m || {}); });
+          });
+        }, Promise.resolve()).then(function () {
+          l.forEach(function (e) { e.ailleurs = vus[e.siren] || ""; });
+        }, function () {});
+      }
       function ficheDepuis(e) {
         var note = ["Trouvée dans l'annuaire des entreprises.", e.enseigne && "Enseigne : " + e.enseigne + ".", e.creation && "Créée le " + date(e.creation) + ".",
           e.signaux.indexOf("local") >= 0 ? "Local ouvert le " + date(e.etabCreation) + "." : "", e.adresse, effectifTexte(e)].filter(Boolean).join(" ");
-        return { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0 };
+        return { mission_id: rech.mission || null, societe: e.societe, siren: e.siren, contact: e.dirigeant, fonction: e.qualite, ville: e.ville, code_postal: e.code_postal, activite: e.activite, etape: "a_appeler", notes: note, reponses: {}, tentatives: 0,
+          naf: e.naf || "", creation: e.creation || null, signes: e.signaux.slice() };
       }
       // Ajout en série : une entreprise déjà au carnet n'est jamais ajoutée deux fois (la base le refuse aussi).
       function toutAjouter(lot2, depart) {
@@ -7793,12 +8051,16 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
               dansCarnet[e.siren] = f.id;
               if (f.deja) r.ajout.deja++; else r.ajout.faits++;
               if (vueRecherche.bilan) vueRecherche.bilan();
+            }, function (er) {
+              if (!er || !AILLEURS_CODES[er.code]) throw er;
+              e.ailleurs = AILLEURS_CODES[er.code]; r.ajout.prises = (r.ajout.prises || 0) + 1;
             });
           });
         }, Promise.resolve()).then(function () {
           var a = r.ajout; r.ajout = null; etat.carnet = null;
           if (a.faits && depart) envolerVers("/carnet", depart, pluriel(a.faits, "fiche", "fiches"));
-          toast(pluriel(a.faits, "fiche ajoutée", "fiches ajoutées") + " au carnet" + (a.deja ? ", " + pluriel(a.deja, "déjà présente", "déjà présentes") : "") + ".");
+          toast(pluriel(a.faits, "fiche ajoutée", "fiches ajoutées") + " au carnet" + (a.deja ? ", " + pluriel(a.deja, "déjà présente", "déjà présentes") : "")
+            + (a.prises ? ", " + pluriel(a.prises, "prise entre-temps par un autre apporteur", "prises entre-temps par d'autres apporteurs") : "") + ".");
           rafraichir();
         }, function (er) { r.ajout = null; etat.carnet = null; surErreur(er); rafraichir(); });
       }
@@ -7809,7 +8071,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (!f.deja && bouton.isConnected) envolerVers("/carnet", bouton.getBoundingClientRect(), e.societe);
           toast(f.deja ? "Déjà dans votre carnet." : numeros.dispo ? "Ajoutée au carnet. Son numéro s'affiche depuis sa fiche." : "Ajoutée au carnet. Cherchez son numéro avec le bouton Google.");
           if (vueRecherche.remplacer) vueRecherche.remplacer(e);
-        }, function (er) { enCours(bouton, false); surErreur(er); });
+        }, function (er) {
+          enCours(bouton, false);
+          if (er && AILLEURS_CODES[er.code]) { e.ailleurs = AILLEURS_CODES[er.code]; if (vueRecherche.remplacer) vueRecherche.remplacer(e); }
+          surErreur(er);
+        });
       }
 
       // L'export Excel des entreprises retenues : toute la liste, pas seulement les lignes affichées, avec la recherche qui l'a produite.
@@ -8054,10 +8320,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (r.total === null) return enRoute ? "Lecture de l'annuaire…" : "La lecture de l'annuaire n'a pas abouti" + (r.erreurLot ? " : " + messageErreur(r.erreurLot) : ".");
         if (!r.total) return "Aucune entreprise dans ce rayon" + (r.section ? " pour ce secteur." : ".");
         var plein = r.total >= 10000, deja = r.liste.filter(function (e) { return dansCarnet[e.siren]; }).length;
+        var prises = r.liste.filter(function (e) { return e.ailleurs && !dansCarnet[e.siren]; }).length;
+        var dont = [deja ? fmtNombre.format(deja) + " déjà dans votre carnet" : "", prises ? fmtNombre.format(prises) + " déjà " + (prises > 1 ? "prises" : "prise") + " ailleurs" : ""].filter(Boolean);
         phrases.push("L'annuaire compte " + (plein ? "plus de 10 000" : fmtNombre.format(r.total)) + " entreprises dans ce rayon, fermées comprises.");
         phrases.push([r.passes ? pluriel(r.passes, "enseigne ou réseau passé", "enseignes et réseaux passés") : "",
           pluriel(r.analyses, "entreprise examinée", "entreprises examinées"),
-          pluriel(r.liste.length, "retenue") + (deja ? " dont " + fmtNombre.format(deja) + " déjà dans votre carnet" : ""),
+          pluriel(r.liste.length, "retenue") + (dont.length ? " dont " + dont.join(" et ") : ""),
           !r.tous && r.ecartes.length ? pluriel(r.ecartes.length, "écartée d'office", "écartées d'office") : ""].filter(Boolean).join(", ") + ".");
         if (r.queReseaux) phrases.push("Les 10 000 entreprises que l'annuaire ouvre ici sont toutes des enseignes ou des réseaux : réduisez le rayon ou choisissez un secteur.");
         else if (fini && plein) phrases.push("L'annuaire n'en ouvre que 10 000 par recherche : réduisez le rayon ou choisissez un secteur pour voir les autres.");
@@ -8072,6 +8340,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var droite = deja
           ? h("div", { class: "ligne-fin", style: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: "8px" } },
               h("a", { class: "btn btn-petit btn-plat", href: "#/fiche/" + deja }, icone("coche"), "Dans le carnet"), google)
+          : e.ailleurs ? null
           : h("div", { class: "ligne-fin" }, h("button", { class: "btn btn-petit", type: "button", onclick: function (ev) { ajouterAuCarnet(e, ev.currentTarget); } }, icone("plus"), "Ajouter"));
         function signe(ev) { if ((ev.type === "focusin" || ev.pointerType === "mouse") && vue.radar) vue.radar.signaler(e.siren); }
         return h("li", { "data-siren": e.siren, onpointerenter: signe, onfocusin: signe }, h("div", { class: "ligne ligne-haute" },
@@ -8081,7 +8350,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             h("div", { class: "ligne-sous" }, [e.activite || e.naf, e.dirigeant, e.signaux.indexOf("salaries") >= 0 ? "" : TRANCHES[e.effectif], e.nbEtab > 1 ? e.nbEtab + " établissements" : ""].filter(Boolean).join(", ")),
             etiquettesSignes(e),
             h("div", { class: "ligne-liens tres-petit" }, h("span", { class: "mono discret" }, "SIREN " + e.siren),
-              deja ? null : h("a", { href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer" }, "Voir sur Google"))),
+              deja || e.ailleurs ? null : h("a", { href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer" }, "Voir sur Google"))),
           droite));
       }
       // Ce qui fait passer une entreprise devant : une enseigne, des salariés, un local ouvert récemment.
@@ -8092,8 +8361,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             : x === "salaries" ? effectifTexte(e) : "Local ouvert en " + moisOuverture(e);
           return h("span", { class: "badge sans-point ton-vert" }, t);
         });
+        if (e.offre) l.unshift(h("span", { class: "badge sans-point ton-orange" }, "Offre jusqu'au " + date(e.offre.toISOString())));
         var hc = HORS_CIBLE.filter(function (c) { return c[0] === e.horsCible; })[0];
         if (hc) l.push(h("span", { class: "badge sans-point ton-gris" }, "Écartée d'habitude : " + hc[2]));
+        if (e.ailleurs && !dansCarnet[e.siren]) l.push(h("span", { class: "badge sans-point " + (e.ailleurs === "opposee" ? "ton-rouge" : "ton-gris") }, AILLEURS[e.ailleurs]));
         return l.length ? h("div", { class: "signes" }, l) : null;
       }
       // Les profils écartés d'office : combien, lesquels, et de quoi les afficher sans relire l'annuaire.
@@ -8181,7 +8452,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             } }, icone("fermer"), h("span", null, "Arrêter la recherche"))));
         }
         vue.tri = enRoute ? r.liste : r.liste.slice().sort(ordreRecherche);
-        var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren]; });
+        var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren] && !e.ailleurs; });
         if (vue.tri.length && !enRoute) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
           aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget.getBoundingClientRect()); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
           h("button", { class: "btn", type: "button", onclick: exporterExcel }, icone("telecharger"), "Exporter en Excel"),
@@ -8239,7 +8510,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   });
 
   route("/fiche/:id", function (id) {
-    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions"), charger("depots", "ap_mes_depots").catch(function () { return []; })]).then(function (r) {
+    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions"), charger("depots", "ap_mes_depots").catch(function () { return []; }), chargerTaux()]).then(function (r) {
       var carnet = r[0], missions = r[1], depots = r[2] || [];
       var nouvelle = id === "nouvelle";
       var f = nouvelle ? null : carnet.find(function (x) { return x.id === id; });
@@ -8272,6 +8543,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       function donnees() {
         var o = { id: nouvelle ? null : f.id, reponses: f.reponses || {}, tentatives: f.tentatives || 0, dernier_appel: f.dernier_appel || null };
         Object.keys(c).forEach(function (k) { o[k] = k === "rappel_le" ? (c.etape.value === "a_rappeler" ? depuisChampDate(c.rappel_le.value) : null) : c[k].value; });
+        var a = avertSiren.annuaire;
+        if (a && a.siren && a.siren === siren(c.siren.value)) { o.naf = a.naf || ""; o.creation = a.creation || null; o.signes = a.signaux.slice(); }
         return o;
       }
       function enregistrer(ensuite) {
@@ -8373,7 +8646,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   });
 
   route("/appel/:id", function (id) {
-    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions")]).then(function (r) {
+    return Promise.all([charger("carnet", "ap_carnet"), charger("missions", "ap_missions"), chargerTaux()]).then(function (r) {
       var f = r[0].find(function (x) { return x.id === id; });
       var missions = r[1];
       if (!f) throw new ErreurApi("Cette fiche n'existe plus.");
@@ -8455,11 +8728,24 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       }
       dessiner();
 
+      // Avant de composer : une entreprise prise ailleurs, une recommandation à citer (ou à taire), une offre qui expire.
+      function notesAvantAppel(f, mission) {
+        var l = [], r = recommandation(f), o = offreProche(f.creation, mission);
+        if (f.ailleurs === "suivie") l.push(h("p", { class: "note ton-orange" }, icone("info"), "Un autre apporteur suit cette entreprise : ne l'appelez pas. Elle redevient libre 30 jours après son dernier appel ou son rappel prévu."));
+        if (f.ailleurs === "transmise") l.push(h("p", { class: "note ton-orange" }, icone("info"), "Un autre apporteur l'a déjà transmise pour cette mission : un nouveau lead serait refusé."));
+        if (f.ailleurs === "opposee") l.push(h("p", { class: "note ton-rouge" }, icone("bouclier"), "Cette entreprise a demandé à ne plus être appelée."));
+        if (r) l.push(h("p", { class: "note ton-vert" }, icone("coche"), r.accord
+          ? "Recommandée par " + [r.contact, r.societe && "(" + r.societe + ")"].filter(Boolean).join(" ") + ", qui accepte d'être citée. Commencez par là : « " + (r.contact || r.societe) + " m'a conseillé de vous appeler. »"
+          : "Recommandée par " + (r.societe || r.contact) + ", qui ne souhaite pas être citée : n'en parlez pas."));
+        if (o && !f.ailleurs) l.push(h("p", { class: "note ton-orange" }, icone("horloge"), "Offre encore possible jusqu'au " + date(o.toISOString()) + " : ensuite, l'entreprise sera trop ancienne. C'est un vrai délai, dites-le."));
+        return l.length ? h("div", { class: "notes-appel" }, l) : null;
+      }
       function issue(maj, message, ensuite, quoi) {
         vibrer("leger");
-        var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString() }, maj), ici = location.hash;
+        var d = Object.assign({}, f, { reponses: reponses, tentatives: (f.tentatives || 0) + 1, dernier_appel: new Date().toISOString(),
+          appel: quoi === "pas_de_reponse" ? "sans_reponse" : "decroche", naf: nafDeFiche(f) }, maj), ici = location.hash;
         return appel("ap_carnet_enregistrer", { p: d }).then(function (x) {
-          etat.carnet = null; f = x; gagner(BAREME.appel, "appels");
+          etat.carnet = null; etat.taux = null; f = x; gagner(BAREME.appel, "appels");
           // En session, la fiche suivante vient de la file ; sinon, de la même mission.
           var s = noterSession(x, quoi);
           if (ensuite) { if (message) toast(message); ensuite(x); return; }
@@ -8467,8 +8753,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             var suite;
             if (s) suite = suivanteSession(s, carnet);
             else {
-              var file = carnet.filter(function (c) { return c.id !== x.id && c.etape === "a_appeler" && (!x.mission_id || c.mission_id === x.mission_id); });
-              suite = file[file.length - 1];
+              suite = rangerFile(carnet.filter(function (c) { return c.id !== x.id && c.etape === "a_appeler" && (!x.mission_id || c.mission_id === x.mission_id) && fichePrenable(c); }))[0];
             }
             // Si la personne est déjà partie ailleurs, on ne la ramène pas de force.
             if (location.hash !== ici) { if (message) toast(message); return; }
@@ -8561,7 +8846,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
                 h("p", { class: "tres-petit discret", style: { marginTop: "4px" } }, mission.titre + ", pour " + mission.client)),
               f.etape === "ne_plus_appeler" ? null : f.telephone ? h("a", { class: "btn btn-accent btn-grand", href: telLien(f.telephone), onclick: function () { lancerAppel(f); } }, icone("telephone"), f.telephone) : sansNumero),
             zoneNumeroGuide,
-            f.etape === "ne_plus_appeler" ? h("p", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette personne a demandé à ne plus être appelée.") : null),
+            f.etape === "ne_plus_appeler" ? h("p", { class: "note ton-rouge", style: { marginTop: "14px" } }, icone("bouclier"), "Cette personne a demandé à ne plus être appelée.") : null,
+            notesAvantAppel(f, mission)),
           avant, segs, zone,
           f.etape === "ne_plus_appeler" ? null : enSession
             ? h("div", { class: "pied-collant pied-session" },
@@ -8577,7 +8863,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   });
 
   route("/session", function () {
-    return Promise.all([charger("carnet", "ap_carnet", true), charger("missions", "ap_missions"), synchroCourte()]).then(function (r) {
+    return Promise.all([charger("carnet", "ap_carnet", true), charger("missions", "ap_missions"), synchroCourte(), chargerTaux()]).then(function (r) {
       var carnet = r[0], missions = r[1], hist = historiqueSessions(), active = sessionActive();
       var choix = lire("hiranali-session-mission") || "";
       if (choix && !missions.some(function (m) { return m.id === choix; })) choix = "";
@@ -8636,9 +8922,13 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         zone.appendChild(h("section", { class: "carte file-carte" },
           h("div", { class: "file-tete" },
             h("div", { class: "file-nombre" }, h("strong", null, fmtNombre.format(file.length)), h("span", null, file.length > 1 ? "fiches dans la file" : "fiche dans la file")),
-            h("p", null, rappels ? "D'abord " + pluriel(rappels, "rappel prévu", "rappels prévus") + ", puis " + pluriel(file.length - rappels, "entreprise") + " à appeler." : "Dans l'ordre où elles attendent dans le carnet, la plus ancienne d'abord.")),
+            h("p", null, (rappels ? "D'abord " + pluriel(rappels, "rappel prévu", "rappels prévus") + ", puis " + pluriel(file.length - rappels, "entreprise") + " à appeler, rangées pour cette heure-ci." : "Les recommandées et les offres qui expirent d'abord, puis les secteurs qui décrochent le mieux à cette heure-ci.")
+              + (etat.taux && tableTaux(etat.taux).n >= 50 ? " D'après " + pluriel(tableTaux(etat.taux).n, "appel") + " de la plateforme." : ""))),
           h("ol", { class: "liste file-liste" }, file.slice(0, 5).map(function (f, i) {
+            var offre = offreProche(f.creation, missions.filter(function (m) { return m.id === f.mission_id; })[0]);
             var tag = f.etape === "a_rappeler" ? badge(cleJour(new Date(f.rappel_le)) === aujourdhui ? "Rappel " + fmtHeure.format(new Date(f.rappel_le)) : "Rappel en retard", "jaune", true)
+              : recommandation(f) ? badge("Recommandée", "vert", true)
+              : offre ? badge("Offre jusqu'au " + date(offre.toISOString()), "orange", true)
               : f.tentatives ? badge(pluriel(f.tentatives, "essai"), "gris", true) : null;
             return h("li", { class: "ligne" }, h("span", { class: "file-rang", "aria-hidden": "true" }, String(i + 1)),
               h("div", { class: "ligne-corps" }, h("div", { class: "ligne-titre" }, f.societe || f.contact), h("div", { class: "ligne-sous" }, [f.societe ? f.contact : "", f.ville].filter(Boolean).join(", "))), tag);
@@ -8855,7 +9145,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
               dbl ? null : [h("dt", null, "Preuve"), ddPreuve],
               h("dt", null, "Entreprise"), h("dd", null, p.societe),
               res.rappel_avant ? [h("dt", null, "Rappel promis"), h("dd", null, "avant " + jourHeure(res.rappel_avant))] : null),
-            h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads ».")),
+            h("p", { class: "tres-petit discret", style: { marginTop: "12px" } }, "L'horodatage fait foi pour l'antériorité. Vous suivrez la suite dans « Mes leads »."),
+            blocRecommandation({ societe: p.societe, contact: p.contact, mission_id: p.mission_id })),
             sessionActive() ? [h("button", { class: "btn btn-plat", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads"),
               h("button", { class: "btn btn-primaire", type: "button", onclick: function () { reprise = true; fin.fermer(); } }, "Reprendre la session")]
               : [h("button", { class: "btn btn-primaire", type: "button", onclick: function () { fin.fermer(); } }, "Voir mes leads")],
@@ -8883,6 +9174,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         blocEng,
         h("div", { class: "carte carte-corps" }, h("h2", { class: "titre-section" }, "La qualification"), champ("Le besoin", c.besoin), zoneReponses, champ("Pour le conseiller", c.commentaire)),
         h("label", { class: "case", style: { marginTop: "14px" } }, accord, texteAccord),
+        h("p", { class: "conseil", style: { marginTop: "14px" } }, icone("ampoule"), "Avant de raccrocher, demandez si la personne connaît un autre dirigeant qui vient de s'installer. Vous l'ajouterez juste après la transmission."),
         erreur,
         h("div", { style: { marginTop: "16px" } }, bouton)
       );
@@ -9370,6 +9662,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       var nouvelle = id === "nouvelle";
       var m = nouvelle ? (/[?&]modele=telecoms/.test(location.hash) ? missionTelecoms() : /[?&]modele=jeunes/.test(location.hash) ? modeleJeunes() : modeleMission()) : missions.find(function (x) { return x.id === id; });
       if (!m) throw new ErreurApi("Mission introuvable.");
+      // L'âge maximal de l'offre ne se règle que si la base le garde (migration 0018) : sinon, le champ serait ignoré.
+      var offreGeree = missions.some(function (x) { return "offre_age_max_mois" in x; });
       if (!clients.length) return { titre: "Nouvelle mission", contenu: [retour("/a/missions", "Missions"), h("div", { class: "carte" }, vide("batiment", "Créez d'abord un client", "Une mission appartient toujours à un client.", [h("a", { class: "btn btn-primaire", href: "#/a/client/nouveau", "data-ecriture": true }, "Nouveau client")]))] };
       var c = {
         client_id: liste(clients.map(function (x) { return [x.id, x.nom]; }), m.client_id || clients[0].id),
@@ -9385,9 +9679,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         anteriorite_mois: saisie({ type: "number", min: "0", max: "60", value: String(m.anteriorite_mois === undefined ? 12 : m.anteriorite_mois) }),
         rappel_heures: saisie({ type: "number", min: "1", max: "720", value: String(m.rappel_heures || 72) }),
         engagement_mois_max: saisie({ type: "number", min: "1", max: "60", placeholder: "Pas de règle", value: m.engagement_mois_max ? String(m.engagement_mois_max) : "" }),
+        offre_age_max_mois: saisie({ type: "number", min: "1", max: "120", placeholder: "Pas de limite", value: m.offre_age_max_mois ? String(m.offre_age_max_mois) : "" }),
         ordre: saisie({ type: "number", value: String(m.ordre || 0) }),
         actif: liste([["oui", "Ouverte aux apporteurs"], ["non", "Fermée"]], m.actif === false ? "non" : "oui")
       };
+      if (!offreGeree) delete c.offre_age_max_mois;
       var questions = editeurListe("Questions à poser", m.questions || [], [
         { k: "libelle", lib: "Question" },
         { k: "type", lib: "Type de réponse", type: "select", options: [["texte", "Texte libre"], ["choix", "Choix"], ["oui_non", "Oui ou non"], ["date", "Date"]], redessine: true },
@@ -9454,7 +9750,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           champ("Titre", c.titre), champ("En une ou deux phrases", c.resume, "Ce que l'apporteur lit en premier."),
           h("div", { class: "rangee rangee-2" }, champ("Secteur", c.secteur), champ("Zone", c.zone)),
           h("div", { class: "rangee rangee-2" }, champ("Antériorité (mois)", c.anteriorite_mois, "0 pour ne pas en appliquer."), champ("Ordre d'affichage", c.ordre)),
-          h("div", { class: "rangee rangee-2" }, champ("Rappel promis (heures)", c.rappel_heures, "Le délai annoncé au prospect."), champ("Engagement restant maximal (mois)", c.engagement_mois_max, "Chez un concurrent. Vide : pas de règle."))),
+          h("div", { class: "rangee rangee-2" }, champ("Rappel promis (heures)", c.rappel_heures, "Le délai annoncé au prospect."), champ("Engagement restant maximal (mois)", c.engagement_mois_max, "Chez un concurrent. Vide : pas de règle.")),
+          offreGeree ? h("div", { class: "rangee rangee-2" }, champ("Offre réservée aux entreprises de moins de (mois)", c.offre_age_max_mois, "24 pour « moins de deux ans ». Les apporteurs voient la date limite dans les trois derniers mois. Vide : pas de limite.")) : null),
         h("div", { class: "carte carte-corps" },
           champ("Qui cibler", c.cible, "Une ligne par critère, précédée d'un tiret."),
           champ("Ce qui est accepté", c.recevable, "Les conditions pour qu'un lead soit validé et rémunéré."),

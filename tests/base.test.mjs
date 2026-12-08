@@ -77,6 +77,10 @@ await db.exec(horodatageSql);
 const numerosSql = readFileSync(new URL('../supabase/migrations/0017_numeros.sql', import.meta.url), 'utf8');
 await db.exec(numerosSql);
 await db.exec(numerosSql);
+// Réservation, offre des jeunes entreprises, file d'appels, recommandations (0018) : posé deux fois aussi.
+const fileSql = readFileSync(new URL('../supabase/migrations/0018_file_appels.sql', import.meta.url), 'utf8');
+await db.exec(fileSql);
+await db.exec(fileSql);
 
 // --- Outils -----------------------------------------------------------------
 async function sous(role, uid, fn) {
@@ -520,6 +524,113 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   await attendErreur(rpc('anon', null, 'ap_admin_numeros'), /permission denied/, 'anon non plus');
   await en(b1, 'ap_carnet_supprimer', n1.id);
   await en(b2, 'ap_carnet_supprimer', n2.id);
+}
+
+// --- 0018 : une entreprise suivie par un seul apporteur, l'offre des jeunes entreprises, la file d'appels ------
+{
+  const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'carnet'`)).rows.map((r) => r.column_name);
+  ok(['naf', 'creation', 'signes', 'essais'].every((c) => colonnes.includes(c)), 'le carnet garde activité, création, signes et essais');
+  const e1 = await inviter('file1@exemple.fr', { role: 'apporteur', nom: 'Emma File' });
+  const e2 = await inviter('file2@exemple.fr', { role: 'apporteur', nom: 'Hugo File' });
+  const e3 = await inviter('file3@exemple.fr', { role: 'apporteur', nom: 'Inès File' });
+
+  // Les fiches ajoutées avant 0018 retrouvent leur date de création, écrite dans les notes par la recherche.
+  await db.query(`insert into app.carnet (apporteur, societe, siren, notes) values
+    ($1, 'Ancienne Fiche', '777000101', 'Trouvée dans l''annuaire des entreprises. Créée le 5 oct. 2026. 12 RUE DES ESSAIS 14000 CAEN'),
+    ($1, 'Ancienne Août', '777000102', 'Trouvée dans l''annuaire des entreprises. Créée le 1 août 2025.'),
+    ($1, 'Sans date', '777000103', 'Saisie à la main.')`, [e3]);
+  await db.exec(fileSql);
+  const reprises = (await db.query(`select societe, creation::text as c from app.carnet where apporteur = $1 order by societe`, [e3])).rows;
+  ok(JSON.stringify(reprises.map((r) => r.c)) === JSON.stringify(['2025-08-01', '2026-10-05', null]), 'la date de création est reprise des notes, mois abrégés ou non ' + JSON.stringify(reprises));
+  await db.query(`delete from app.carnet where apporteur = $1`, [e3]);
+
+  // Ce que la recherche sait est gardé ; une valeur illisible est ignorée sans erreur.
+  const g1 = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Réservé', siren: '777 000 001', mission_id: m1.id, naf: '45.20A', creation: '2025-03-01', signes: ['salaries', 'enseigne', 'pirate', 'enseigne'] }));
+  ok(g1.naf === '45.20A' && g1.creation === '2025-03-01' && JSON.stringify(g1.signes) === '["enseigne","salaries"]' && g1.essais.length === 0, 'activité, création et signes gardés, rien d\'inventé');
+  const g2 = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Illisible', naf: '4520A', creation: 'demain', signes: 'enseigne' }));
+  ok(g2.naf === '' && g2.creation === null && g2.signes.length === 0, 'une valeur illisible est ignorée');
+  const g2b = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ id: g2.id, societe: 'Illisible', notes: 'Modifiée' }));
+  ok(g2b.notes === 'Modifiée' && g2b.naf === '' && g2b.essais.length === 0, 'modifier une fiche ne touche ni ses essais ni ses champs absents');
+
+  // Personne ne l'a appelée : un deuxième apporteur peut l'ajouter.
+  ok(JSON.stringify(await en(e2, 'ap_suivies', '{777000001}', m1.id)) === '{}', "une entreprise jamais appelée reste libre");
+  const h3 = await en(e3, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Réservé', siren: '777000001', mission_id: m1.id }));
+  ok(h3.id && !h3.deja, 'ajoutée avant tout appel, elle entre dans un second carnet');
+
+  // Un appel compté : l'issue va dans la statistique commune, sans personne ni entreprise, et dans l'historique de la fiche.
+  const nIssues = async () => (await db.query('select count(*)::int as n from app.appels_issues')).rows[0].n;
+  const avant = await nIssues();
+  const g1b = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ ...g1, tentatives: 1, dernier_appel: new Date().toISOString(), appel: 'sans_reponse' }));
+  const issue = (await db.query('select section, heure, decroche from app.appels_issues order by id desc limit 1')).rows[0];
+  ok(await nIssues() === avant + 1 && issue.section === 'G' && issue.decroche === false && issue.heure >= 0 && issue.heure <= 23, "l'issue est notée par secteur et par heure");
+  ok(g1b.essais.length === 1 && g1b.essais[0].ok === false && !!g1b.essais[0].le, "l'essai entre dans l'historique de la fiche");
+  const colIssues = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'appels_issues' order by column_name`)).rows.map((r) => r.column_name);
+  ok(JSON.stringify(colIssues) === '["decroche","heure","id","le","section"]', "la statistique ne garde ni apporteur, ni fiche, ni entreprise");
+  await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ ...g1b, notes: 'Sans nouvel appel', appel: 'decroche' }));
+  ok(await nIssues() === avant + 1, "sans tentative de plus, aucune issue n'est comptée");
+  const g1c = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ ...g1b, tentatives: 2, appel: 'decroche', etape: 'a_rappeler', rappel_le: new Date(Date.now() + 2 * 864e5).toISOString() }));
+  ok(await nIssues() === avant + 2 && g1c.essais.length === 2 && g1c.essais[1].ok === true, 'un appel décroché est noté comme tel');
+  await attendErreur(en(e1, 'ap_carnet_enregistrer', JSON.stringify({ ...g1c, tentatives: 3, appel: 'peut-etre' })).then(async () => { if (await nIssues() !== avant + 2) throw new Error('compté'); throw new Error('ignoree'); }), /ignoree/, "une issue inconnue n'est pas comptée");
+
+  // Les taux par secteur et par heure : des comptes, jamais une personne.
+  const taux = await en(e2, 'ap_appels_taux');
+  ok(Array.isArray(taux) && taux.some((t) => t.s === 'G' && t.n >= 2 && t.d >= 1) && !JSON.stringify(taux).includes(e1), 'les taux par secteur et par heure se lisent sans personne');
+  await attendErreur(rpc('anon', null, 'ap_appels_taux'), /permission denied/, 'anon ne lit pas les taux');
+
+  // Réservée dès l'appel : les autres la voient suivie et ne peuvent plus l'ajouter.
+  const vue = await en(e2, 'ap_suivies', '{777000001,777000999}', m1.id);
+  ok(vue['777000001'] === 'suivie' && Object.keys(vue).length === 1, 'un autre apporteur voit « suivie », sans savoir par qui');
+  ok(!JSON.stringify(vue).includes(e1), "l'apporteur qui la suit n'est jamais nommé");
+  await attendErreur(en(e2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Réservé', siren: '777000001', mission_id: m1.id })), /HN001|suit déjà/, "l'ajout par un autre apporteur est refusé");
+  const ferme = await en(e2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Garage Réservé', siren: '777000001', etape: 'pas_interesse' }));
+  ok(ferme.id, "une fiche close se note quand même : rien n'est appelé");
+  await en(e2, 'ap_carnet_supprimer', ferme.id);
+  const carnet3 = await en(e3, 'ap_carnet');
+  ok(carnet3.find((f) => f.id === h3.id).ailleurs === 'suivie', "celui qui l'avait ajoutée avant l'appel la voit suivie dans son carnet");
+  ok((await en(e1, 'ap_carnet')).find((f) => f.id === g1.id).ailleurs === null, "celui qui l'appelle ne la voit pas marquée");
+  // Le rappel prévu la garde jusqu'à 30 jours après sa date, même sans appel récent.
+  await db.query(`update app.carnet set dernier_appel = now() - interval '40 days', rappel_le = now() + interval '90 days' where id = $1`, [g1.id]);
+  ok((await en(e2, 'ap_suivies', '{777000001}', null))['777000001'] === 'suivie', 'un rappel prévu garde la réservation');
+  await db.query(`update app.carnet set rappel_le = now() - interval '31 days' where id = $1`, [g1.id]);
+  ok(JSON.stringify(await en(e2, 'ap_suivies', '{777000001}', null)) === '{}' && (await en(e3, 'ap_carnet')).find((f) => f.id === h3.id).ailleurs === null, 'trente jours après le rappel manqué, elle redevient libre');
+  await db.query(`update app.carnet set dernier_appel = now() - interval '2 days', etape = 'a_appeler', rappel_le = null where id = $1`, [g1.id]);
+  await db.query(`update app.profils set statut = 'suspendu' where user_id = $1`, [e1]);
+  ok(JSON.stringify(await en(e2, 'ap_suivies', '{777000001}', null)) === '{}', 'un apporteur suspendu ne bloque plus personne');
+  await db.query(`update app.profils set statut = 'actif' where user_id = $1`, [e1]);
+
+  // « Ne plus appeler » vaut pour tous, sans limite de temps.
+  const o1 = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Opposée SARL', siren: '777000002', etape: 'ne_plus_appeler' }));
+  ok((await en(e2, 'ap_suivies', '{777000002}', null))['777000002'] === 'opposee', 'une opposition notée par un apporteur vaut pour tous');
+  await attendErreur(en(e2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Opposée SARL', siren: '777000002' })), /HN002|ne plus être appelée/, "on ne l'ajoute plus à un autre carnet");
+
+  // Déjà transmise pour une mission : refusée pour cette mission, libre pour une autre.
+  await en(e1, 'ap_accepter_charte');
+  const dep = await en(e1, 'ap_deposer', lead({ societe: 'Transmise SAS', siren: '777000003', contact: 'Paul Transmis', telephone: '06 11 22 33 44' }));
+  ok(dep.statut === 'recu', 'le lead de référence est reçu');
+  ok((await en(e2, 'ap_suivies', '{777000003}', m1.id))['777000003'] === 'transmise' && JSON.stringify(await en(e2, 'ap_suivies', '{777000003}', m2.id)) === '{}', "« transmise » ne vaut que pour la mission du lead");
+  await attendErreur(en(e2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Transmise SAS', siren: '777000003', mission_id: m1.id })), /HN003|déjà été transmise/, 'pour la même mission, un second carnet est refusé');
+  const autre = await en(e2, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Transmise SAS', siren: '777000003', mission_id: m2.id }));
+  ok(autre.id && !autre.deja, 'pour une autre mission, la même entreprise reste libre');
+
+  // Vingt essais au plus dans l'historique d'une fiche.
+  let g4 = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ societe: 'Injoignable SARL', siren: '777000004', naf: '56.10A' }));
+  for (let k = 1; k <= 22; k++) g4 = await en(e1, 'ap_carnet_enregistrer', JSON.stringify({ ...g4, tentatives: k, dernier_appel: new Date().toISOString(), appel: 'sans_reponse' }));
+  ok(g4.essais.length === 20 && g4.tentatives === 22, "l'historique garde les vingt derniers essais");
+
+  // La section d'un code d'activité.
+  const sec = (await db.query(`select app.section_naf('43.32A') as f, app.section_naf('56.10C') as i, app.section_naf('99.00Z') as u, app.section_naf('') as vide, app.section_naf('04.00Z') as trou`)).rows[0];
+  ok(sec.f === 'F' && sec.i === 'I' && sec.u === 'U' && sec.vide === '' && sec.trou === '', 'la section NAF se lit sur les deux premiers chiffres');
+
+  // L'âge maximal de l'offre : réglé par la société, lu par les apporteurs.
+  const mo = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c1.id, titre: 'Mission Offre', offre_age_max_mois: 24 }));
+  ok(mo.offre_age_max_mois === 24 && (await en(e1, 'ap_missions')).find((m) => m.id === mo.id).offre_age_max_mois === 24, "l'apporteur lit l'âge maximal de l'offre");
+  await attendErreur(en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ client_id: c1.id, titre: 'Trop', offre_age_max_mois: 500 })), /âge maximal/, "un âge invraisemblable est refusé");
+  const mo2 = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ id: mo.id, client_id: c1.id, titre: 'Mission Offre', offre_age_max_mois: '' }));
+  ok(mo2.offre_age_max_mois === null, "vide, l'offre n'a pas de limite d'âge");
+  const mo3 = await en(admin, 'ap_admin_mission_enregistrer', JSON.stringify({ id: mo.id, client_id: c1.id, titre: 'Mission Offre renommée' }));
+  ok(mo3.offre_age_max_mois === null && mo3.titre === 'Mission Offre renommée', "sans le champ, la limite reste telle quelle");
+
+  for (const [uid, id] of [[e1, g1.id], [e1, g2.id], [e1, o1.id], [e1, g4.id], [e3, h3.id], [e2, autre.id]]) await en(uid, 'ap_carnet_supprimer', id);
 }
 
 console.log(`\n${reussis} vérifications réussies, ${echecs.length} en échec.`);

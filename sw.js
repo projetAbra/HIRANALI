@@ -4,7 +4,7 @@
    Il reçoit aussi les notifications, et ouvre la bonne page quand on les touche. */
 "use strict";
 
-const VERSION = "2026-12-08-d";
+const VERSION = "2026-12-08-e";
 const CACHE = "hiranali-" + VERSION;
 const COQUILLE = ["./", "manifest.webmanifest", "marque/icone-180.png", "marque/icone-192.png", "marque/icone-512.png", "marque/hiranali-icone.svg", "marque/badge-72.png"];
 
