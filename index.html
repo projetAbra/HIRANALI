@@ -3492,6 +3492,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       type = "texte";
     }
     if ((type === "decimal" || type === "entier") && typeof v === "number" && isFinite(v)) return '<c r="' + ref + '" s="' + (type === "decimal" ? 3 : 6) + '"><v>' + v + '</v></c>';
+    if (type === "nombre" && typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
     if (type === "lien" && v && v.url) {
       // Excel refuse une adresse de plus de 255 signes dans LIEN_HYPERTEXTE : elle reste alors en texte.
       if (String(v.url).length > 250) return celluleXlsx(ref, v.url, "texte");
@@ -3887,7 +3888,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       oppose: e.statut_diffusion === "P",
       nbEtab: typeof e.nombre_etablissements_ouverts === "number" ? e.nombre_etablissements_ouverts : null,
       distance: centre && isFinite(lat) && isFinite(lon) ? distanceKm(centre.lat, centre.lon, lat, lon) : null,
-      lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null,
+      lat: isFinite(lat) ? lat : null, lon: isFinite(lon) ? lon : null, commune: masque(et.commune),
       // Pour écarter les profils sans besoin et classer les autres : forme juridique, enseigne, salariés, ouverture de l'établissement.
       nature: e.nature_juridique || "", asso: !!(e.complements && e.complements.est_association),
       enseigne: (et.liste_enseignes || []).map(function (x) { return masque(x); }).filter(Boolean)[0] || masque(et.nom_commercial),
@@ -8622,7 +8623,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           { titre: "Adresse", largeur: 42 }, { titre: "Code postal", largeur: 11 }, { titre: "Ville", largeur: 22 },
           { titre: "Distance (km)", largeur: 12, type: "decimal" }, { titre: "Établissements ouverts", largeur: 12, type: "entier" },
           { titre: "Dans mon carnet", largeur: 11 }, { titre: "Chercher le numéro", largeur: 18, type: "lien" }, { titre: "Fiche de l'annuaire", largeur: 18, type: "lien" },
-          { titre: "Enseigne", largeur: 26 }, { titre: "Signes repérés", largeur: 40 }];
+          { titre: "Enseigne", largeur: 26 }, { titre: "Signes repérés", largeur: 40 },
+          // En fin de tableau, pour Hiranali Terrain (la carte, les zones, les tournées) : la position de l'établissement.
+          { titre: "Latitude", largeur: 11, type: "nombre" }, { titre: "Longitude", largeur: 11, type: "nombre" }, { titre: "Code commune", largeur: 12 }];
         var lignes = l.map(function (e) {
           var c = e.coord || {};
           return [e.societe, c.tel || "", c.mail ? { url: "mailto:" + c.mail, texte: c.mail } : "", c.site ? { url: c.site, texte: domaine(c.site) } : "", c.source || "",
@@ -8631,7 +8634,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             dansCarnet[e.siren] ? "Oui" : "Non",
             { url: lienGoogle(e.societe, e.ville), texte: "Sur Google" },
             { url: "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren, texte: "Voir la fiche" },
-            e.enseigne || "", texteSignes(e)];
+            e.enseigne || "", texteSignes(e),
+            e.lat !== null ? Math.round(e.lat * 1e6) / 1e6 : null, e.lon !== null ? Math.round(e.lon * 1e6) / 1e6 : null, e.commune || ""];
         });
         // En temps de route, la tranche de chaque entreprise vient juste après la distance.
         if (r.iso) {

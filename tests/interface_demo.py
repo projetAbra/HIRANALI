@@ -408,7 +408,7 @@ def place(siren):
     return "%.5f" % (49.1829 + r * math.cos(a) / 110.574), "%.5f" % (-0.3707 + r * math.sin(a) / (111.32 * math.cos(49.1829 * math.pi / 180)))
 def entreprise(siren, nom, creation, siret=None, nb=1, etat="A", etabs=None, diffusion="O", naf="43.32A", nature="5710", enseigne=None, employeur="N"):
     lat, lon = place(siren)
-    etab = {"siret": siret or siren + "00010", "adresse": "12 RUE DES ESSAIS 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN",
+    etab = {"siret": siret or siren + "00010", "adresse": "12 RUE DES ESSAIS 14000 CAEN", "code_postal": "14000", "libelle_commune": "CAEN", "commune": "14118",
             "activite_principale": naf, "latitude": lat, "longitude": lon, "etat_administratif": "A" if etat == "A" else "F",
             "date_creation": creation, "liste_enseignes": [enseigne] if enseigne else None, "nom_commercial": None, "caractere_employeur": employeur}
     return {"siren": siren, "nom_complet": nom, "date_creation": creation, "etat_administratif": etat, "tranche_effectif_salarie": None,
@@ -471,7 +471,7 @@ def entreprise_en(siren, nom, creation, d, angle, naf, nb=1, etat="A"):
     x = entreprise(siren, nom, creation, nb=nb, etat=etat, naf=naf)
     lat, lon = point_a(d, angle)
     for etab in [x["siege"]] + x["matching_etablissements"]:
-        etab.update(latitude="%.6f" % lat, longitude="%.6f" % lon, adresse="1 RUE DU PORT 50100 CHERBOURG-EN-COTENTIN", code_postal="50100", libelle_commune="CHERBOURG-EN-COTENTIN")
+        etab.update(latitude="%.6f" % lat, longitude="%.6f" % lon, adresse="1 RUE DU PORT 50100 CHERBOURG-EN-COTENTIN", code_postal="50100", libelle_commune="CHERBOURG-EN-COTENTIN", commune="50129")
     x.update(section_activite_principale=SECTION_NAF[naf], _lat=lat, _lon=lon, _naf=naf, _section=SECTION_NAF[naf])
     return x
 def grand_rayon():
@@ -694,7 +694,10 @@ def parcours_recherche(page, suffixe):
     assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[3][22]).replace("\u00a0", " ")), lignes[3]
     assert lignes[4][21] in (None, "") and lignes[4][22] in (None, ""), lignes[4]
     assert str(feuille["T2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["T2"].value
-    assert feuille.auto_filter.ref == "A1:W7" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    assert feuille.auto_filter.ref == "A1:Z7" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    # La position de l'établissement et son code commune, en fin de tableau, pour Hiranali Terrain.
+    assert [c.value for c in feuille[1]][23:] == ["Latitude", "Longitude", "Code commune"], [c.value for c in feuille[1]]
+    assert isinstance(jeune[23], float) and isinstance(jeune[24], float) and 49 < jeune[23] < 50 and -1 < jeune[24] < 0 and jeune[25] == "14118", jeune
     # Les coordonnées : téléphone en texte lisible, mail et site cliquables, la source à côté.
     assert jeune[1] in (None, "") and jeune[2] == '=HYPERLINK("mailto:bonjour@jeune-pousse.fr","bonjour@jeune-pousse.fr")', jeune
     assert jeune[3] == '=HYPERLINK("https://www.jeune-pousse.fr","jeune-pousse.fr")' and jeune[4] == "OpenStreetMap (SIRET)", jeune

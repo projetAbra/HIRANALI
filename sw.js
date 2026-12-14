@@ -4,7 +4,7 @@
    Il reçoit aussi les notifications, et ouvre la bonne page quand on les touche. */
 "use strict";
 
-const VERSION = "2026-12-08-f";
+const VERSION = "2026-12-14-a";
 const CACHE = "hiranali-" + VERSION;
 const COQUILLE = ["./", "manifest.webmanifest", "marque/icone-180.png", "marque/icone-192.png", "marque/icone-512.png", "marque/hiranali-icone.svg", "marque/badge-72.png"];
 
@@ -28,18 +28,25 @@ function delai(promesse, ms) {
   });
 }
 
+// Chaque page garde sa propre copie : l'application à la racine, Terrain dans son dossier.
+function clePage(url) {
+  const chemin = url.pathname.replace(/index\.html$/, "");
+  return chemin === new URL(self.registration.scope).pathname ? "./" : chemin;
+}
+
 // La page : le réseau d'abord, pour avoir la dernière version ; s'il tarde ou manque, la copie gardée.
 async function page(e) {
   const cache = await caches.open(CACHE);
+  const cle = clePage(new URL(e.request.url));
   const reseau = fetch(e.request).then((r) => {
-    if (r && r.ok && r.type === "basic") cache.put("./", r.clone());
+    if (r && r.ok && r.type === "basic") cache.put(cle, r.clone());
     return r;
   });
   e.waitUntil(reseau.then(() => {}, () => {}));
   try {
     return await delai(reseau, 4000);
   } catch (_) {
-    const garde = await cache.match("./");
+    const garde = await cache.match(cle);
     return garde || reseau;
   }
 }
