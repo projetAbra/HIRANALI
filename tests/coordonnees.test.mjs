@@ -1,4 +1,5 @@
-// Tests de la fonction « coordonnees » (Google Maps via Outscraper), sans réseau : Deno, la base et Outscraper sont simulés.
+// Tests de la fonction « coordonnees » (Google Maps via Outscraper, PagesJaunes via Apify), sans réseau : Deno, la base,
+// Outscraper et Apify sont simulés.
 // Lancer : node coordonnees.test.mjs
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,7 +35,7 @@ const source = readFileSync(new URL('../supabase/functions/coordonnees/index.ts'
 const dossier = mkdtempSync(join(tmpdir(), 'coordonnees-'));
 const fichier = join(dossier, 'coordonnees.mjs');
 writeFileSync(fichier, source);
-const { traiter, juger, nomsProches, telFrancais, requete: requeteOutscraper } = await import(fichier);
+const { traiter, juger, nomsProches, telFrancais, premierTel, annonce, urlPagesJaunes, requete: requeteOutscraper } = await import(fichier);
 
 const JWT = 'aaa.bbb.ccc';
 const APPORTEUR = '11111111-1111-1111-1111-111111111111';
@@ -60,7 +61,7 @@ function lieu(extra = {}) {
 function scenarioComplet(extra = {}) {
   return {
     'GET /auth/v1/user': () => [200, { id: APPORTEUR, email: 'a@b.fr' }],
-    'POST /rest/v1/rpc/ap_srv_coordonnees_etat': () => [200, { acces: true, utilisees_mois: 40 }],
+    'POST /rest/v1/rpc/ap_srv_coordonnees_etat': () => [200, { acces: true, utilisees: { outscraper: 40, apify: 7 } }],
     'POST /rest/v1/rpc/ap_srv_coordonnees_preparer': (c) => [200, { lot: 7, nombre: c.p_nombre, utilisees_mois: 40 + c.p_nombre, plafond_mois: c.p_plafond_mois }],
     'POST /rest/v1/rpc/ap_srv_coordonnees_noter': () => [200, null],
     'GET https://api.app.outscraper.com/maps/search-v3': () => [200, { id: 'r1', status: 'Success', data: [
@@ -74,8 +75,9 @@ function scenarioComplet(extra = {}) {
 
 async function lire(r) { return { statut: r.status, corps: r.status === 204 ? null : await r.json(), entetes: r.headers }; }
 const appelsOutscraper = () => journal.filter((j) => j.url.startsWith('https://api.app.outscraper.com/'));
+const appelsApify = () => journal.filter((j) => j.url.startsWith('https://api.apify.com/'));
 const notes = () => journal.filter((j) => j.url.endsWith('/rpc/ap_srv_coordonnees_noter')).map((j) => j.corps);
-const completer = (liste = [FOURNIL, PLOMBIER, SALON]) => traiter(requete({ action: 'completer', entreprises: liste }));
+const completer = (liste = [FOURNIL, PLOMBIER, SALON], source) => traiter(requete({ action: 'completer', entreprises: liste, ...(source ? { source } : {}) }));
 
 env = {
   SUPABASE_URL: 'https://projet.supabase.co',
@@ -98,13 +100,16 @@ ok(r.statut === 401, 'jeton refusé par l\'authentification : refusé');
 // --- État : sans clé, pas de bouton ; avec la clé, l'accès et le mois ------------------------------------------
 journal = []; scenario = scenarioComplet();
 r = await lire(await traiter(requete({ action: 'etat' })));
-ok(r.corps.disponible === false && r.corps.cle_posee === false && r.corps.acces === true && r.corps.plafond_mois === 500 && r.corps.utilisees_mois === 40,
-  "sans clé Outscraper : indisponible, avec la limite par défaut (la part gratuite)");
-ok(appelsOutscraper().length === 0, "l'état n'appelle jamais Outscraper");
+let so = r.corps.sources && r.corps.sources.outscraper, sa = r.corps.sources && r.corps.sources.apify;
+ok(r.corps.disponible === false && r.corps.acces === true && so.cle_posee === false && so.plafond_mois === 500 && so.utilisees_mois === 40
+  && sa.cle_posee === false && sa.plafond_mois === 300 && sa.utilisees_mois === 7, "sans clé : indisponible, avec les limites par défaut et l'usage du mois par source");
+ok(appelsOutscraper().length === 0 && appelsApify().length === 0, "l'état n'appelle jamais les services");
 env.OUTSCRAPER_CLE = 'cle-outscraper-test';
 env.OUTSCRAPER_PLAFOND_MOIS = '2000';
 r = await lire(await traiter(requete({ action: 'etat' })));
-ok(r.corps.disponible === true && r.corps.plafond_mois === 2000 && r.corps.par_appel === 10, 'avec la clé et l\'accès : disponible, limite réglable');
+so = r.corps.sources.outscraper;
+ok(r.corps.disponible === true && so.cle_posee === true && so.plafond_mois === 2000 && so.par_appel === 10 && r.corps.sources.apify.cle_posee === false,
+  "avec la clé Outscraper et l'accès : disponible, limite réglable, Apify toujours sans clé");
 r = await lire(await traiter(requete({ action: 'nimporte' })));
 ok(r.statut === 400, 'action inconnue refusée');
 
@@ -123,9 +128,10 @@ ok(rFournil.etat === 'trouvee' && rFournil.telephone === '02 31 85 40 12' && rFo
 ok(rPlombier.etat === 'trouvee' && rPlombier.telephone === '02 31 11 22 33' && rPlombier.site === '', 'le plombier : trouvé par son nom, sans site');
 ok(rSalon.etat === 'introuvable' && !('telephone' in rSalon), "le salon : une autre entreprise ailleurs, rien n'est rendu");
 const prep = journal.find((j) => j.url.endsWith('/rpc/ap_srv_coordonnees_preparer')).corps;
-ok(prep.p_user === APPORTEUR && prep.p_nombre === 3 && prep.p_plafond_mois === 2000 && prep.p_plafond_jour === 200, 'la base prépare le lot avec les limites');
+ok(prep.p_user === APPORTEUR && prep.p_source === 'outscraper' && prep.p_nombre === 3 && prep.p_plafond_mois === 2000 && prep.p_plafond_jour === 200, 'sans source dite : Outscraper, avec ses limites');
 ok(JSON.stringify(notes()) === JSON.stringify([{ p_lot: 7, p_rendues: 3, p_retenues: 2, p_statut: 'fait' }]), 'la base note ce qui est rendu (facturé) et retenu, rien d\'autre : ' + JSON.stringify(notes()));
-ok(r.corps.utilisees_mois === 43 && r.corps.traitees === 3, 'le mois compte les fiches rendues');
+ok(r.corps.utilisees_mois === 43 && r.corps.traitees === 3 && r.corps.source === 'outscraper', 'le mois compte les fiches rendues');
+ok(appelsApify().length === 0, "Outscraper n'appelle pas Apify");
 
 // Pas plus de dix par appel ; le lot accordé par la base peut être plus petit.
 journal = []; scenario = scenarioComplet({ 'POST /rest/v1/rpc/ap_srv_coordonnees_preparer': () => [200, { lot: 8, nombre: 1, utilisees_mois: 499, plafond_mois: 500 }] });
@@ -168,6 +174,86 @@ delete env.OUTSCRAPER_CLE;
 journal = []; scenario = scenarioComplet();
 r = await lire(await completer());
 ok(r.corps.etat === 'indisponible' && journal.filter((j) => j.url.includes('preparer')).length === 0, 'sans clé : indisponible, aucun lot');
+
+// --- Apify : un robot PagesJaunes ---------------------------------------------------------------------------------------
+// Une annonce PagesJaunes telle que la rend le robot par défaut (automation-lab).
+function pj(extra = {}) {
+  return { businessName: 'LE FOURNIL DU PORT', phone: '02 31 85 40 12', email: 'contact@lefournil.fr', website: 'lefournil.fr', address: '12 rue du Port 14000 Caen',
+    city: 'Caen', postalCode: '14000', category: 'Boulangeries, pâtisseries', ...extra };
+}
+function scenarioApify(parTerme, extra = {}) {
+  return scenarioComplet({
+    'POST https://api.apify.com/v2/actors/': (c) => (parTerme[c.searchTerms] || (() => [201, []]))(c),
+    ...extra,
+  });
+}
+const PJ_DEFAUT = {
+  'LE FOURNIL DU PORT': () => [201, [pj(), pj({ businessName: 'Boulangerie Lebrun', phone: '02 31 00 00 01', email: '', postalCode: '14000' })]],
+  'DUPONT PLOMBERIE': () => [201, [pj({ businessName: 'Plomberie Durand', phone: '02 31 44 55 66', email: '', website: '', address: '8 rue X 14000 Caen' })]],
+  'SALON INCONNU': () => [201, []],
+};
+
+journal = []; scenario = scenarioApify(PJ_DEFAUT);
+r = await lire(await completer(undefined, 'apify'));
+ok(r.corps.etat === 'indisponible' && r.corps.source === 'apify' && journal.filter((j) => j.url.includes('preparer')).length === 0, 'sans jeton Apify : indisponible, aucun lot');
+env.APIFY_JETON = 'apify_api_test';
+r = await lire(await traiter(requete({ action: 'etat' })));
+sa = r.corps.sources.apify;
+ok(sa.cle_posee === true && sa.acteur === 'automation-lab~pagesjaunes-france-business-scraper' && sa.plafond_mois === 300 && sa.plafond_jour === 100 && sa.par_appel === 5,
+  "avec le jeton : Apify branché, robot par défaut, limites par défaut (dans le crédit offert)");
+
+journal = []; scenario = scenarioApify(PJ_DEFAUT);
+r = await lire(await completer(undefined, 'apify'));
+const courses = appelsApify();
+ok(courses.length === 3 && appelsOutscraper().length === 0, 'une course par entreprise, rien chez Outscraper');
+const u0 = new URL(courses[0].url);
+ok(u0.pathname === '/v2/actors/automation-lab~pagesjaunes-france-business-scraper/run-sync-get-dataset-items' && courses[0].methode === 'POST', 'le robot est appelé en synchrone : ' + u0.pathname);
+ok(courses[0].entetes.Authorization === 'Bearer apify_api_test' && !courses.some((c) => c.url.includes('apify_api_test')), "le jeton part dans l'en-tête, jamais dans l'adresse");
+ok(u0.searchParams.get('maxItems') === '3' && u0.searchParams.get('maxTotalChargeUsd') === '0.05' && u0.searchParams.get('timeout') === '90', 'chaque course est bornée : trois annonces, 5 centimes, 90 secondes');
+ok(JSON.stringify(courses.map((c) => c.corps)) === JSON.stringify([
+  { searchTerms: 'LE FOURNIL DU PORT', location: '14000', maxResults: 3, proxyCountry: 'FR' },
+  { searchTerms: 'DUPONT PLOMBERIE', location: '14000', maxResults: 3, proxyCountry: 'FR' },
+  { searchTerms: 'SALON INCONNU', location: '14000', maxResults: 3, proxyCountry: 'FR' }]), "l'enseigne (sinon le nom) et le code postal : " + JSON.stringify(courses.map((c) => c.corps)));
+const [aFournil, aPlombier, aSalon] = r.corps.resultats;
+ok(aFournil.etat === 'trouvee' && aFournil.telephone === '02 31 85 40 12' && aFournil.mail === 'contact@lefournil.fr' && aFournil.site === 'https://lefournil.fr', 'la boulangerie : son annonce, avec mail et site');
+ok(aPlombier.etat === 'introuvable' && !('telephone' in aPlombier), "le plombier : une autre plomberie du même code postal n'est pas retenue");
+ok(aSalon.etat === 'sans_resultat', 'le salon : aucune annonce');
+const prepA = journal.find((j) => j.url.endsWith('/rpc/ap_srv_coordonnees_preparer')).corps;
+ok(prepA.p_source === 'apify' && prepA.p_plafond_mois === 300 && prepA.p_plafond_jour === 100, 'la base prépare un lot Apify avec ses limites');
+ok(JSON.stringify(notes()) === JSON.stringify([{ p_lot: 7, p_rendues: 3, p_retenues: 1, p_statut: 'fait' }]), 'la base note les annonces rendues et ce qui est retenu : ' + JSON.stringify(notes()));
+ok(r.corps.source === 'apify' && r.corps.utilisees_mois === 43, 'le mois Apify compte les entreprises cherchées');
+
+// Au plus cinq par appel ; une course qui n'aboutit pas ne compte que pour son entreprise.
+journal = []; scenario = scenarioApify(PJ_DEFAUT);
+r = await lire(await completer(Array.from({ length: 8 }, (_, i) => ({ ...FOURNIL, siren: String(732829320 + i) })), 'apify'));
+ok(journal.find((j) => j.url.endsWith('/rpc/ap_srv_coordonnees_preparer')).corps.p_nombre === 5 && appelsApify().length === 5, 'au plus cinq entreprises par appel');
+journal = []; scenario = scenarioApify({ ...PJ_DEFAUT, 'DUPONT PLOMBERIE': () => [408, { error: { type: 'run-timeout-exceeded' } }] });
+r = await lire(await completer(undefined, 'apify'));
+ok(r.statut === 200 && r.corps.resultats[0].etat === 'trouvee' && r.corps.resultats[1].etat === 'sans_resultat' && notes()[0].p_statut === 'fait', 'une course trop longue : les autres comptent');
+
+// Les refus d'Apify : jeton, crédit, robot introuvable, tout en échec.
+for (const [statut, motif, libelle] of [[401, /APIFY_JETON/, 'jeton refusé'], [402, /crédit/, 'plus de crédit'], [404, /APIFY_ACTEUR/, 'robot introuvable'], [400, /Apify ne répond pas/, 'toutes les courses en échec']]) {
+  journal = []; scenario = scenarioComplet({ 'POST https://api.apify.com/v2/actors/': () => [statut, { error: { type: 'x' } }] });
+  r = await lire(await completer(undefined, 'apify'));
+  ok(r.statut === 502 && motif.test(r.corps.erreur) && notes()[0].p_statut === 'erreur' && notes()[0].p_rendues === 0, libelle + ' : erreur claire, lot noté en erreur');
+}
+
+// Un autre robot : celui d'abotapi, une seule course par lot, une adresse PagesJaunes par entreprise.
+env.APIFY_ACTEUR = 'abotapi/pagesjaunes-fr-scraper';
+journal = []; scenario = scenarioComplet({ 'POST https://api.apify.com/v2/actors/': () => [201, [
+  { name: 'Le Fournil du Port', phone: '+33 2 31 85 40 12', address: '12 Rue du Port, 14000 Caen', latitude: 49.18292, longitude: -0.37069 },
+  { name: 'Dupont Plomberie', phone: ['06 12 34 56 78'], address: '3 Av. de Paris, 14000 Caen' }] ] });
+r = await lire(await completer(undefined, 'apify'));
+ok(appelsApify().length === 1 && new URL(appelsApify()[0].url).pathname === '/v2/actors/abotapi~pagesjaunes-fr-scraper/run-sync-get-dataset-items', 'une seule course, robot écrit avec une barre ou un tilde');
+const corpsAbot = appelsApify()[0].corps;
+ok(corpsAbot.mode === 'url' && corpsAbot.urls.length === 3 && corpsAbot.scrapeDetails === false && corpsAbot.urls[0].url === urlPagesJaunes({ noms: ['LE FOURNIL DU PORT'], code_postal: '14000' }),
+  'une adresse de recherche PagesJaunes par entreprise : ' + JSON.stringify(corpsAbot.urls[0]));
+ok(r.corps.resultats[0].telephone === '02 31 85 40 12' && r.corps.resultats[1].telephone === '06 12 34 56 78' && r.corps.resultats[2].etat === 'introuvable', 'chaque entreprise retrouve son annonce parmi celles du lot');
+ok(notes()[0].p_rendues === 2 && notes()[0].p_retenues === 2, 'les annonces rendues sont comptées une fois');
+delete env.APIFY_ACTEUR;
+
+ok(annonce({ businessName: 'X', fullAddress: { street: '1 rue Y', postalCode: '50100', locality: 'Cherbourg' }, phones: ['02 33 00 00 00'] }).postal_code === '50100', "une adresse en morceaux donne son code postal");
+ok(premierTel('02 31 85 40 12, 06 12 34 56 78') === '02 31 85 40 12' && premierTel(['abc', '+33612345678']) === '06 12 34 56 78' && premierTel('') === '', 'le premier numéro valable d\'une liste');
 
 // --- Juger une fiche ----------------------------------------------------------------------------------------------
 const ref = { noms: ['LE FOURNIL DU PORT', 'MARTIN ET FILS'], code_postal: '14000', ville: 'Caen', lat: 49.1829, lon: -0.3707 };

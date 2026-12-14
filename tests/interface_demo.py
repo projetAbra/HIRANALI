@@ -846,23 +846,35 @@ def parcours_decoupe(page, suffixe):
     recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
     assert recherche["Rayon"] == "40 km" and recherche["Lecture"] == "tout le rayon a été lu", recherche
     assert recherche["Découpage"].startswith("L’annuaire n’ouvre que 10 000 entreprises par recherche : la lecture a été découpée en "), recherche
-    # Les numéros manquants par Google Maps via Outscraper : en démonstration, des numéros fictifs dits comme tels, sans appel.
+    # Les numéros manquants : Google Maps (Outscraper) d'abord, puis PagesJaunes (Apify) pour ce qui manque encore.
+    # En démonstration, des numéros fictifs dits comme tels, sans appel.
     bloc = page.locator(".payant-zone")
     expect(bloc).to_contain_text("59 retenues n’ont pas de téléphone")
-    expect(bloc).to_contain_text("Démonstration : numéros fictifs, aucun appel à Outscraper.")
+    expect(bloc).to_contain_text("Google Maps (Outscraper) les cherche d’abord, puis PagesJaunes (Apify) celles qui manquent encore.")
+    expect(bloc).to_contain_text("PagesJaunes (Apify), ce mois-ci : 4 recherches sur 300 permises")
+    expect(bloc).to_contain_text("Démonstration : numéros fictifs, aucun appel à Outscraper ni à Apify.")
     bloc.get_by_role("button", name="Chercher les 59 numéros manquants").click()
-    expect(bilan).to_contain_text("Google Maps via Outscraper :", timeout=60000)
+    expect(bilan).to_contain_text("PagesJaunes via Apify :", timeout=90000)
     texte = bilan.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
     trouves = re.search(r"Google Maps via Outscraper : (\d+) numéros trouvés sur 59 entreprises cherchées", texte)
     assert trouves and 20 <= int(trouves.group(1)) <= 59, texte
-    expect(page.locator(".ligne-coord", has_text="Démonstration : numéro fictif").first).to_be_visible()
-    # Plus rien à chercher : le bouton disparaît, le bilan d'Outscraper reste.
+    reste = 59 - int(trouves.group(1))
+    pj = re.search(r"PagesJaunes via Apify : (\d+) numéros? trouvés? sur (\d+) entreprises? cherchées?", texte)
+    assert pj and int(pj.group(2)) == reste and 0 < int(pj.group(1)) < reste, texte
+    expect(page.locator(".ligne-coord", has_text="Démonstration : numéro fictif (Google Maps via Outscraper)").first).to_be_visible()
+    expect(page.locator(".ligne-coord", has_text="Démonstration : numéro fictif (PagesJaunes via Apify)").first).to_be_visible()
+    # Plus rien à chercher : le bouton disparaît, le bilan des deux sources reste.
     expect(bloc.get_by_role("button", name=re.compile("Chercher"))).to_have_count(0)
     with page.expect_download() as telechargement:
         page.get_by_role("button", name="Exporter en Excel").click()
-    lignes2 = list(openpyxl.load_workbook(io.BytesIO(pathlib.Path(telechargement.value.path()).read_bytes()))["Entreprises"].iter_rows(min_row=2, values_only=True))
-    fictifs = [l for l in lignes2 if l[4] and "Démonstration : numéro fictif" in l[4]]
-    assert len(fictifs) == int(trouves.group(1)) and all(re.match(r"^02 33 \d\d \d\d 00$", l[1]) for l in fictifs), fictifs[:3]
+    classeur2 = openpyxl.load_workbook(io.BytesIO(pathlib.Path(telechargement.value.path()).read_bytes()))
+    lignes2 = list(classeur2["Entreprises"].iter_rows(min_row=2, values_only=True))
+    gm = [l for l in lignes2 if l[4] and "Démonstration : numéro fictif (Google Maps via Outscraper)" in l[4]]
+    pjl = [l for l in lignes2 if l[4] and "Démonstration : numéro fictif (PagesJaunes via Apify)" in l[4]]
+    assert len(gm) == int(trouves.group(1)) and all(re.match(r"^02 33 \d\d \d\d 00$", l[1]) for l in gm), gm[:3]
+    assert len(pjl) == int(pj.group(1)) and all(re.match(r"^02 31 \d\d \d\d 00$", l[1]) for l in pjl), pjl[:3]
+    recherche2 = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur2["Recherche"].iter_rows(values_only=True)}
+    assert "de Google Maps via Outscraper (" in recherche2["Coordonnées"] and "et de PagesJaunes via Apify (" in recherche2["Coordonnées"], recherche2["Coordonnées"]
 
 
 def parcours_temps(page, suffixe):

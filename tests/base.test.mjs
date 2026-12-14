@@ -719,49 +719,63 @@ ok(libre.statut === 'recu', 'sans règle, la question de l\'engagement redevient
   for (const [uid, id] of [[i1, fI.id], [i1, fC.id], [i2, autreClient.id]]) await en(uid, 'ap_carnet_supprimer', id);
 }
 
-// --- 0020 : compléter les numéros par Google Maps via Outscraper ------------------------------------------------
+// --- 0020 : compléter les numéros par Google Maps (Outscraper) et PagesJaunes (Apify) ----------------------------------
 {
   const c1 = await inviter('coord1@exemple.fr', { role: 'apporteur', nom: 'Léa Coordonnées' });
   const c2 = await inviter('coord2@exemple.fr', { role: 'apporteur', nom: 'Marc Coordonnées' });
   const colonnes = (await db.query(`select column_name from information_schema.columns where table_schema = 'app' and table_name = 'coordonnees_lots'`)).rows.map((r) => r.column_name).sort();
-  ok(JSON.stringify(colonnes) === JSON.stringify(['apporteur', 'demandees', 'id', 'le', 'rendues', 'retenues', 'statut']), 'les lots ne gardent ni entreprise ni numéro : ' + colonnes.join(', '));
+  ok(JSON.stringify(colonnes) === JSON.stringify(['apporteur', 'demandees', 'id', 'le', 'rendues', 'retenues', 'source', 'statut']), 'les lots ne gardent ni entreprise ni numéro : ' + colonnes.join(', '));
+  const usage = async (u, s) => (await srv('ap_srv_coordonnees_etat', u)).utilisees[s];
   // Mêmes apporteurs que le numéro automatique : personne tant que la société ne l'ouvre pas.
   await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ tous: false, comptes: [] }));
-  ok((await srv('ap_srv_coordonnees_preparer', c1, 5, 500, 200)).refus === 'acces', "sans le numéro automatique, pas d'Outscraper");
+  ok((await srv('ap_srv_coordonnees_preparer', c1, 'outscraper', 5, 500, 200)).refus === 'acces', "sans le numéro automatique, pas d'Outscraper");
+  ok((await srv('ap_srv_coordonnees_preparer', c1, 'apify', 5, 300, 100)).refus === 'acces', "ni d'Apify");
   ok((await srv('ap_srv_coordonnees_etat', c1)).acces === false, "l'état le dit");
   await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ comptes: [c1, c2] }));
   ok((await srv('ap_srv_coordonnees_etat', c1)).acces === true, 'coché par la société : accès');
-  ok((await srv('ap_srv_coordonnees_preparer', admin, 5, 500, 200)).refus === 'role', 'seuls les apporteurs complètent des numéros');
-  const p1 = await srv('ap_srv_coordonnees_preparer', c1, 25, 500, 200);
+  ok((await srv('ap_srv_coordonnees_preparer', admin, 'outscraper', 5, 500, 200)).refus === 'role', 'seuls les apporteurs complètent des numéros');
+  await attendErreur(srv('ap_srv_coordonnees_preparer', c1, 'pagesjaunes', 5, 500, 200), /Source inconnue/, 'une source inconnue est refusée');
+  const p1 = await srv('ap_srv_coordonnees_preparer', c1, 'outscraper', 25, 500, 200);
   ok(p1.lot > 0 && p1.nombre === 10 && p1.utilisees_mois === 10, 'dix entreprises au plus par lot, inscrites tout de suite');
-  await attendErreur(en(c1, 'ap_srv_coordonnees_preparer', c1, 5, 500, 200), /permission denied/, "un compte connecté n'appelle pas la préparation lui-même");
+  await attendErreur(en(c1, 'ap_srv_coordonnees_preparer', c1, 'outscraper', 5, 500, 200), /permission denied/, "un compte connecté n'appelle pas la préparation lui-même");
   await attendErreur(en(c1, 'ap_srv_coordonnees_noter', p1.lot, 10, 10, 'fait'), /permission denied/, "ni la note");
   await attendErreur(srv('ap_srv_coordonnees_noter', p1.lot, 3, 2, 'nimporte'), /Statut inconnu/, 'un statut inconnu est refusé');
   await srv('ap_srv_coordonnees_noter', p1.lot, 4, 3, 'fait');
-  ok((await srv('ap_srv_coordonnees_etat', c1)).utilisees_mois === 4, "fini, un lot ne compte plus que les fiches rendues (facturées)");
+  ok(await usage(c1, 'outscraper') === 4, "fini, un lot Outscraper ne compte plus que les fiches rendues (facturées)");
   await srv('ap_srv_coordonnees_noter', p1.lot, 9, 9, 'erreur');
   ok((await db.query('select rendues, statut from app.coordonnees_lots where id = $1', [p1.lot])).rows[0].rendues === 4, 'un lot noté ne se réécrit pas');
   // La limite du mois, pour toute la plateforme : le lot accordé peut être plus petit ; un lot en cours compte pour ce qu'il demande.
-  const p2 = await srv('ap_srv_coordonnees_preparer', c2, 10, 10, 200);
+  const p2 = await srv('ap_srv_coordonnees_preparer', c2, 'outscraper', 10, 10, 200);
   ok(p2.nombre === 6, 'le lot accordé tient dans la limite du mois');
-  const p3 = await srv('ap_srv_coordonnees_preparer', c2, 10, 10, 200);
+  const p3 = await srv('ap_srv_coordonnees_preparer', c2, 'outscraper', 10, 10, 200);
   ok(p3.refus === 'plafond_mois' && p3.utilisees_mois === 10 && new Date(p3.reprise).getUTCDate() === 1, 'un lot en cours compte ; la limite repart le 1er');
   await srv('ap_srv_coordonnees_noter', p2.lot, 2, 1, 'fait');
-  const p4 = await srv('ap_srv_coordonnees_preparer', c2, 10, 10, 200);
+  const p4 = await srv('ap_srv_coordonnees_preparer', c2, 'outscraper', 10, 10, 200);
   ok(p4.nombre === 4, 'fini, il libère ce qui n\'a pas été rendu');
-  // La limite du jour, par apporteur ; un lot vide est refusé.
-  ok((await srv('ap_srv_coordonnees_preparer', c1, 10, 1000, 4)).refus === 'plafond_jour', 'la limite du jour par apporteur est tenue');
-  ok((await srv('ap_srv_coordonnees_preparer', c1, 0, 1000, 200)).refus === 'vide', 'un lot vide est refusé');
-  // Pour la société : des totaux, jamais le détail par apporteur ; le coût aux droits complets seulement.
+  // Apify a ses propres limites : la limite d'Outscraper atteinte ne le bloque pas ; un lot fini compte ses entreprises cherchées.
+  const a1 = await srv('ap_srv_coordonnees_preparer', c2, 'apify', 8, 300, 100);
+  ok(a1.nombre === 8 && a1.utilisees_mois === 8, "Apify compte à part d'Outscraper");
+  await srv('ap_srv_coordonnees_noter', a1.lot, 2, 1, 'fait');
+  ok(await usage(c2, 'apify') === 8 && await usage(c2, 'outscraper') === 10, 'un lot Apify fini compte ses recherches, pas ses annonces');
+  const a2 = await srv('ap_srv_coordonnees_preparer', c2, 'apify', 5, 300, 100);
+  await srv('ap_srv_coordonnees_noter', a2.lot, 0, 0, 'erreur');
+  ok(await usage(c2, 'apify') === 8, "un lot Apify en erreur (jeton, crédit) ne consomme pas la limite");
+  ok((await srv('ap_srv_coordonnees_preparer', c2, 'apify', 5, 10, 100)).nombre === 2, 'la limite du mois Apify est tenue');
+  // La limite du jour, par apporteur et par source ; un lot vide est refusé.
+  ok((await srv('ap_srv_coordonnees_preparer', c1, 'outscraper', 10, 1000, 4)).refus === 'plafond_jour', 'la limite du jour par apporteur est tenue');
+  ok((await srv('ap_srv_coordonnees_preparer', c1, 'apify', 3, 1000, 4)).nombre === 3, "celle d'Outscraper ne limite pas Apify");
+  ok((await srv('ap_srv_coordonnees_preparer', c1, 'outscraper', 0, 1000, 200)).refus === 'vide', 'un lot vide est refusé');
+  // Pour la société : des totaux par source, jamais le détail par apporteur ; le coût aux droits complets seulement.
   const st = await en(admin, 'ap_admin_coordonnees');
-  ok(st.lots === 3 && st.demandees === 20 && st.rendues === 10 && st.retenues === 4 && st.cout_estime_usd === 0 && /^\d{4}-\d{2}$/.test(st.mois), 'la société lit les totaux du mois : ' + JSON.stringify(st));
+  ok(st.outscraper.lots === 3 && st.outscraper.demandees === 20 && st.outscraper.rendues === 6 && st.outscraper.retenues === 4 && st.outscraper.comptees === 10
+    && st.apify.lots === 4 && st.apify.comptees === 13 && st.cout_estime_outscraper_usd === 0 && /^\d{4}-\d{2}$/.test(st.mois), 'la société lit les totaux du mois : ' + JSON.stringify(st));
   ok(!JSON.stringify(st).includes(c1) && !JSON.stringify(st).includes(c2), "aucun apporteur n'apparaît");
-  ok(!('cout_estime_usd' in await en(g1, 'ap_admin_coordonnees')), 'la gestion ne voit pas le coût');
+  ok(!('cout_estime_outscraper_usd' in await en(g1, 'ap_admin_coordonnees')), 'la gestion ne voit pas le coût');
   await attendErreur(en(c1, 'ap_admin_coordonnees'), /Accès refusé/, 'un apporteur ne lit pas les totaux');
   await attendErreur(rpc('anon', null, 'ap_admin_coordonnees'), /permission denied/, 'anon non plus');
   // Un mois passé ne compte plus ; passé deux jours, un lot est détaché de l'apporteur.
   await db.query(`update app.coordonnees_lots set le = now() - interval '40 days'`);
-  ok((await srv('ap_srv_coordonnees_etat', c1)).utilisees_mois === 0, 'un mois passé ne compte plus');
+  ok(await usage(c1, 'outscraper') === 0 && await usage(c1, 'apify') === 0, 'un mois passé ne compte plus');
   await srv('ap_srv_coordonnees_noter', 999999, 0, 0, 'fait');
   ok((await db.query('select count(*)::int as n from app.coordonnees_lots where apporteur is not null')).rows[0].n === 0, "au-delà de deux jours, le lot est détaché de l'apporteur");
   await en(admin, 'ap_admin_numeros_enregistrer', JSON.stringify({ tous: true }));

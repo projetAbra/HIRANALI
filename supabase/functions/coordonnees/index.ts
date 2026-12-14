@@ -1,16 +1,23 @@
-// Fonction « coordonnees » : compléter le téléphone et le site des entreprises du radar par Google Maps, via Outscraper.
+// Fonction « coordonnees » : compléter le téléphone et le site des entreprises du radar par deux services payants.
 //
-// Outscraper lit les fiches Google Maps et facture chaque fiche qu'il rend (500 gratuites par mois, puis 3 dollars
-// les 1 000). Une requête par entreprise : son enseigne (ou son nom) et l'adresse de son établissement, une fiche au
-// plus. La fiche n'est retenue que si elle ressemble à l'entreprise : un mot qui la désigne en propre en commun, et le
-// même code postal ou moins de 300 m d'écart (« trouvée ») ; un lieu à moins de 150 m sous un autre nom reste « à
-// vérifier ». Sinon rien n'est rendu. C'est Outscraper qui lit Google : ses conditions laissent les données à son
-// client ; elles s'affichent, entrent dans le carnet et dans l'export.
+//  * Outscraper lit les fiches Google Maps et facture chaque fiche rendue (500 gratuites par mois, puis 3 dollars les
+//    1 000). Une requête par entreprise : son enseigne (ou son nom) et l'adresse de son établissement, une fiche au plus.
+//  * Apify fait tourner un robot qui lit PagesJaunes (5 dollars de crédit gratuit par mois). Par défaut, le robot
+//    « automation-lab~pagesjaunes-france-business-scraper » : une recherche par entreprise (son nom, son code postal),
+//    trois annonces au plus, téléphone, mail et site. Le robot « abotapi~pagesjaunes-fr-scraper » est aussi compris :
+//    une seule course pour tout le lot, une adresse de recherche PagesJaunes par entreprise. Chaque course est bornée
+//    en résultats facturés et en coût (maxItems, maxTotalChargeUsd).
+//
+// Une fiche ou une annonce n'est retenue que si elle ressemble à l'entreprise : un mot qui la désigne en propre en
+// commun, et le même code postal ou moins de 300 m d'écart (« trouvée ») ; un lieu à moins de 150 m sous un autre nom
+// reste « à vérifier ». Sinon rien n'est rendu. Ce sont les services qui lisent Google et PagesJaunes : leurs conditions
+// laissent les données à leur client ; elles s'affichent, entrent dans le carnet et dans l'export.
 //
 // Qui : les apporteurs qui ont le numéro automatique (Réglages, même liste que la fonction « numero »).
-// Secrets : OUTSCRAPER_CLE (la clé API du compte Outscraper) ; OUTSCRAPER_PLAFOND_MOIS (500 par défaut : la part
-// gratuite), pour toute la plateforme ; OUTSCRAPER_PLAFOND_JOUR (200 par défaut), par apporteur et par jour.
-// Par appel : 10 entreprises au plus ; l'écran enchaîne les appels.
+// Secrets : OUTSCRAPER_CLE ; OUTSCRAPER_PLAFOND_MOIS (500 fiches par défaut : la part gratuite) ; OUTSCRAPER_PLAFOND_JOUR
+// (200 par apporteur et par jour). APIFY_JETON ; APIFY_ACTEUR (le robot, facultatif) ; APIFY_PLAFOND_MOIS (300
+// recherches par défaut, pour rester dans le crédit gratuit) ; APIFY_PLAFOND_JOUR (100 par apporteur et par jour).
+// Par appel : 10 entreprises au plus pour Outscraper, 5 pour Apify ; l'écran enchaîne les appels.
 //
 // Déploiement : verify_jwt = false (les nouvelles clés ne sont pas des JWT), le contrôle est fait ici.
 
@@ -22,11 +29,15 @@ const ENTETES_CORS = {
 };
 
 const OUTSCRAPER = "https://api.app.outscraper.com";
-const PAR_APPEL = 10;
+const APIFY = "https://api.apify.com/v2";
+const ACTEUR_DEFAUT = "automation-lab~pagesjaunes-france-business-scraper";
+const PAR_APPEL = { outscraper: 10, apify: 5 };
 const DELAI_BASE_MS = 8000;
 // Outscraper répond en général en moins d'une minute pour dix requêtes ; au-delà, on va chercher le résultat.
 const DELAI_OUTSCRAPER_MS = 90000;
 const ATTENTE_MAX_MS = 110000;
+// Une course Apify attend au plus 90 s ; les courses d'un lot partent ensemble.
+const COURSE_APIFY_S = 90;
 
 function reponse(corps, statut = 200) {
   return new Response(JSON.stringify(corps), {
@@ -102,8 +113,19 @@ function entier(v, defaut) {
   return Number.isFinite(n) && n >= 0 ? n : defaut;
 }
 
-function plafonds() {
+// La clé, le robot et les limites de chaque source.
+function source(nom) {
+  if (nom === "apify") {
+    return {
+      cle: Deno.env.get("APIFY_JETON") || "",
+      acteur: (Deno.env.get("APIFY_ACTEUR") || ACTEUR_DEFAUT).trim().replace("/", "~"),
+      mois: entier(Deno.env.get("APIFY_PLAFOND_MOIS"), 300),
+      jour: entier(Deno.env.get("APIFY_PLAFOND_JOUR"), 100),
+    };
+  }
   return {
+    cle: Deno.env.get("OUTSCRAPER_CLE") || "",
+    acteur: null,
     mois: entier(Deno.env.get("OUTSCRAPER_PLAFOND_MOIS"), 500),
     jour: entier(Deno.env.get("OUTSCRAPER_PLAFOND_JOUR"), 200),
   };
@@ -112,8 +134,8 @@ function plafonds() {
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // --- Comparer deux noms ---------------------------------------------------------------------------------------
-// Sur Google, une entreprise a souvent son enseigne, pas sa raison sociale. On cherche un mot qui la désigne en propre
-// (un nom de famille, un nom de marque), en écartant formes juridiques, petits mots, métier et commune.
+// Sur Google ou PagesJaunes, une entreprise a souvent son enseigne, pas sa raison sociale. On cherche un mot qui la
+// désigne en propre (un nom de famille, un nom de marque), en écartant formes juridiques, petits mots, métier et commune.
 const FORMES = new Set(["sarl", "sas", "sasu", "eurl", "sa", "sci", "snc", "scp", "scm", "scop", "selarl", "selas", "selafa",
   "selca", "sel", "earl", "gaec", "scea", "sca", "gie", "ei", "eirl", "ste", "societe", "cie", "compagnie", "ets",
   "etablissements", "entreprise", "entreprises"]);
@@ -139,8 +161,8 @@ function mots(t) {
   return normaliser(t).split(" ").filter((m) => m && !FORMES.has(m) && !PETITS_MOTS.has(m));
 }
 
-export function nomsProches(nomGoogle, noms, commune) {
-  const g = mots(nomGoogle);
+export function nomsProches(nomTrouve, noms, commune) {
+  const g = mots(nomTrouve);
   if (!g.length) return false;
   const exclus = new Set([...METIERS, ...mots(commune)]);
   const gSet = new Set(g);
@@ -168,13 +190,28 @@ export function telFrancais(t) {
   return /^0[1-9]\d{8}$/.test(c) ? c.replace(/(\d{2})(?=\d)/g, "$1 ") : "";
 }
 
+// Le premier numéro valable d'une liste (un tableau, ou plusieurs numéros dans un texte).
+export function premierTel(v) {
+  const liste = Array.isArray(v) ? v : String(v ?? "").split(/[,;\/|]| ou | et /);
+  for (const t of liste) {
+    const n = telFrancais(t);
+    if (n) return n;
+  }
+  return "";
+}
+
 function siteWeb(t) {
   const s = String(t ?? "").trim().split(/\s+/)[0] || "";
-  if (!s || !s.includes(".")) return "";
+  if (!s || !s.includes(".") || s.includes("@")) return "";
   return /^https?:\/\//i.test(s) ? s : "https://" + s;
 }
 
-// La fiche Google ressemble-t-elle à l'entreprise ? « trouvee », « a_verifier » ou « introuvable ».
+function mailValide(t) {
+  const s = String(t ?? "").trim().toLowerCase();
+  return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(s) ? s : "";
+}
+
+// Une fiche (Outscraper) ou une annonce (Apify) ressemble-t-elle à l'entreprise ? « trouvee », « a_verifier » ou « introuvable ».
 export function juger(fiche, ref) {
   if (!fiche || typeof fiche !== "object") return "introuvable";
   if (fiche.business_status === "CLOSED_PERMANENTLY") return "introuvable";
@@ -208,10 +245,11 @@ export function requete(e) {
   return [e.noms[0] || "", e.adresse || [e.code_postal, e.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 
-// Un appel à Outscraper pour plusieurs requêtes. Rend la liste des fiches par requête, ou une erreur.
-async function outscraper(cleApi, requetes) {
+// --- Outscraper ---------------------------------------------------------------------------------------------------
+// Un appel pour plusieurs requêtes. Rend la liste des fiches par requête et ce qui est facturé, ou une erreur.
+async function outscraper(cleApi, lot) {
   const params = new URLSearchParams();
-  for (const q of requetes) params.append("query", q);
+  for (const e of lot) params.append("query", requete(e));
   params.set("organizationsPerQueryLimit", "1");
   params.set("language", "fr");
   params.set("region", "FR");
@@ -231,41 +269,112 @@ async function outscraper(cleApi, requetes) {
   if (r.corps.status === "Pending") return { erreur: "Outscraper met trop de temps à répondre. Réessayez dans un instant." };
   const data = Array.isArray(r.corps.data) ? r.corps.data : Array.isArray(r.corps) ? r.corps : null;
   if (!data) return { erreur: "Réponse d'Outscraper illisible." };
-  return { listes: requetes.map((_, i) => (Array.isArray(data[i]) ? data[i] : data[i] ? [data[i]] : [])) };
+  const listes = lot.map((_, i) => (Array.isArray(data[i]) ? data[i] : data[i] ? [data[i]] : []).slice(0, 1));
+  return { listes, rendues: listes.reduce((s, l) => s + l.length, 0) };
+}
+
+// --- Apify : un robot qui lit PagesJaunes --------------------------------------------------------------------------
+// Où chercher sur PagesJaunes : le code postal, sinon la ville.
+function lieuPJ(e) { return e.code_postal || e.ville; }
+
+export function urlPagesJaunes(e) {
+  return "https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=" + encodeURIComponent(e.noms[0] || "") + "&ou=" + encodeURIComponent(lieuPJ(e) || "");
+}
+
+// Les courses à lancer pour un lot : une par entreprise, ou une seule avec une adresse PagesJaunes par entreprise.
+export function coursesApify(acteur, lot) {
+  if (/abotapi/i.test(acteur)) {
+    return [{ entreprises: lot, maxItems: 5 * lot.length,
+      entree: { mode: "url", urls: lot.map((e) => ({ url: urlPagesJaunes(e) })), maxPages: 1, maxListings: 5 * lot.length, scrapeDetails: false } }];
+  }
+  return lot.map((e) => ({ entreprises: [e], maxItems: 3, entree: { searchTerms: e.noms[0] || "", location: lieuPJ(e), maxResults: 3, proxyCountry: "FR" } }));
+}
+
+// Une annonce de robot, mise à la forme d'une fiche (nom, adresse, code postal, position, téléphone, site, mail).
+export function annonce(x) {
+  if (!x || typeof x !== "object") return null;
+  const fa = x.fullAddress && typeof x.fullAddress === "object" ? x.fullAddress : {};
+  const adresse = String(x.address || [fa.street, fa.postalCode, fa.locality].filter(Boolean).join(" ") || "");
+  const tel = x.phone !== undefined && x.phone !== null && x.phone !== "" ? x.phone : x.phones;
+  return {
+    name: String(x.businessName || x.name || x.title || ""),
+    full_address: adresse,
+    postal_code: String(x.postalCode || fa.postalCode || (adresse.match(/\b(\d{5})\b/) || [])[1] || ""),
+    latitude: Number(x.latitude), longitude: Number(x.longitude),
+    phone: tel, site: x.website || x.site || "", email: x.email || "",
+  };
+}
+
+async function apify(src, lot) {
+  const courses = coursesApify(src.acteur, lot);
+  const entetes = { Authorization: "Bearer " + src.cle, "Content-Type": "application/json" };
+  const faites = await Promise.all(courses.map((c) => {
+    const params = new URLSearchParams({ timeout: String(COURSE_APIFY_S), maxItems: String(c.maxItems), maxTotalChargeUsd: "0.05", format: "json", clean: "true" });
+    return appeler(APIFY + "/actors/" + encodeURIComponent(src.acteur) + "/run-sync-get-dataset-items?" + params.toString(),
+      { method: "POST", headers: entetes, body: JSON.stringify(c.entree) }, (COURSE_APIFY_S + 20) * 1000);
+  }));
+  // Les refus qui valent pour tout le lot : jeton, crédit, robot introuvable.
+  const refus = faites.find((r) => [401, 402, 403, 404].includes(r.statut));
+  if (refus) {
+    return { erreur: refus.statut === 402 ? "Le compte Apify n'a plus de crédit ce mois-ci."
+      : refus.statut === 404 ? "Le robot Apify « " + src.acteur + " » est introuvable. Vérifiez le secret APIFY_ACTEUR."
+      : "Le jeton Apify est refusé. Vérifiez le secret APIFY_JETON." };
+  }
+  if (faites.every((r) => !r.ok)) return { erreur: "Apify ne répond pas, ou ses courses n'ont pas abouti. Réessayez dans un instant." };
+  // Une course qui n'aboutit pas (délai, échec) ne donne rien pour ses entreprises ; les autres comptent.
+  const parSiren = {};
+  let rendues = 0;
+  courses.forEach((c, i) => {
+    const items = faites[i].ok && Array.isArray(faites[i].corps) ? faites[i].corps.map(annonce).filter(Boolean) : [];
+    rendues += items.length;
+    c.entreprises.forEach((e) => { parSiren[e.siren] = (parSiren[e.siren] || []).concat(items); });
+  });
+  return { listes: lot.map((e) => parSiren[e.siren] || []), rendues };
+}
+
+// Parmi les fiches trouvées pour une entreprise : la première « trouvée » qui a des coordonnées, sinon une « à vérifier ».
+function meilleure(liste, e) {
+  let doute = null;
+  for (const f of liste) {
+    const v = juger(f, e);
+    const tel = premierTel(f.phone), site = siteWeb(f.site), mail = mailValide(f.email);
+    if (!tel && !site && !mail) continue;
+    if (v === "trouvee") return { etat: v, f, tel, site, mail };
+    if (v === "a_verifier" && !doute) doute = { etat: v, f, tel, site, mail };
+  }
+  return doute;
 }
 
 async function completer(base, cle, appelant, demande) {
-  const cleApi = Deno.env.get("OUTSCRAPER_CLE");
-  if (!cleApi) return reponse({ etat: "indisponible" });
-  const liste = (Array.isArray(demande.entreprises) ? demande.entreprises : []).slice(0, PAR_APPEL).map(entreprise)
+  const nomSource = demande.source === "apify" ? "apify" : "outscraper";
+  const src = source(nomSource);
+  if (!src.cle) return reponse({ etat: "indisponible", source: nomSource });
+  const liste = (Array.isArray(demande.entreprises) ? demande.entreprises : []).slice(0, PAR_APPEL[nomSource]).map(entreprise)
     .filter((e) => e.siren.length === 9 && e.noms.length);
   if (!liste.length) return reponse({ erreur: "Aucune entreprise à compléter." }, 400);
-  const lim = plafonds();
-  const prep = await rpc(base, cle, "ap_srv_coordonnees_preparer", { p_user: appelant, p_nombre: liste.length, p_plafond_mois: lim.mois, p_plafond_jour: lim.jour });
+  const prep = await rpc(base, cle, "ap_srv_coordonnees_preparer", { p_user: appelant, p_source: nomSource, p_nombre: liste.length, p_plafond_mois: src.mois, p_plafond_jour: src.jour });
   if (!prep.ok || !prep.corps || typeof prep.corps !== "object") return reponse({ erreur: "La base ne répond pas. Réessayez dans un instant." }, 502);
   const p = prep.corps;
   if (p.refus === "role") return reponse({ erreur: "Réservé aux apporteurs." }, 403);
   if (p.refus === "acces") return reponse({ erreur: "Les numéros automatiques ne sont pas ouverts à votre compte." }, 403);
-  if (p.refus) return reponse({ etat: p.refus, plafond_mois: p.plafond_mois ?? lim.mois, plafond_jour: p.plafond_jour ?? lim.jour, utilisees_mois: p.utilisees_mois ?? null, reprise: p.reprise ?? null });
+  if (p.refus) return reponse({ etat: p.refus, source: nomSource, plafond_mois: p.plafond_mois ?? src.mois, plafond_jour: p.plafond_jour ?? src.jour, utilisees_mois: p.utilisees_mois ?? null, reprise: p.reprise ?? null });
   const lot = liste.slice(0, Math.max(0, p.nombre | 0));
-  const res = await outscraper(cleApi, lot.map(requete));
+  const res = nomSource === "apify" ? await apify(src, lot) : await outscraper(src.cle, lot);
   if (res.erreur) {
     await rpc(base, cle, "ap_srv_coordonnees_noter", { p_lot: p.lot, p_rendues: 0, p_retenues: 0, p_statut: "erreur" });
-    return reponse({ etat: "erreur", erreur: res.erreur }, 502);
+    return reponse({ etat: "erreur", source: nomSource, erreur: res.erreur }, 502);
   }
-  let rendues = 0, retenues = 0;
+  let retenues = 0;
   const resultats = lot.map((e, i) => {
-    const fiche = res.listes[i][0] || null;
-    if (fiche) rendues += res.listes[i].length;
-    const verdict = juger(fiche, e);
-    if (verdict === "introuvable") return { siren: e.siren, etat: "introuvable" };
-    const telephone = telFrancais(fiche.phone), site = siteWeb(fiche.site);
-    if (!telephone && !site) return { siren: e.siren, etat: "sans_coordonnees" };
+    const m = meilleure(res.listes[i], e);
+    if (!m) return { siren: e.siren, etat: res.listes[i].length ? "introuvable" : "sans_resultat" };
     retenues++;
-    return { siren: e.siren, etat: verdict, telephone, site, nom: texte(fiche.name, 160), adresse: texte(fiche.full_address, 200) };
+    return { siren: e.siren, etat: m.etat, telephone: m.tel, site: m.site, mail: m.mail, nom: texte(m.f.name, 160), adresse: texte(m.f.full_address, 200) };
   });
-  await rpc(base, cle, "ap_srv_coordonnees_noter", { p_lot: p.lot, p_rendues: rendues, p_retenues: retenues, p_statut: "fait" });
-  return reponse({ resultats, traitees: lot.length, utilisees_mois: (p.utilisees_mois ?? 0) - lot.length + rendues, plafond_mois: p.plafond_mois ?? lim.mois });
+  await rpc(base, cle, "ap_srv_coordonnees_noter", { p_lot: p.lot, p_rendues: res.rendues, p_retenues: retenues, p_statut: "fait" });
+  // Ce que le mois compte : Outscraper, les fiches rendues ; Apify, les entreprises cherchées.
+  const utilisees = (p.utilisees_mois ?? 0) - (nomSource === "outscraper" ? lot.length - res.rendues : 0);
+  return reponse({ source: nomSource, resultats, traitees: lot.length, utilisees_mois: utilisees, plafond_mois: p.plafond_mois ?? src.mois });
 }
 
 export async function traiter(req) {
@@ -293,14 +402,18 @@ export async function traiter(req) {
   }
   if (!demande || typeof demande !== "object") return reponse({ erreur: "Requête illisible." }, 400);
 
-  // L'état : la clé est-elle posée, l'appelant a-t-il accès, que reste-t-il ce mois. Aucun appel à Outscraper.
+  // L'état : quelles sources ont leur clé, l'appelant a-t-il accès, que reste-t-il ce mois. Aucun appel aux services.
   if (demande.action === "etat") {
-    const lim = plafonds();
     const st = await rpc(base, cle, "ap_srv_coordonnees_etat", { p_user: appelant });
     const et = st.ok && st.corps && typeof st.corps === "object" ? st.corps : {};
-    const posee = !!Deno.env.get("OUTSCRAPER_CLE");
-    return reponse({ disponible: posee && !!et.acces, cle_posee: posee, acces: !!et.acces, source: "Outscraper",
-      plafond_mois: lim.mois, plafond_jour: lim.jour, utilisees_mois: Number(et.utilisees_mois) || 0, par_appel: PAR_APPEL });
+    const u = et.utilisees && typeof et.utilisees === "object" ? et.utilisees : {};
+    const sources = {};
+    for (const nom of ["outscraper", "apify"]) {
+      const s = source(nom);
+      sources[nom] = { cle_posee: !!s.cle, plafond_mois: s.mois, plafond_jour: s.jour, utilisees_mois: Number(u[nom]) || 0, par_appel: PAR_APPEL[nom] };
+      if (nom === "apify") sources[nom].acteur = s.acteur;
+    }
+    return reponse({ disponible: !!et.acces && (sources.outscraper.cle_posee || sources.apify.cle_posee), acces: !!et.acces, sources });
   }
   if (demande.action === "completer") return completer(base, cle, appelant, demande);
   return reponse({ erreur: "Action inconnue." }, 400);
