@@ -450,6 +450,89 @@ def rayon_simule():
         else: queue.append(entreprise(siren, f"ARTISAN {i:02d} TEST", f"{2010 + i % 10}-06-15"))
     fermees = [entreprise(cle_luhn(f"5{i:07d}"), f"FERMEE {i:02d} TEST", "2001-01-01", etat="C") for i in range(30)]
     return tete + queue + fermees
+# Un grand rayon autour de Cherbourg : 10 300 enseignes et réseaux (dont 10 100 supermarchés, 47.11F) qui remplissent
+# à elles seules les 10 000 entreprises que l'annuaire ouvre, 702 entreprises d'un seul site et 300 fermées. Parmi les jeunes,
+# une à 39,5 km (gardée) et une à 42 km (hors rayon, que seuls les cercles de découpe atteignent : écartée).
+CHERBOURG = (49.6337, -1.6222)
+SECTION_NAF = {"47.11F": "G", "43.21A": "F", "56.10A": "I", "96.02A": "S", "62.01Z": "J"}
+AUTRES_NAF = ["43.21A", "56.10A", "96.02A", "62.01Z"]
+GRAND_RAYON, GRAND_JEUNES, GRAND_VIOLATIONS = [], [], []
+def distance_km(lat1, lon1, lat2, lon2):
+    import math
+    r = math.pi / 180
+    a = math.sin((lat2 - lat1) * r / 2) ** 2 + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lon2 - lon1) * r / 2) ** 2
+    return 12742 * math.asin(math.sqrt(a))
+def point_a(d, angle):
+    import math
+    lat0, lon0 = CHERBOURG
+    a = math.radians(angle)
+    return lat0 + d * math.cos(a) / 110.574, lon0 + d * math.sin(a) / (111.32 * math.cos(math.radians(lat0)))
+def entreprise_en(siren, nom, creation, d, angle, naf, nb=1, etat="A"):
+    x = entreprise(siren, nom, creation, nb=nb, etat=etat, naf=naf)
+    lat, lon = point_a(d, angle)
+    for etab in [x["siege"]] + x["matching_etablissements"]:
+        etab.update(latitude="%.6f" % lat, longitude="%.6f" % lon, adresse="1 RUE DU PORT 50100 CHERBOURG-EN-COTENTIN", code_postal="50100", libelle_commune="CHERBOURG-EN-COTENTIN")
+    x.update(section_activite_principale=SECTION_NAF[naf], _lat=lat, _lon=lon, _naf=naf, _section=SECTION_NAF[naf])
+    return x
+def grand_rayon():
+    import math
+    if GRAND_RAYON: return GRAND_RAYON
+    jour = lambda n: (MAINTENANT - timedelta(days=n)).strftime("%Y-%m-%d")
+    l = []
+    for i in range(10300):
+        naf = "47.11F" if i < 10100 else AUTRES_NAF[i % 4]
+        l.append(entreprise_en(cle_luhn(f"3{i:07d}"), f"RESEAU {i:05d} TEST", "2009-05-04", 39.5 * math.sqrt((i * 0.6180339) % 1), i * 137.508 % 360, naf, nb=2 + (10300 - i) // 200))
+    for k in range(60):
+        naf = "47.11F" if k < 20 else AUTRES_NAF[k % 4]
+        nom = f"JEUNE COTENTIN {k:02d} TEST"
+        GRAND_JEUNES.append(nom)
+        l.append(entreprise_en(cle_luhn(f"4{k:07d}"), nom, jour(30 + 10 * k), 1 + 37 * ((k * 0.381966) % 1), k * 97.3 % 360, naf))
+    GRAND_JEUNES.append("JEUNE LIMITE TEST")
+    l.append(entreprise_en(cle_luhn("49999990"), "JEUNE LIMITE TEST", jour(90), 39.5, 200, "47.11F"))
+    l.append(entreprise_en(cle_luhn("49999991"), "JEUNE HORS RAYON TEST", jour(90), 42, 20, "47.11F"))
+    for k in range(640):
+        l.append(entreprise_en(cle_luhn(f"2{k:07d}"), f"ANCIENNE {k:03d} TEST", "2015-06-15", 39 * math.sqrt((k * 0.7548776) % 1), k * 211.1 % 360, "47.11F" if k % 3 == 0 else AUTRES_NAF[k % 4]))
+    for k in range(300):
+        l.append(entreprise_en(cle_luhn(f"1{k:07d}"), f"FERMEE {k:03d} TEST", "2001-01-01", 39 * math.sqrt((k * 0.5698403) % 1), k * 71.7 % 360, "47.11F" if k % 2 else AUTRES_NAF[k % 4], etat="C"))
+    # L'ordre de l'API : actives d'abord, puis nombre d'établissements ouverts décroissant (code source search-api).
+    for i, x in enumerate(l): x["_i"] = i
+    l.sort(key=lambda x: (x["etat_administratif"] != "A", -x["nombre_etablissements_ouverts"], x["_i"]))
+    GRAND_RAYON.extend(l)
+    return GRAND_RAYON
+def grand_annuaire(q):
+    lat, lon, rayon = float(q["lat"][0]), float(q["long"][0]), float(q["radius"][0])
+    page_, par_page = int(q["page"][0]), int(q["per_page"][0])
+    if page_ * par_page > 10000:
+        GRAND_VIOLATIONS.append((page_, par_page))
+        return 400, {"erreur": "Le nombre total de résultats est restreint à 10 000."}
+    secs = set(q["section_activite_principale"][0].split(",")) if "section_activite_principale" in q else None
+    nafs = set(q["activite_principale"][0].split(",")) if "activite_principale" in q else None
+    limite = int(q.get("limite_matching_etablissements", ["10"])[0])
+    sel = [x for x in grand_rayon() if (secs is None or x["_section"] in secs) and (nafs is None or x["_naf"] in nafs) and distance_km(lat, lon, x["_lat"], x["_lon"]) <= rayon]
+    total = min(len(sel), 10000)
+    tranche = [{k: (v[:limite] if k == "matching_etablissements" else v) for k, v in x.items() if not k.startswith("_")} for x in sel[(page_ - 1) * par_page: page_ * par_page]]
+    return 200, {"results": tranche, "total_results": total, "page": page_, "per_page": par_page, "total_pages": -(-total // par_page)}
+# Les coordonnées gratuites simulées : quelques lieux OpenStreetMap et une ligne de la liste RGE. Requêtes notées.
+REQUETES_COORD = []
+def lieux_osm():
+    jeune = [x for x in rayon_simule() if x["siren"] == SIREN_JEUNE][0]
+    livraisons = [x for x in rayon_simule() if x["nom_complet"] == "LIVRAISONS EQUIPE TEST"][0]
+    presque = [x for x in rayon_simule() if x["nom_complet"] == "PRESQUE DEUX ANS TEST"][0]
+    cot0 = [x for x in grand_rayon() if x["nom_complet"] == "JEUNE COTENTIN 00 TEST"][0]
+    pos = lambda x, d=0.0002: (float(x["matching_etablissements"][0]["latitude"]) + d, float(x["matching_etablissements"][0]["longitude"]))
+    return [
+        {"type": "node", "id": 1, "lat": pos(jeune)[0], "lon": pos(jeune)[1], "tags": {"name": "La Jeune Pousse", "ref:FR:SIRET": SIRET_JEUNE, "email": "bonjour@jeune-pousse.fr", "website": "www.jeune-pousse.fr"}},
+        {"type": "node", "id": 2, "lat": pos(livraisons)[0], "lon": pos(livraisons)[1], "tags": {"name": "Livraisons Équipe", "phone": "+33 2 31 00 11 22"}},
+        # Un leurre : un seul mot en commun avec « PRESQUE DEUX ANS TEST », il ne doit rien lui donner.
+        {"type": "node", "id": 3, "lat": pos(presque)[0], "lon": pos(presque)[1], "tags": {"name": "Presque Rien", "phone": "02 31 99 99 99"}},
+        {"type": "way", "id": 4, "center": {"lat": 49.30, "lon": -0.10}, "tags": {"name": "Autre Lieu", "phone": "0231000000"}},
+        {"type": "node", "id": 5, "lat": pos(cot0)[0], "lon": pos(cot0)[1], "tags": {"ref:FR:SIRET": cot0["siren"] + "00010", "phone": "02 33 12 34 56"}},
+    ]
+def lignes_rge():
+    deux = [x for x in rayon_simule() if x["nom_complet"] == "DEUX ADRESSES TEST"][0]
+    cot1 = [x for x in grand_rayon() if x["nom_complet"] == "JEUNE COTENTIN 01 TEST"][0]
+    return [{"siret": deux["siren"] + "00028", "nom_entreprise": "DEUX ADRESSES TEST", "telephone": "0231987654", "email": "devis@deux-adresses.fr", "site_internet": ""},
+            {"siret": cot1["siren"] + "00010", "nom_entreprise": "JEUNE COTENTIN 01 TEST", "telephone": "02 33 98 76 54", "email": "", "site_internet": "cotentin01.fr"}]
 def brancher_annuaire(contexte):
     rayon = rayon_simule()
     jeune = [x for x in rayon if x["siren"] == SIREN_JEUNE][0]
@@ -460,6 +543,10 @@ def brancher_annuaire(contexte):
     def annuaire(route):
         url = route.request.url
         q = parse_qs(urlparse(url).query)
+        if "/near_point" in url and "lat=49.18" not in url:
+            statut, corps = grand_annuaire(q)
+            route.fulfill(status=statut, content_type="application/json", body=json.dumps(corps))
+            return
         if "/near_point" in url:
             assert "lat=49.18" in url and "radius=10" in url, url
             page_, par_page = int(q["page"][0]), int(q["per_page"][0])
@@ -477,8 +564,21 @@ def brancher_annuaire(contexte):
             corps = {"results": [], "total_results": 0, "page": 1, "per_page": 1, "total_pages": 0}
         route.fulfill(status=200, content_type="application/json", body=json.dumps(corps))
     contexte.route("https://recherche-entreprises.api.gouv.fr/**", annuaire)
-    contexte.route("https://geo.api.gouv.fr/**", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(
-        [{"nom": "Caen", "codeDepartement": "14", "codesPostaux": ["14000"], "centre": {"type": "Point", "coordinates": [-0.3707, 49.1829]}}])))
+    def communes(route):
+        nom = parse_qs(urlparse(route.request.url).query).get("nom", [""])[0].lower()
+        ville = ({"nom": "Cherbourg-en-Cotentin", "codeDepartement": "50", "codesPostaux": ["50100"], "centre": {"type": "Point", "coordinates": [CHERBOURG[1], CHERBOURG[0]]}}
+                 if "cherbourg" in nom else {"nom": "Caen", "codeDepartement": "14", "codesPostaux": ["14000"], "centre": {"type": "Point", "coordinates": [-0.3707, 49.1829]}})
+        route.fulfill(status=200, content_type="application/json", body=json.dumps([ville]))
+    contexte.route("https://geo.api.gouv.fr/**", communes)
+    def overpass(route):
+        REQUETES_COORD.append(("osm", route.request.method, route.request.post_data or ""))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"elements": lieux_osm()}))
+    def ademe(route):
+        REQUETES_COORD.append(("rge", route.request.method, route.request.url))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"total": 2, "results": lignes_rge()}))
+    contexte.route("https://overpass-api.de/**", overpass)
+    contexte.route("https://maps.mail.ru/**", overpass)
+    contexte.route("https://data.ademe.fr/**", ademe)
 
 
 def parcours_recherche(page, suffixe):
@@ -486,11 +586,20 @@ def parcours_recherche(page, suffixe):
     page.locator(".onglets").get_by_text("Recherche").click()
     expect(page.get_by_role("heading", name="Trouver des entreprises", level=1)).to_be_visible()
     # La ville tapée en entier suffit, sans cliquer sur la proposition.
-    PAGES_ANNUAIRE.clear()
+    PAGES_ANNUAIRE.clear(); REQUETES_COORD.clear()
     page.get_by_role("textbox", name="Ville").fill("caen")
     page.get_by_role("button", name="Chercher", exact=True).click()
     bilan = page.locator("#bilan-recherche")
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 6 retenues dont 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 6 retenues dont 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu. 3 retenues ont un téléphone, un mail ou un site trouvé sur OpenStreetMap ou la liste RGE.")
+    # Les coordonnées gratuites : par le SIRET noté sur OpenStreetMap, par le nom tout près, par la liste RGE ; le leurre ne donne rien.
+    osm = [r for r in REQUETES_COORD if r[0] == "osm"]
+    assert len(osm) == 1 and osm[0][1] == "POST" and "ref%3AFR%3ASIRET" in osm[0][2], REQUETES_COORD
+    assert any(r[0] == "rge" and "geo_distance=-0.37070%2C49.18290%2C10km" in r[2].replace(",", "%2C") for r in REQUETES_COORD), REQUETES_COORD
+    expect(page.locator("li", has_text="JEUNE POUSSE TEST").locator(".ligne-coord")).to_contain_text("bonjour@jeune-pousse.fr")
+    expect(page.locator("li", has_text="JEUNE POUSSE TEST").locator(".ligne-coord")).to_contain_text("OpenStreetMap (SIRET)")
+    expect(page.locator("li", has_text="LIVRAISONS EQUIPE TEST").locator(".ligne-coord a").first).to_have_attribute("href", "tel:0231001122")
+    expect(page.locator("li", has_text="DEUX ADRESSES TEST").locator(".ligne-coord")).to_contain_text("Liste RGE (ADEME)")
+    expect(page.locator("li", has_text="PRESQUE DEUX ANS TEST").locator(".ligne-coord")).to_have_count(0)
     for nom in ("JEUNE POUSSE TEST", "SECONDE POUSSE TEST", "DEUX ADRESSES TEST", "LIVRAISONS EQUIPE TEST", "PRESQUE DEUX ANS TEST", "DEJA SUIVIE TEST"):
         expect(page.get_by_text(nom, exact=True)).to_be_visible()
     for nom in ("RESEAU RECENT TEST", "DEMENAGEE TEST", "VIEILLE MAISON TEST", "SCI PATRIMOINE TEST", "HOLDING FAMILLE TEST", "COURSIER RAPIDE TEST"):
@@ -514,7 +623,7 @@ def parcours_recherche(page, suffixe):
     # Les afficher quand même, sans relire l'annuaire : en fin de liste, marqués ; puis les écarter de nouveau.
     pages_avant = len(PAGES_ANNUAIRE)
     ecartes.get_by_role("button", name="Les afficher quand même").click()
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 9 retenues dont 1 déjà prise ailleurs. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 300 enseignes et réseaux passés, 70 entreprises examinées, 9 retenues dont 1 déjà prise ailleurs. Tout le rayon a été lu. 3 retenues ont un téléphone, un mail ou un site trouvé sur OpenStreetMap ou la liste RGE.")
     expect(lignes).to_have_count(9)
     assert [lignes.nth(k).locator(".ligne-titre").inner_text() for k in range(5, 9)] == ["COURSIER RAPIDE TEST", "HOLDING FAMILLE TEST", "SCI PATRIMOINE TEST", "DEJA SUIVIE TEST"]
     expect(lignes.nth(7).locator(".signes")).to_have_text("Écartée d’habitude : SCI ou location immobilière")
@@ -547,23 +656,33 @@ def parcours_recherche(page, suffixe):
     classeur = openpyxl.load_workbook(io.BytesIO(pathlib.Path(fichier.path()).read_bytes()))
     assert classeur.sheetnames == ["Entreprises", "Recherche"], classeur.sheetnames
     feuille = classeur["Entreprises"]
-    assert [c.value for c in feuille[1]][:4] == ["Entreprise", "SIREN", "SIRET", "Créée le"], [c.value for c in feuille[1]]
+    assert [c.value for c in feuille[1]][:8] == ["Entreprise", "Téléphone", "Mail", "Site web", "Source des coordonnées", "SIREN", "SIRET", "Créée le"], [c.value for c in feuille[1]]
     lignes = list(feuille.iter_rows(min_row=2, values_only=True))
     # Même ordre qu'à l'écran ; l'enseigne et les signes repérés en fin de tableau.
     assert [l[0] for l in lignes] == ["PRESQUE DEUX ANS TEST", "JEUNE POUSSE TEST", "LIVRAISONS EQUIPE TEST", "DEUX ADRESSES TEST", "SECONDE POUSSE TEST", "DEJA SUIVIE TEST"], lignes
-    assert re.match(r"^Offre possible jusqu.au \d{1,2} [a-zéû]+\.? \d{4}$", str(lignes[0][18]).replace("\u00a0", " ")), lignes[0]
-    assert lignes[5][18] == "Déjà suivie par un autre apporteur", lignes[5]
+    assert re.match(r"^Offre possible jusqu.au \d{1,2} [a-zéû]+\.? \d{4}$", str(lignes[0][22]).replace("\u00a0", " ")), lignes[0]
+    assert lignes[5][22] == "Déjà suivie par un autre apporteur", lignes[5]
     jeune = lignes[1]
-    assert jeune[1] == SIREN_JEUNE and isinstance(jeune[1], str), jeune
-    assert isinstance(jeune[3], datetime) and isinstance(jeune[12], (int, float)) and jeune[14] == "Oui", jeune
-    assert jeune[17] == "LA JEUNE POUSSE" and jeune[18] == "Enseigne, salariés", jeune
-    assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[3][18]).replace("\u00a0", " ")), lignes[3]
-    assert lignes[4][17] in (None, "") and lignes[4][18] in (None, ""), lignes[4]
-    assert str(feuille["P2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["P2"].value
-    assert feuille.auto_filter.ref == "A1:S7" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    assert jeune[5] == SIREN_JEUNE and isinstance(jeune[5], str), jeune
+    assert isinstance(jeune[7], datetime) and isinstance(jeune[16], (int, float)) and jeune[18] == "Oui", jeune
+    assert jeune[21] == "LA JEUNE POUSSE" and jeune[22] == "Enseigne, salariés", jeune
+    assert re.match(r"^Local ouvert en [a-zéû]+ \d{4}$", str(lignes[3][22]).replace("\u00a0", " ")), lignes[3]
+    assert lignes[4][21] in (None, "") and lignes[4][22] in (None, ""), lignes[4]
+    assert str(feuille["T2"].value).startswith('=HYPERLINK("https://www.google.com/search?q='), feuille["T2"].value
+    assert feuille.auto_filter.ref == "A1:W7" and feuille.freeze_panes == "A2", (feuille.auto_filter.ref, feuille.freeze_panes)
+    # Les coordonnées : téléphone en texte lisible, mail et site cliquables, la source à côté.
+    assert jeune[1] in (None, "") and jeune[2] == '=HYPERLINK("mailto:bonjour@jeune-pousse.fr","bonjour@jeune-pousse.fr")', jeune
+    assert jeune[3] == '=HYPERLINK("https://www.jeune-pousse.fr","jeune-pousse.fr")' and jeune[4] == "OpenStreetMap (SIRET)", jeune
+    deux = [l for l in lignes if l[0] == "DEUX ADRESSES TEST"][0]
+    assert deux[1] == "02 31 98 76 54" and deux[4] == "Liste RGE (ADEME)", deux
+    livraisons = [l for l in lignes if l[0] == "LIVRAISONS EQUIPE TEST"][0]
+    assert livraisons[1] == "02 31 00 11 22" and livraisons[4] == "OpenStreetMap (nom et lieu)", livraisons
+    assert [l for l in lignes if l[0] == "PRESQUE DEUX ANS TEST"][0][1] in (None, ""), lignes
     recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
     assert recherche["Ville"] == "Caen" and recherche["Rayon"] == "10 km" and recherche["Entreprises retenues"] == "6", recherche
     assert recherche["Profils écartés d’office"].startswith("3 écartés. Ce sont les SCI et locations immobilières"), recherche
+    assert recherche["Coordonnées"].startswith("3 sur 6, reprises d’OpenStreetMap (© les contributeurs d’OpenStreetMap, licence ODbL) et de la liste des entreprises RGE"), recherche
+    assert "Découpage" not in recherche, recherche
     # Avec la case, les enseignes et réseaux sont lus aussi. La lecture va seule jusqu'au bout ; on peut l'arrêter puis la reprendre.
     PAGES_ANNUAIRE.clear()
     # Les filtres sont rangés dans un panneau, résumés en une ligne.
@@ -575,7 +694,9 @@ def parcours_recherche(page, suffixe):
     expect(bilan).to_contain_text("Recherche arrêtée à votre demande.")
     assert len(set(PAGES_ANNUAIRE)) < 16, PAGES_ANNUAIRE
     page.get_by_role("button", name="Reprendre la recherche").click()
-    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 7 retenues dont 1 déjà dans votre carnet et 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu.")
+    expect(bilan).to_have_text("L’annuaire compte 400 entreprises dans ce rayon, fermées comprises. 370 entreprises examinées, 7 retenues dont 1 déjà dans votre carnet et 1 déjà prise ailleurs, 3 écartées d’office. Tout le rayon a été lu. 3 retenues ont un téléphone, un mail ou un site trouvé sur OpenStreetMap ou la liste RGE.")
+    # Les coordonnées de ce rayon sont déjà connues : pas de seconde requête aux sources.
+    assert len([r for r in REQUETES_COORD if r[0] == "osm"]) == 1, REQUETES_COORD
     expect(page.locator("li", has_text="RESEAU RECENT TEST")).to_contain_text("3 établissements")
     assert sorted(set(PAGES_ANNUAIRE))[:15] == list(range(1, 16)), PAGES_ANNUAIRE
     assert len(PAGES_ANNUAIRE) == len(set(PAGES_ANNUAIRE)), PAGES_ANNUAIRE
@@ -661,6 +782,45 @@ def parcours_recherche(page, suffixe):
     capture(page, f"42-palette-{suffixe}")
     page.keyboard.press("Enter")
     expect(page.get_by_role("heading", name="JEUNE POUSSE TEST", level=1)).to_be_visible()
+
+
+def parcours_decoupe(page, suffixe):
+    choisir_role(page, "Apporteur d’affaires")
+    page.locator(".onglets").get_by_text("Recherche").click()
+    expect(page.get_by_role("heading", name="Trouver des entreprises", level=1)).to_be_visible()
+    GRAND_VIOLATIONS.clear()
+    page.locator(".filtres-bouton").click()
+    page.get_by_role("group", name="Rayon autour de la ville").get_by_role("button", name="40 km").click()
+    page.get_by_role("textbox", name="Ville").fill("Cherbourg-en-Cotentin")
+    page.get_by_role("button", name="Chercher", exact=True).click()
+    bilan = page.locator("#bilan-recherche")
+    # Le cas qui bloquait : les 10 000 premières entreprises du rayon sont toutes des enseignes. Le radar découpe et lit tout.
+    expect(bilan).to_contain_text("tout le rayon a été lu", timeout=240000)
+    # Puis les coordonnées gratuites, une fois la lecture finie.
+    expect(bilan).to_contain_text("un téléphone, un mail ou un site", timeout=30000)
+    texte = bilan.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
+    assert texte.startswith("L’annuaire compte plus de 10 000 entreprises dans ce rayon, fermées comprises. Plus de "), texte
+    assert "61 retenues" in texte and "par secteur, par activité et par zone" in texte, texte
+    assert "2 retenues ont un téléphone, un mail ou un site" in texte, texte
+    assert not GRAND_VIOLATIONS, GRAND_VIOLATIONS
+    capture(page, f"47-recherche-decoupee-{suffixe}")
+    with page.expect_download() as telechargement:
+        page.get_by_role("button", name="Exporter en Excel").click()
+    fichier = telechargement.value
+    assert re.match(r"^Hiranali radar Cherbourg-en-Cotentin 40 km \d{4}-\d{2}-\d{2}\.xlsx$", fichier.suggested_filename), fichier.suggested_filename
+    classeur = openpyxl.load_workbook(io.BytesIO(pathlib.Path(fichier.path()).read_bytes()))
+    lignes = list(classeur["Entreprises"].iter_rows(min_row=2, values_only=True))
+    noms = [l[0] for l in lignes]
+    # Toutes les jeunes du rayon, une seule fois chacune ; celle à 42 km n'y est pas.
+    assert len(noms) == len(set(noms)) == 61 and set(noms) == set(GRAND_JEUNES), sorted(set(GRAND_JEUNES) ^ set(noms))
+    assert max(l[16] for l in lignes) <= 40, max(l[16] for l in lignes)
+    cot0 = [l for l in lignes if l[0] == "JEUNE COTENTIN 00 TEST"][0]
+    cot1 = [l for l in lignes if l[0] == "JEUNE COTENTIN 01 TEST"][0]
+    assert cot0[1] == "02 33 12 34 56" and cot0[4] == "OpenStreetMap (SIRET)", cot0
+    assert cot1[1] == "02 33 98 76 54" and cot1[3] == '=HYPERLINK("https://cotentin01.fr","cotentin01.fr")' and cot1[4] == "Liste RGE (ADEME)", cot1
+    recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
+    assert recherche["Rayon"] == "40 km" and recherche["Lecture"] == "tout le rayon a été lu", recherche
+    assert recherche["Découpage"].startswith("L’annuaire n’ouvre que 10 000 entreprises par recherche : la lecture a été découpée en "), recherche
 
 
 def parcours_jeu(page, suffixe):
@@ -925,7 +1085,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel, parcours_intraitable):
+        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_decoupe, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel, parcours_intraitable):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()
