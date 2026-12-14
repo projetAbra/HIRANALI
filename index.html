@@ -8611,6 +8611,22 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         });
       }
 
+      // Une copie de l'extraction reste sur l'appareil, dans la base « extractions-partagees » : l'outil de terrain ouvert
+      // à la même adresse la propose à l'import, sans passer par le fichier téléchargé.
+      function deposerExtraction(octets, nom, titre, n) {
+        try {
+          var b = indexedDB.open("extractions-partagees", 1);
+          b.onupgradeneeded = function () { b.result.createObjectStore("fichiers"); };
+          b.onsuccess = function () {
+            try {
+              var tx = b.result.transaction("fichiers", "readwrite");
+              tx.objectStore("fichiers").put({ nom: nom, titre: titre, lignes: n, le: new Date().toISOString(), octets: octets }, "derniere");
+              tx.oncomplete = function () { b.result.close(); };
+            } catch (e) { /* stockage indisponible */ }
+          };
+        } catch (e) { /* stockage indisponible */ }
+      }
+
       // L'export Excel des entreprises retenues : toute la liste, pas seulement les lignes affichées, avec la recherche qui l'a produite.
       function exporterExcel() {
         var r = rech, l = r.liste.slice().sort(ordreRecherche);
@@ -8671,6 +8687,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var classeur = classeurXlsx([
           { nom: "Entreprises", colonnes: colonnes, lignes: lignes },
           { nom: "Recherche", colonnes: [{ largeur: 24, type: "gras" }, { largeur: 96 }], lignes: infos.map(function (x) { return [fr(x[0]), fr(x[1])]; }), entete: false }]);
+        if (!r.fictif && api.mode !== "demo") {
+          var zone = r.iso ? libelleTemps(r.iso.minutes) + " de route" : r.rayon + " km";
+          deposerExtraction(classeur, ("Extraction " + r.ville.nom + " " + zone + " " + jour).replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() + ".xlsx", r.ville.nom + ", " + zone, l.length);
+        }
         remettreFichier(nom, new Blob([classeur], { type: TYPE_XLSX })).then(function (issue) {
           if (issue !== "annule") toast(pluriel(l.length, "entreprise exportée", "entreprises exportées") + " vers Excel.");
         });
