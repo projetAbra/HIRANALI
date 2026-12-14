@@ -512,6 +512,23 @@ def grand_annuaire(q):
     total = min(len(sel), 10000)
     tranche = [{k: (v[:limite] if k == "matching_etablissements" else v) for k, v in x.items() if not k.startswith("_")} for x in sel[(page_ - 1) * par_page: page_ * par_page]]
     return 200, {"results": tranche, "total_results": total, "page": page_, "per_page": par_page, "total_pages": -(-total // par_page)}
+REQUETES_IGN = []
+def rayon_iso(minutes, angle):
+    if minutes == 60: return 70 if 110 <= angle <= 130 else 20
+    return {15: 5, 30: 10, 45: 15}[minutes]
+def anneau_iso(minutes):
+    l = []
+    for a in range(0, 360, 5):
+        lat, lon = point_a(rayon_iso(minutes, a), a)
+        l.append([round(lon, 6), round(lat, 6)])
+    return l + [l[0]]
+def dans_anneau(anneau, lon, lat):
+    dedans = False
+    for i in range(len(anneau)):
+        x1, y1 = anneau[i - 1]; x2, y2 = anneau[i]
+        if (y2 > lat) != (y1 > lat) and lon < (x1 - x2) * (lat - y2) / (y1 - y2) + x2:
+            dedans = not dedans
+    return dedans
 # Les coordonnées gratuites simulées : quelques lieux OpenStreetMap et une ligne de la liste RGE. Requêtes notées.
 REQUETES_COORD = []
 def lieux_osm():
@@ -579,6 +596,14 @@ def brancher_annuaire(contexte):
     contexte.route("https://overpass-api.de/**", overpass)
     contexte.route("https://maps.mail.ru/**", overpass)
     contexte.route("https://data.ademe.fr/**", ademe)
+    def ign(route):
+        q = parse_qs(urlparse(route.request.url).query)
+        REQUETES_IGN.append({k: v[0] for k, v in q.items()})
+        minutes = int(float(q["costValue"][0]))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({
+            "point": q["point"][0], "resource": q["resource"][0], "costType": "time", "costValue": minutes, "profile": "car",
+            "geometry": {"type": "Polygon", "coordinates": [anneau_iso(minutes)]}}))
+    contexte.route("https://data.geopf.fr/**", ign)
 
 
 def parcours_recherche(page, suffixe):
@@ -838,6 +863,60 @@ def parcours_decoupe(page, suffixe):
     lignes2 = list(openpyxl.load_workbook(io.BytesIO(pathlib.Path(telechargement.value.path()).read_bytes()))["Entreprises"].iter_rows(min_row=2, values_only=True))
     fictifs = [l for l in lignes2 if l[4] and "Démonstration : numéro fictif" in l[4]]
     assert len(fictifs) == int(trouves.group(1)) and all(re.match(r"^02 33 \d\d \d\d 00$", l[1]) for l in fictifs), fictifs[:3]
+
+
+def parcours_temps(page, suffixe):
+    choisir_role(page, "Apporteur d’affaires")
+    page.locator(".onglets").get_by_text("Recherche").click()
+    expect(page.get_by_role("heading", name="Trouver des entreprises", level=1)).to_be_visible()
+    GRAND_VIOLATIONS.clear(); REQUETES_IGN.clear()
+    page.locator(".filtres-bouton").click()
+    # Les deux façons de dire la zone, l'une ou l'autre.
+    page.get_by_role("group", name="Temps de route en voiture").get_by_role("button", name="1 h", exact=True).click()
+    expect(page.get_by_role("group", name="Rayon autour de la ville").locator("[aria-pressed=true]")).to_have_count(0)
+    expect(page.locator(".filtres-resume")).to_contain_text("1 h de route")
+    for libelle in ("15 min", "30 min", "45 min", "1 h", "1 h 30", "2 h"):
+        expect(page.get_by_role("group", name="Temps de route en voiture").get_by_role("button", name=libelle, exact=True)).to_be_visible()
+    page.get_by_role("textbox", name="Ville").fill("Cherbourg-en-Cotentin")
+    page.get_by_role("button", name="Chercher", exact=True).click()
+    bilan = page.locator("#bilan-recherche")
+    expect(bilan).to_contain_text(re.compile(r"toute\s+la\s+zone\s+a\s+été\s+lue", re.I), timeout=240000)
+    expect(bilan).to_contain_text("un téléphone, un mail ou un site", timeout=30000)
+    texte = bilan.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
+    cercles = re.match(r"^Zone à 1 h de route en voiture \(calcul de l’IGN\) : jusqu’à 72 km à vol d’oiseau, lue en (\d+) cercles de l’annuaire\.", texte)
+    assert cercles and int(cercles.group(1)) >= 2, texte
+    assert not GRAND_VIOLATIONS, GRAND_VIOLATIONS
+    # Une zone par palier, jusqu'au temps choisi, en voiture, en minutes, au départ du centre de la ville.
+    assert sorted(int(float(q["costValue"])) for q in REQUETES_IGN) == [15, 30, 45, 60], REQUETES_IGN
+    assert all(q["resource"] == "bdtopo-valhalla" and q["costType"] == "time" and q["timeUnit"] == "minute" and q["profile"] == "car"
+               and q["point"] == "%.6f,%.6f" % (CHERBOURG[1], CHERBOURG[0]) for q in REQUETES_IGN), REQUETES_IGN
+    expect(page.locator(".radar-lieu")).to_contain_text("1 h de route en voiture")
+    capture(page, f"48-recherche-temps-{suffixe}")
+    with page.expect_download() as telechargement:
+        page.get_by_role("button", name="Exporter en Excel").click()
+    fichier = telechargement.value
+    assert re.match(r"^Hiranali radar Cherbourg-en-Cotentin 1 h de route \d{4}-\d{2}-\d{2}\.xlsx$", fichier.suggested_filename), fichier.suggested_filename
+    classeur = openpyxl.load_workbook(io.BytesIO(pathlib.Path(fichier.path()).read_bytes()))
+    entete = [c.value for c in classeur["Entreprises"][1]]
+    assert entete[16:18] == ["Distance (km)", "Temps de route"], entete
+    lignes = list(classeur["Entreprises"].iter_rows(min_row=2, values_only=True))
+    noms = [l[0] for l in lignes]
+    # Exactement les jeunes dont l'établissement est dans la zone d'1 h : la pointe vers le sud-est comprise.
+    zone = anneau_iso(60)
+    attendues = {x["nom_complet"] for x in grand_rayon() if x["nom_complet"] in GRAND_JEUNES and dans_anneau(zone, x["_lon"], x["_lat"])}
+    assert len(noms) == len(set(noms)) and set(noms) == attendues, sorted(set(noms) ^ attendues)
+    assert "JEUNE LIMITE TEST" not in noms and "JEUNE HORS RAYON TEST" not in noms, noms
+    par_nom = {l[0]: l for l in lignes}
+    assert par_nom["JEUNE COTENTIN 00 TEST"][17] == "moins de 15 min" and par_nom["JEUNE COTENTIN 01 TEST"][17] == "45 min à 1 h", (par_nom["JEUNE COTENTIN 00 TEST"], par_nom["JEUNE COTENTIN 01 TEST"])
+    assert par_nom["JEUNE COTENTIN 00 TEST"][1] == "02 33 12 34 56", par_nom["JEUNE COTENTIN 00 TEST"]
+    recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
+    assert recherche["Zone"].startswith("Jusqu’à 1 h de route en voiture depuis Cherbourg-en-Cotentin (isochrone de l’IGN"), recherche
+    assert "Rayon" not in recherche, recherche
+    # Revenir aux kilomètres : le temps de route se désélectionne.
+    page.locator(".filtres-bouton").click()
+    page.get_by_role("group", name="Rayon autour de la ville").get_by_role("button", name="40 km").click()
+    expect(page.get_by_role("group", name="Temps de route en voiture").locator("[aria-pressed=true]")).to_have_count(0)
+    expect(page.locator(".filtres-resume")).to_contain_text("40 km")
 
 
 def parcours_jeu(page, suffixe):
@@ -1102,7 +1181,7 @@ with sync_playwright() as p:
         contexte = navigateur.new_context(locale="fr-FR", timezone_id="Europe/Paris", **options)
         contexte.set_default_timeout(8000)
         brancher_annuaire(contexte)
-        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_decoupe, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel, parcours_intraitable):
+        for parcours in (parcours_vitrine, parcours_apporteur, parcours_recherche, parcours_decoupe, parcours_temps, parcours_admin, parcours_client, parcours_jeu, parcours_droits, parcours_rappel, parcours_intraitable):
             if os.environ.get("PARCOURS") and os.environ["PARCOURS"] not in parcours.__name__:
                 continue
             page = contexte.new_page()

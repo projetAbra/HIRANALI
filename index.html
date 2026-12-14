@@ -3853,6 +3853,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   }
   // L'annuaire remplace par [NON-DIFFUSIBLE] ce qu'une entreprise en diffusion partielle a fait masquer.
   function masque(v) { v = String(v || ""); return v.indexOf("NON-DIFFUSIBLE") >= 0 ? "" : v; }
+  // La distance qui fait l'échelle du radar : le rayon, ou le point le plus éloigné de la zone en temps de route.
+  function porteeKm(r) { return r.iso ? r.iso.portee : r.rayon; }
   function lireEntreprise(e, siret, centre) {
     var etabs = e.matching_etablissements || [];
     var et = null;
@@ -4029,8 +4031,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   }
   // Les lieux d'OpenStreetMap qui ont un téléphone, un mail, un site ou un SIRET, dans le rectangle de la recherche.
   // Une seule requête, sur le serveur principal puis sur un second s'il ne répond pas.
-  function lireOsm(c, rayon) {
-    var b = boiteAutour(c, rayon), cle = "osm:" + [b.s, b.w, b.n, b.e].map(function (x) { return x.toFixed(3); }).join(",");
+  function lireOsm(b) {
+    var cle = "osm:" + [b.s, b.w, b.n, b.e].map(function (x) { return x.toFixed(3); }).join(",");
     if (cacheCoord[cle]) return Promise.resolve(cacheCoord[cle]);
     var bb = "(" + [b.s, b.w, b.n, b.e].map(function (x) { return x.toFixed(5); }).join(",") + ")";
     var q = "[out:json][timeout:90];("
@@ -4049,6 +4051,19 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       }).filter(function (x) { return (x.tel || x.mail || x.site) && isFinite(x.lat) && isFinite(x.lon); });
       return (cacheCoord[cle] = l);
     });
+  }
+  // Plusieurs tuiles, l'une après l'autre (les serveurs publics d'OpenStreetMap n'aiment pas les rafales) ; un lieu sur
+  // deux tuiles n'est gardé qu'une fois. Rien si aucune tuile n'a répondu.
+  function lireOsmTuiles(boites) {
+    var tout = [], vus = {}, une = false;
+    return boites.reduce(function (suite, b) {
+      return suite.then(function () {
+        return lireOsm(b).then(function (l) {
+          une = true;
+          l.forEach(function (x) { var k = x.lat.toFixed(5) + "," + x.lon.toFixed(5) + "," + x.nom + "," + x.tel; if (!vus[k]) { vus[k] = 1; tout.push(x); } });
+        }, function () {});
+      });
+    }, Promise.resolve()).then(function () { return une ? tout : null; });
   }
   // La liste RGE : une ligne par qualification, donc parfois plusieurs par entreprise. Si un champ demandé n'existe pas,
   // la source répond 400 : on relit sans choisir les champs.
@@ -4144,6 +4159,95 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     return c;
   }
 
+  /* Le temps de route : la zone qu'on atteint en voiture en un temps donné (isochrone), calculée par l'IGN sur le réseau
+     routier de la BD TOPO (Géoplateforme, sans clé). Les polygones sont en longitude, latitude. */
+  var URL_ISOCHRONE = "https://data.geopf.fr/navigation/isochrone";
+  var TEMPS_ROUTE = [[15, "15 min"], [30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"]];
+  var TRANCHES_TEMPS = { 15: "moins de 15 min", 30: "15 à 30 min", 45: "30 à 45 min", 60: "45 min à 1 h", 90: "1 h à 1 h 30", 120: "1 h 30 à 2 h" };
+  function libelleTemps(m) { var t = TEMPS_ROUTE.filter(function (x) { return x[0] === m; })[0]; return t ? t[1] : m + " min"; }
+  // Les polygones d'une géométrie GeoJSON : [[anneau extérieur, trous…], …].
+  function polygonesGeo(g) {
+    if (typeof g === "string") { try { g = JSON.parse(g); } catch (e) { return []; } }
+    if (!g || !g.coordinates) return [];
+    if (g.type === "Polygon") return [g.coordinates];
+    if (g.type === "MultiPolygon") return g.coordinates;
+    return [];
+  }
+  function lireIsochrone(c, minutes) {
+    var cle = "iso:" + c.lat.toFixed(5) + "," + c.lon.toFixed(5) + "," + minutes;
+    if (cacheCoord[cle]) return Promise.resolve(cacheCoord[cle]);
+    function essai(ressource) {
+      return lireJsonLong(URL_ISOCHRONE + "?resource=" + ressource + "&point=" + c.lon.toFixed(6) + "," + c.lat.toFixed(6)
+        + "&costType=time&costValue=" + minutes + "&timeUnit=minute&profile=car&direction=departure&geometryFormat=geojson", {}, 60000).then(function (j) {
+        var p = polygonesGeo(j && j.geometry);
+        if (!p.length) throw new ErreurApi("Zone de temps de route vide.", "source");
+        return p;
+      });
+    }
+    return essai("bdtopo-valhalla").catch(function () { return essai("bdtopo-pgr"); }).then(function (p) { return (cacheCoord[cle] = p); }, function () {
+      throw new ErreurApi("Le calcul du temps de route (IGN) ne répond pas. Réessayez dans un instant, ou cherchez en kilomètres.", "iso");
+    });
+  }
+  // Tous les segments du contour, rangés par bandes de latitude : un point ne se compare qu'aux segments de sa bande
+  // (rayon horizontal, pair-impair sur tous les anneaux : un trou retire ce qu'il contient). Exact et rapide.
+  function indexZone(polys) {
+    var segs = [], ymin = Infinity, ymax = -Infinity, pas = 0.01;
+    polys.forEach(function (p) {
+      p.forEach(function (a) {
+        for (var i = 0, j = a.length - 1; i < a.length; j = i++) {
+          var s = [a[j][0], a[j][1], a[i][0], a[i][1]];
+          segs.push(s); ymin = Math.min(ymin, s[1], s[3]); ymax = Math.max(ymax, s[1], s[3]);
+        }
+      });
+    });
+    var n = isFinite(ymin) ? Math.max(1, Math.ceil((ymax - ymin) / pas)) : 0, bandes = [];
+    for (var k = 0; k < n; k++) bandes.push([]);
+    segs.forEach(function (s) {
+      var a = Math.floor((Math.min(s[1], s[3]) - ymin) / pas), b = Math.floor((Math.max(s[1], s[3]) - ymin) / pas);
+      for (var k = Math.max(0, a); k <= Math.min(n - 1, b); k++) bandes[k].push(s);
+    });
+    return { ymin: ymin, ymax: ymax, pas: pas, bandes: bandes, polys: polys };
+  }
+  function dansZone(ix, lon, lat) {
+    if (!ix.bandes.length || !(lat >= ix.ymin && lat <= ix.ymax)) return false;
+    var l = ix.bandes[Math.min(ix.bandes.length - 1, Math.floor((lat - ix.ymin) / ix.pas))], dedans = false;
+    for (var i = 0; i < l.length; i++) {
+      var s = l[i];
+      if ((s[1] > lat) !== (s[3] > lat) && lon < (s[2] - s[0]) * (lat - s[1]) / (s[3] - s[1]) + s[0]) dedans = !dedans;
+    }
+    return dedans;
+  }
+  function sommetsZone(polys) { var l = []; polys.forEach(function (p) { p[0].forEach(function (s) { l.push(s); }); }); return l; }
+  function rayonZone(polys, c) {
+    var m = 0;
+    sommetsZone(polys).forEach(function (s) { m = Math.max(m, distanceKm(c.lat, c.lon, s[1], s[0])); });
+    return m;
+  }
+  // Les cercles de l'annuaire qui couvrent la zone (50 km au plus chacun) : un seul s'il suffit, sinon un pavage
+  // hexagonal de cercles de 45 km (tout point du plan est à moins de 45 km d'un centre), gardés s'ils touchent la zone.
+  function cerclesZone(ix, c) {
+    var rmax = rayonZone(ix.polys, c);
+    if (rmax <= 49) return [{ lat: c.lat, lon: c.lon, rayon: Math.max(1, Math.ceil(rmax + 0.5)) }];
+    var R = 45, pasX = R * Math.sqrt(3), pasY = R * 1.5, cosLat = Math.cos(c.lat * Math.PI / 180), l = [], sommets = sommetsZone(ix.polys);
+    var n = Math.ceil(rmax / pasY) + 1, m = Math.ceil(rmax / pasX) + 1;
+    for (var i = -n; i <= n; i++) {
+      for (var j = -m; j <= m; j++) {
+        var dx = j * pasX + (i % 2 ? pasX / 2 : 0), dy = i * pasY;
+        if (Math.sqrt(dx * dx + dy * dy) > rmax + R) continue;
+        var lat = c.lat + dy / 110.574, lon = c.lon + dx / (111.32 * cosLat);
+        var touche = dansZone(ix, lon, lat) || sommets.some(function (s) { return distanceKm(lat, lon, s[1], s[0]) <= R; });
+        if (touche) l.push({ lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, rayon: R });
+      }
+    }
+    return l;
+  }
+  // Le rectangle de la zone, découpé en tuiles d'environ 70 km pour OpenStreetMap (une requête par tuile).
+  function tuilesZone(polys) {
+    var b = { s: Infinity, w: Infinity, n: -Infinity, e: -Infinity }, l = [];
+    sommetsZone(polys).forEach(function (s) { b.s = Math.min(b.s, s[1]); b.n = Math.max(b.n, s[1]); b.w = Math.min(b.w, s[0]); b.e = Math.max(b.e, s[0]); });
+    for (var s = b.s; s < b.n; s += 0.7) for (var w = b.w; w < b.e; w += 1) l.push({ s: s, w: w, n: Math.min(b.n, s + 0.7), e: Math.min(b.e, w + 1) });
+    return l;
+  }
   // Le code d'activité d'une fiche : enregistré depuis la recherche, ou retrouvé par son libellé.
   var nafParLibelle = null;
   function nafDeFiche(f) {
@@ -8020,7 +8124,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   var rech = null;
   function nouvelleRecherche(garder) {
     garder = garder || {};
-    rech = { ville: garder.ville || null, rayon: garder.rayon || 10, groupes: garder.groupes || [], section: garder.section || "", age: garder.age === undefined ? 24 : garder.age, mission: garder.mission || "",
+    rech = { ville: garder.ville || null, rayon: garder.rayon || 10, temps: garder.temps || 0, iso: null, totaux: {}, groupes: garder.groupes || [], section: garder.section || "", age: garder.age === undefined ? 24 : garder.age, mission: garder.mission || "",
       reseaux: !!garder.reseaux, tous: !!garder.tous, liste: [], ecartes: [], vus: {}, manquees: [], pages: null, total: null, analyses: 0, passes: 0,
       fin: false, queReseaux: false, arret: false, stoppe: false, erreurLot: null, enLecture: false, fictif: false, lance: false,
       // La lecture découpée : les tranches de l'annuaire, celles à sonder, celles en lecture, et les ouvriers qui attendent.
@@ -8099,7 +8203,15 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         });
         return g;
       }
-      var rayons = puces([[5, "5 km"], [10, "10 km"], [20, "20 km"], [30, "30 km"], [40, "40 km"], [50, "50 km"]], function (v) { return rech.rayon === v; }, function (v) { rech.rayon = v; }, "Rayon autour de la ville");
+      var RAYONS = [[5, "5 km"], [10, "10 km"], [20, "20 km"], [30, "30 km"], [40, "40 km"], [50, "50 km"]];
+      // Deux façons de dire la zone, l'une ou l'autre : un rayon en km, ou un temps de route en voiture.
+      function represser(g, options, lire2) { Array.prototype.forEach.call(g.children, function (b, i) { b.setAttribute("aria-pressed", lire2(options[i][0]) ? "true" : "false"); }); }
+      var rayons = puces(RAYONS, function (v) { return !rech.temps && rech.rayon === v; }, function (v) {
+        rech.rayon = v; rech.temps = 0; represser(temps, TEMPS_ROUTE, function (m) { return rech.temps === m; });
+      }, "Rayon autour de la ville");
+      var temps = puces(TEMPS_ROUTE, function (m) { return rech.temps === m; }, function (m) {
+        rech.temps = m; represser(rayons, RAYONS, function (v) { return !rech.temps && rech.rayon === v; });
+      }, "Temps de route en voiture");
       var effectifs = puces(GROUPES_EFFECTIF, function (v) { return rech.groupes.indexOf(v) >= 0; }, function (v) { var i = rech.groupes.indexOf(v); if (i >= 0) rech.groupes.splice(i, 1); else rech.groupes.push(v); }, "Effectif");
       var selAge = liste([["6", "Moins de 6 mois"], ["12", "Moins d'un an"], ["24", "Moins de 2 ans"], ["36", "Moins de 3 ans"], ["0", "Peu importe"]], String(rech.age), { onchange: function (e) { rech.age = Number(e.target.value); } });
       var selSecteur = liste([["", "Tous les secteurs"]].concat(SECTIONS), rech.section, { onchange: function (e) { rech.section = e.target.value; } });
@@ -8139,7 +8251,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       }
       // Une tranche : un cercle (centre, rayon) et, s'il le faut, un secteur ou une liste de codes NAF.
       function nouvelleTranche(r, f) {
-        var t = { id: r.tranches.length, lat: f.lat, lon: f.lon, rayon: f.rayon, section: f.section || "", naf: f.naf || null, zone: !!f.zone, parent: f.parent,
+        var t = { id: r.tranches.length, lat: f.lat, lon: f.lon, rayon: f.rayon, section: f.section || "", naf: f.naf || null, zone: !!f.zone, parent: f.parent, racine: !!f.racine,
           etat: "a_sonder", total: null, pages: null, debut: 0, prochaine: 0, limite: 0, cache: {} };
         r.tranches.push(t); r.aSonder.push(t);
         return t;
@@ -8156,7 +8268,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         }).then(function (j) {
           t.total = j.total_results || 0;
           t.pages = j.total_pages || 0;
-          if (!t.id) { r.total = t.total; r.pages = t.pages; }
+          if (t.racine) {
+            r.totaux[t.id] = t.total; r.pages = t.pages;
+            r.total = Object.keys(r.totaux).reduce(function (s, k) { return s + r.totaux[k]; }, 0);
+          }
           return (t.cache[p] = j.results || []);
         }, function (er) {
           essai = essai || 0;
@@ -8253,8 +8368,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           if (!x.siren || r.vus[x.siren]) return;
           if (!r.reseaux && enTete(x)) { r.vus[x.siren] = 1; r.passes++; return; }
           var e = lireEntreprise(x, null, r.ville);
-          // Un cercle de découpe déborde du rayon demandé : l'établissement trouvé doit être dedans (un autre cercle trouvera le bon).
-          if (t.zone && e.distance !== null && e.distance > r.rayon + 0.05) return;
+          // En temps de route, l'établissement trouvé doit être dans la zone de l'IGN ; un cercle de découpe déborde du rayon
+          // demandé : l'établissement doit être dedans. Sinon l'entreprise attend un autre cercle, qui trouvera peut-être le bon.
+          if (r.iso) {
+            if (e.lat === null || !dansZone(r.iso.ix, e.lon, e.lat)) return;
+            e.temps = trancheTemps(r, e);
+          } else if (t.zone && e.distance !== null && e.distance > r.rayon + 0.05) return;
           r.vus[x.siren] = 1;
           r.analyses++;
           var ok = garde(e, r), vu = ok && (r.tous || !e.horsCible);
@@ -8268,6 +8387,24 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var v = vueRecherche;
         if (!v.dessiner) return;
         if (rech.enLecture) v.suivre(); else v.dessiner();
+      }
+      // Le temps de route : les zones de l'IGN, de 15 min jusqu'au temps choisi (la tranche de chaque entreprise),
+      // puis les cercles de l'annuaire qui couvrent la plus grande, posés comme tranches de départ.
+      function preparerZone(r) {
+        var paliers = TEMPS_ROUTE.map(function (x) { return x[0]; }).filter(function (m) { return m <= r.temps; });
+        return Promise.all(paliers.map(function (m) { return lireIsochrone(r.ville, m); })).then(function (l) {
+          if (rech !== r) return;
+          var ix = indexZone(l[l.length - 1]), cercles = cerclesZone(ix, r.ville);
+          r.iso = { minutes: r.temps, ix: ix, cercles: cercles.length, paliers: paliers.map(function (m, i) { return { minutes: m, ix: i === l.length - 1 ? ix : indexZone(l[i]) }; }) };
+          // L'échelle du radar : la distance du point de la zone le plus éloigné, arrondie à 4 km.
+          r.iso.portee = Math.max(4, Math.ceil(rayonZone(ix.polys, r.ville) / 4) * 4);
+          cercles.forEach(function (c) { nouvelleTranche(r, { lat: c.lat, lon: c.lon, rayon: c.rayon, section: r.section, zone: true, parent: -1, racine: true }); });
+          if (vueRecherche.dessiner) vueRecherche.dessiner();
+        });
+      }
+      function trancheTemps(r, e) {
+        var p = r.iso.paliers.filter(function (x) { return dansZone(x.ix, e.lon, e.lat); })[0];
+        return p ? TRANCHES_TEMPS[p.minutes] || "moins de " + libelleTemps(p.minutes) : "";
       }
       // Trois ouvriers se partagent le travail : d'abord les pages à reprendre, puis les tranches à sonder (le découpage se
       // décide avant la lecture, la jauge est alors juste), puis les pages à lire, tranche après tranche.
@@ -8299,7 +8436,9 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       function lot() {
         var r = rech;
         r.arret = false; r.stoppe = false; r.erreurLot = null;
-        if (!r.tranches.length) nouvelleTranche(r, { lat: r.ville.lat, lon: r.ville.lon, rayon: r.rayon, section: r.section });
+        var pret = r.tranches.length ? Promise.resolve()
+          : r.temps ? preparerZone(r)
+          : Promise.resolve(nouvelleTranche(r, { lat: r.ville.lat, lon: r.ville.lon, rayon: r.rayon, section: r.section, racine: true }));
         function encore() { return rech === r && !r.arret; }
         function ouvrier() {
           if (!encore()) { signaler(r); return Promise.resolve(); }
@@ -8320,7 +8459,10 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             signaler(r);
           });
         }
-        return Promise.all([ouvrier(), ouvrier(), ouvrier()]).then(function () {
+        return pret.then(function () {
+          if (rech !== r) return;
+          return Promise.all([ouvrier(), ouvrier(), ouvrier()]);
+        }).then(function () {
           if (r.erreurLot) throw r.erreurLot;
           var reste = r.manquees.length || r.aSonder.length || r.lectures.some(function (t) { return t.prochaine <= t.limite; });
           if (rech === r && !r.arret && !reste) r.fin = true;
@@ -8399,7 +8541,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (!l.length || r.fictif || !r.ville) return Promise.resolve();
         r.coordEnCours = true; rafraichir();
         function sur(p) { return p.then(function (x) { return x; }, function () { return null; }); }
-        return Promise.all([sur(lireOsm(r.ville, r.rayon)), sur(lireRge(r.ville, r.rayon))]).then(function (res) {
+        var osm = r.iso ? lireOsmTuiles(tuilesZone(r.iso.ix.polys)) : sur(lireOsm(boiteAutour(r.ville, r.rayon)));
+        return Promise.all([osm, sur(lireRge(r.ville, r.iso ? r.iso.portee : r.rayon))]).then(function (res) {
           if (rech !== r) return;
           var ix = indexCoord(res[0] || [], res[1] || []);
           l.forEach(function (e) { e.coord = coordonneesDe(e, ix); });
@@ -8476,11 +8619,19 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             { url: "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren, texte: "Voir la fiche" },
             e.enseigne || "", texteSignes(e)];
         });
+        // En temps de route, la tranche de chaque entreprise vient juste après la distance.
+        if (r.iso) {
+          var apres = colonnes.map(function (c) { return c.titre; }).indexOf("Distance (km)") + 1;
+          colonnes.splice(apres, 0, { titre: "Temps de route", largeur: 15 });
+          lignes.forEach(function (ligne, i) { ligne.splice(apres, 0, l[i].temps || ""); });
+        }
         var sect = SECTIONS.filter(function (x) { return x[0] === r.section; })[0];
         var eff = GROUPES_EFFECTIF.filter(function (g) { return r.groupes.indexOf(g[0]) >= 0; }).map(function (g) { return g[1].toLowerCase(); });
         var maintenant = new Date();
         var infos = [
-          ["Ville", r.ville.nom], ["Rayon", r.rayon + " km"], ["Créées depuis", AGES_RECH[r.age] || "tout âge"],
+          ["Ville", r.ville.nom], r.iso ? ["Zone", "Jusqu'à " + libelleTemps(r.iso.minutes) + " de route en voiture depuis " + r.ville.nom
+            + " (isochrone de l'IGN, réseau routier de la BD TOPO), soit au plus " + fmtNombre.format(r.iso.portee) + " km à vol d'oiseau, lue en "
+            + pluriel(r.iso.cercles, "cercle", "cercles") + " de l'annuaire. La colonne « Temps de route » donne la tranche de chaque entreprise."] : ["Rayon", r.rayon + " km"], ["Créées depuis", AGES_RECH[r.age] || "tout âge"],
           ["Secteur", sect ? sect[1] : "Tous les secteurs"], ["Effectif", eff.length ? eff.join(", ") : "Tous"],
           ["Enseignes et réseaux", r.reseaux ? "inclus" : "passés"],
           ["Profils écartés d'office", (r.tous ? "affichés en fin de liste" : r.ecartes.length ? pluriel(r.ecartes.length, "écarté", "écartés") : "aucun dans ce rayon")
@@ -8498,7 +8649,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           ["À savoir", "L'annuaire ne donne pas les numéros de téléphone. Ceux de Google ne peuvent pas être gardés : ils s'affichent dans la fiche du carnet. Les noms des dirigeants et les coordonnées d'un entrepreneur individuel sont des données personnelles : ce fichier sert à votre prospection, il ne se diffuse pas."]].filter(Boolean);
         if (r.fictif || api.mode === "demo") infos.unshift(["Démonstration", "Données fictives."]);
         var jour = [maintenant.getFullYear(), String(maintenant.getMonth() + 1).padStart(2, "0"), String(maintenant.getDate()).padStart(2, "0")].join("-");
-        var nom = ("Hiranali radar " + r.ville.nom + " " + r.rayon + " km " + jour).replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() + ".xlsx";
+        var nom = ("Hiranali radar " + r.ville.nom + " " + (r.iso ? libelleTemps(r.iso.minutes) + " de route " : r.rayon + " km ") + jour).replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() + ".xlsx";
         var classeur = classeurXlsx([
           { nom: "Entreprises", colonnes: colonnes, lignes: lignes },
           { nom: "Recherche", colonnes: [{ largeur: 24, type: "gras" }, { largeur: 96 }], lignes: infos.map(function (x) { return [fr(x[0]), fr(x[1])]; }), entete: false }]);
@@ -8530,7 +8681,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         var tableau = null, lus = 0, cosLat = 1, attente = [], peints = [], places = [], vivantes = [], nAffiche = -1;
         // Une entreprise devient un point : coordonnées dans le rayon (1 au bord), et cap depuis le nord, dans le sens du faisceau.
         function situer(p) {
-          var dx = (p.lon - r.ville.lon) * 111.32 * cosLat / r.rayon, dy = (p.lat - r.ville.lat) * 110.574 / r.rayon, d = Math.sqrt(dx * dx + dy * dy);
+          var k = porteeKm(r), dx = (p.lon - r.ville.lon) * 111.32 * cosLat / k, dy = (p.lat - r.ville.lat) * 110.574 / k, d = Math.sqrt(dx * dx + dy * dy);
           if (d > 1.02) { dx *= 1.02 / d; dy *= 1.02 / d; }
           var b = Math.atan2(dx, dy);
           return { x: dx, y: dy, b: b < 0 ? b + TOUR : b, ok: p.ok, e: p.e };
@@ -8556,10 +8707,30 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           var c = dessinerPoint(points.getContext("2d"), q);
           if (q.ok && frais && !reduit) { vivantes.push({ x: c[0], y: c[1], t: performance.now() }); relancer(); }
         }
+        // En temps de route, le contour de la zone de l'IGN, sous les points.
+        function dessinerZone(ctx) {
+          if (!r || !r.iso || !r.ville || !taille) return;
+          var k = porteeKm(r), cos = Math.cos(r.ville.lat * Math.PI / 180);
+          ctx.save();
+          ctx.strokeStyle = "rgba(232, 201, 130, .55)"; ctx.fillStyle = "rgba(232, 201, 130, .06)"; ctx.lineWidth = 1.2 * dpr;
+          ctx.beginPath();
+          r.iso.ix.polys.forEach(function (p) {
+            p.forEach(function (a) {
+              a.forEach(function (s, i) {
+                var x = (taille / 2 + (s[0] - r.ville.lon) * 111.32 * cos / k * taille * .468) * dpr, y = (taille / 2 - (s[1] - r.ville.lat) * 110.574 / k * taille * .468) * dpr;
+                if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+              });
+              ctx.closePath();
+            });
+          });
+          ctx.fill("evenodd"); ctx.stroke();
+          ctx.restore();
+        }
         function repeindre() {
           if (!taille) return;
           var ctx = points.getContext("2d");
           ctx.clearRect(0, 0, points.width, points.height);
+          dessinerZone(ctx);
           places = [];
           peints.forEach(function (q) { dessinerPoint(ctx, q); });
         }
@@ -8567,7 +8738,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           tableau = r.points; lus = 0; attente = []; peints = []; places = []; vivantes = []; nAffiche = -1;
           cosLat = r.ville ? Math.cos(r.ville.lat * Math.PI / 180) : 1;
           bulle.hidden = true;
-          if (taille) points.getContext("2d").clearRect(0, 0, points.width, points.height);
+          if (taille) { points.getContext("2d").clearRect(0, 0, points.width, points.height); dessinerZone(points.getContext("2d")); }
         }
         // Les nouveaux points attendent le faisceau ; sans lecture en cours, ils s'affichent tout de suite.
         function maj() {
@@ -8588,16 +8759,16 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
           }
           mot.textContent = n > 1 ? "retenues" : "retenue";
           sous.textContent = fr(r.analyses ? "sur " + fmtNombre.format(r.analyses) + " examinées" : "Lecture de l'annuaire");
-          if (r.lance && r.ville) disque.setAttribute("aria-label", fr("Radar : " + pluriel(r.liste.length, "entreprise retenue", "entreprises retenues") + " autour de " + r.ville.nom + ", dans un rayon de " + r.rayon + " km."));
+          if (r.lance && r.ville) disque.setAttribute("aria-label", fr("Radar : " + pluriel(r.liste.length, "entreprise retenue", "entreprises retenues") + " autour de " + r.ville.nom + (r.temps ? ", à " + libelleTemps(r.temps) + " de route au plus." : ", dans un rayon de " + r.rayon + " km.")));
         }
         function majEtat(nouvelle) {
           if (nouvelle) r = nouvelle;
           var repos = !r.lance;
           bloc.classList.toggle("au-repos", repos);
           lieuNom.textContent = fr(repos || !r.ville ? "Votre ville, au centre" : r.ville.nom);
-          lieuSous.textContent = fr(repos ? "Chaque entreprise examinée y prendra sa place." : "Rayon de " + r.rayon + " km");
+          lieuSous.textContent = fr(repos ? "Chaque entreprise examinée y prendra sa place." : r.temps ? libelleTemps(r.temps) + " de route en voiture" : "Rayon de " + r.rayon + " km");
           compteur.hidden = repos;
-          echelle.forEach(function (sp, i) { sp.textContent = fr(fmtNombre.format(r.rayon * (i + 1) / 4) + (i === 3 ? " km" : "")); });
+          echelle.forEach(function (sp, i) { sp.textContent = fr(fmtNombre.format(Math.round(porteeKm(r) * (i + 1) / 4 * 10) / 10) + (i === 3 ? " km" : "")); });
           if (repos) disque.setAttribute("aria-label", fr("Radar vide : lancez la recherche pour y voir les entreprises autour de votre ville."));
           maj();
           if (r.enLecture && r.ville && !reduit) demarrer();
@@ -8700,20 +8871,21 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         if (r.ajout) return "Ajout au carnet : " + (r.ajout.faits + r.ajout.deja) + " sur " + r.ajout.total + "…";
         if (r.fictif) return "Annuaire injoignable depuis cet aperçu : voici des entreprises fictives, pour voir le fonctionnement.";
         if (r.total === null) return enRoute ? "Lecture de l'annuaire…" : "La lecture de l'annuaire n'a pas abouti" + (r.erreurLot ? " : " + messageErreur(r.erreurLot) : ".");
-        if (!r.total) return "Aucune entreprise dans ce rayon" + (r.section ? " pour ce secteur." : ".");
+        if (!r.total) return "Aucune entreprise dans " + (r.iso ? "cette zone" : "ce rayon") + (r.section ? " pour ce secteur." : ".");
         var plein = r.total >= 10000, deja = r.liste.filter(function (e) { return dansCarnet[e.siren]; }).length;
         var prises = r.liste.filter(function (e) { return e.ailleurs && !dansCarnet[e.siren]; }).length;
         var dont = [deja ? fmtNombre.format(deja) + " déjà dans votre carnet" : "", prises ? fmtNombre.format(prises) + " déjà " + (prises > 1 ? "prises" : "prise") + " ailleurs" : ""].filter(Boolean);
-        phrases.push("L'annuaire compte " + (plein ? "plus de 10 000" : fmtNombre.format(r.total)) + " entreprises dans ce rayon, fermées comprises.");
+        if (r.iso) phrases.push("Zone à " + libelleTemps(r.iso.minutes) + " de route en voiture (calcul de l'IGN) : jusqu'à " + fmtNombre.format(r.iso.portee) + " km à vol d'oiseau, lue en " + pluriel(r.iso.cercles, "cercle", "cercles") + " de l'annuaire.");
+        else phrases.push("L'annuaire compte " + (plein ? "plus de 10 000" : fmtNombre.format(r.total)) + " entreprises dans ce rayon, fermées comprises.");
         var passes = r.passes + Object.keys(r.passesZones).reduce(function (s, k) { return s + r.passesZones[k]; }, 0);
-        var parZone = r.tranches.some(function (t) { return t.zone; });
+        var parZone = r.tranches.some(function (t) { return t.zone; });  // cercles qui se recouvrent : un minimum
         phrases.push([passes ? (parZone ? "plus de " : "") + pluriel(passes, "enseigne ou réseau passé", "enseignes et réseaux passés") : "",
           pluriel(r.analyses, "entreprise examinée", "entreprises examinées"),
           pluriel(r.liste.length, "retenue") + (dont.length ? " dont " + dont.join(" et ") : ""),
           !r.tous && r.ecartes.length ? pluriel(r.ecartes.length, "écartée d'office", "écartées d'office") : ""].filter(Boolean).join(", ").replace(/^p/, "P") + ".");
         if (fini && r.incompletes) phrases.push("L'annuaire n'ouvre que 10\u00a0000 entreprises par recherche : même découpée, la lecture laisse " + pluriel(r.incompletes, "tranche incomplète", "tranches incomplètes") + ". Réduisez le rayon pour tout lire.");
-        else if (fini && r.decoupe) phrases.push("L'annuaire n'ouvre que 10\u00a0000 entreprises par recherche : la lecture a été découpée en " + fmtNombre.format(tranchesLues(r)) + " tranches (" + typesDecoupe(r) + "), et tout le rayon a été lu.");
-        else if (fini) phrases.push("Tout le rayon a été lu.");
+        else if (fini && r.decoupe) phrases.push("L'annuaire n'ouvre que 10\u00a0000 entreprises par recherche : la lecture a été découpée en " + fmtNombre.format(tranchesLues(r)) + " tranches (" + typesDecoupe(r) + "), et " + (r.iso ? "toute la zone a été lue." : "tout le rayon a été lu."));
+        else if (fini) phrases.push(r.iso ? "Toute la zone a été lue." : "Tout le rayon a été lu.");
         else if (enRoute && r.decoupe) phrases.push("L'annuaire n'ouvre que 10\u00a0000 entreprises par recherche : la lecture est découpée en tranches (" + typesDecoupe(r) + ").");
         else if (!enRoute && r.erreurLot) phrases.push("La lecture s'est interrompue : " + messageErreur(r.erreurLot));
         else if (!enRoute && r.stoppe) phrases.push("Recherche arrêtée à votre demande.");
@@ -8724,7 +8896,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       // Les tranches vraiment lues (une tranche découpée ne l'est pas), et la nature du découpage.
       function tranchesLues(r) { return r.tranches.filter(function (t) { return t.etat !== "decoupee"; }).length; }
       function typesDecoupe(r) {
-        var naf = r.tranches.some(function (t) { return t.naf; }), zone = r.tranches.some(function (t) { return t.zone; });
+        var naf = r.tranches.some(function (t) { return t.naf; }), zone = r.tranches.some(function (t) { return t.zone && t.parent !== -1; });
         return ["par secteur", naf ? "par activité" : "", zone ? "par zone" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1");
       }
       function coordBilan(r) {
@@ -8787,11 +8959,11 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
               + fmtNombre.format(st.utilisees_mois || 0) + " fiches utilisées sur " + fmtNombre.format(st.plafond_mois || 0)
               + " permises. Les 500 premières du mois sont gratuites, ensuite environ 3 $ les 1 000" + (cout > 0 ? " (pour ces " + fmtNombre.format(n) + " : environ " + cout.toFixed(2).replace(".", ",") + " $)." : ".")
             : "";
-          z.appendChild(h("div", { class: "note", style: { marginTop: "14px", flexWrap: "wrap" } }, icone("telephone"), h("span", null,
-            [os.message, dejaTexte, texte2, st.demo ? "Démonstration : numéros fictifs, aucun appel à Outscraper." : ""].filter(Boolean).map(fr).join(" ")),
-            manque.length && n > 0 ? h("div", { class: "actions", style: { width: "100%", marginTop: "10px" } },
+          z.appendChild(h("div", { class: "note", style: { marginTop: "14px" } }, icone("telephone"), h("div", null,
+            h("span", null, [os.message, dejaTexte, texte2, st.demo ? "Démonstration : numéros fictifs, aucun appel à Outscraper." : ""].filter(Boolean).map(fr).join(" ")),
+            manque.length && n > 0 ? h("div", { class: "actions", style: { marginTop: "10px" } },
               h("button", { class: "btn", type: "button", onclick: function () { lancerPayant(r, n); } }, icone("loupe"),
-                "Chercher " + (n > 1 ? "les " + fmtNombre.format(n) + " numéros manquants" : "le numéro manquant"))) : null));
+                "Chercher " + (n > 1 ? "les " + fmtNombre.format(n) + " numéros manquants" : "le numéro manquant"))) : null)));
         });
       }
       // Lot par lot (10 entreprises), dans l'ordre de la liste ; un refus (limite, clé, crédit) arrête la lecture.
@@ -8974,12 +9146,14 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       function majResume() {
         var sect = SECTIONS.filter(function (x) { return x[0] === rech.section; })[0];
         var eff = GROUPES_EFFECTIF.filter(function (g) { return rech.groupes.indexOf(g[0]) >= 0; }).map(function (g) { return g[1].toLowerCase(); });
-        resumeFiltres.textContent = fr([rech.rayon + " km", AGES_RECH[rech.age] ? "créées depuis " + AGES_RECH[rech.age] : "tout âge", sect ? sect[1] : "tous secteurs", eff.length ? "effectif " + eff.join(" ou ") : null].filter(Boolean).join(", "));
+        resumeFiltres.textContent = fr([rech.temps ? libelleTemps(rech.temps) + " de route" : rech.rayon + " km", AGES_RECH[rech.age] ? "créées depuis " + AGES_RECH[rech.age] : "tout âge", sect ? sect[1] : "tous secteurs", eff.length ? "effectif " + eff.join(" ou ") : null].filter(Boolean).join(", "));
       }
       var bFiltres = h("button", { class: "filtres-bouton", type: "button", "aria-expanded": "false", "aria-controls": "filtres-recherche", onclick: function () { basculerFiltres(panneauFiltres.hidden); } },
         icone("reglages"), h("span", { class: "filtres-libelle" }, "Filtres"), resumeFiltres, icone("bas", "filtres-chevron"));
       var panneauFiltres = h("div", { class: "filtres-panneau", id: "filtres-recherche", hidden: true },
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Rayon"), rayons),
+          h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Ou temps de route en voiture"), temps,
+            h("div", { class: "aide" }, "La zone atteinte en voiture, calculée par l'IGN sur le réseau routier. Plus elle est grande, plus la lecture est longue : à 2 h de route d'une grande ville, comptez plus d'une heure.")),
           h("div", { class: "rangee rangee-2" }, champ("Entreprise créée depuis", selAge), champ("Secteur d'activité", selSecteur)),
           h("div", { class: "champ" }, h("span", { class: "etiquette" }, "Effectif"), effectifs, h("div", { class: "aide" }, "Sans choix, tous les effectifs. Pour une entreprise récente, l'effectif est souvent « non renseigné »." )),
           h("label", { class: "case", style: { marginBottom: "16px" } }, caseReseaux, h("span", null, "Inclure les enseignes et les entreprises à plusieurs établissements",
