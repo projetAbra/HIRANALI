@@ -153,8 +153,11 @@ const METIERS = new Set(["boulangerie", "patisserie", "boucherie", "charcuterie"
   "kine", "veterinaire", "avocat", "avocats", "notaire", "expert", "comptable", "architecte", "assurances", "assurance",
   "pompes", "funebres", "jardin", "jardins", "paysage", "paysagiste", "piscine", "piscines", "energie", "habitat"]);
 
+// Les accents, une fois le texte décomposé (U+0300 à U+036F), écrits sans caractère invisible dans le source.
+const ACCENTS = new RegExp("[" + String.fromCharCode(0x300) + "-" + String.fromCharCode(0x36f) + "]", "g");
+
 function normaliser(t) {
-  return String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(t ?? "").normalize("NFD").replace(ACCENTS, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function mots(t) {
