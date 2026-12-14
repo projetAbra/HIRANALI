@@ -401,6 +401,7 @@ a.ligne:active, button.ligne:active { background: color-mix(in srgb, var(--texte
 .ligne-haute .ligne-sous { white-space: normal; }
 .ligne-liens { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
 .ligne-coord a { display: inline-flex; align-items: center; gap: 4px; }
+.payant-zone .note { align-items: flex-start; }
 .ligne-coord svg { width: 14px; height: 14px; flex: none; }
 /* Guide d'appel : ce qu'il faut savoir avant de composer */
 .notes-appel { display: grid; gap: 8px; margin-top: 14px; }
@@ -3739,6 +3740,16 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
   /* Le numéro d'une entreprise du carnet, lu sur Google Maps au moment où l'apporteur le demande (fonction numero).
      Google interdit de garder ce contenu : le numéro s'affiche, sert à appeler, et n'est écrit nulle part. */
   var numeros = { dispo: null, promesse: null, etat: null };
+  // Compléter les numéros par Google Maps via Outscraper (fonction « coordonnees ») : payant au-delà de 500 fiches par mois.
+  var payants = { etat: null, promesse: null };
+  function payantsEtat(force) {
+    if (payants.etat && !force) return Promise.resolve(payants.etat);
+    if (!api || !api.fonction || (api.mode === "reel" && !urlFonctions())) return Promise.resolve({ disponible: false });
+    if (!payants.promesse || force) payants.promesse = api.fonction("coordonnees", { action: "etat" }).then(function (r) {
+      payants.promesse = null; payants.etat = r || { disponible: false }; return payants.etat;
+    }, function () { payants.promesse = null; payants.etat = { disponible: false }; return payants.etat; });
+    return payants.promesse;
+  }
   function numerosDispo() {
     if (numeros.dispo !== null) return Promise.resolve(numeros.dispo);
     if (!api || !api.fonction || (api.mode === "reel" && !urlFonctions())) return Promise.resolve(false);
@@ -5213,6 +5224,20 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
     };
 
     function attente(v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 160 + Math.random() * 160); }); }
+    function coordonneesDemo(c) {
+      var rgN = db.reglages.numeros;
+      var acces = compte.role === "apporteur" && compte.statut === "actif" && (rgN.tous || rgN.comptes.indexOf(compte.user_id) >= 0);
+      if (c.action === "etat") return { disponible: acces, cle_posee: true, acces: acces, source: "Outscraper", plafond_mois: 500, plafond_jour: 200, utilisees_mois: 12, par_appel: 10, demo: true };
+      exiger(["apporteur"]);
+      if (!acces) throw new ErreurApi("Les numéros automatiques ne sont pas ouverts à votre compte.", "", 403);
+      var res = (c.entreprises || []).slice(0, 10).map(function (x) {
+        var n = 0;
+        String(x.siren || "").split("").forEach(function (ch) { n = (n * 31 + ch.charCodeAt(0)) % 10000; });
+        if (n % 3 === 0) return { siren: x.siren, etat: "introuvable" };
+        return { siren: x.siren, etat: n % 3 === 1 ? "trouvee" : "a_verifier", telephone: "02 33 " + String(Math.floor(n / 100)).padStart(2, "0") + " " + String(n % 100).padStart(2, "0") + " 00", site: "", nom: x.enseigne || x.nom, demo: true };
+      });
+      return { resultats: res, traitees: res.length, utilisees_mois: 12 + res.length, plafond_mois: 500, demo: true };
+    }
     function numeroDemo(c) {
       var rgN = db.reglages.numeros;
       var acces = compte.role === "apporteur" && compte.statut === "actif" && (rgN.tous || rgN.comptes.indexOf(compte.user_id) >= 0);
@@ -5244,6 +5269,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       },
       fonction: function (nom, corps) {
         if (nom === "numero") return attente().then(function () { return numeroDemo(corps || {}); });
+        if (nom === "coordonnees") return attente().then(function () { return coordonneesDemo(corps || {}); });
         return attente().then(function () {
           exigerDroit(["complet"]);
           var mdp = "Demo-" + Math.random().toString(36).slice(2, 6) + "-" + Math.random().toString(36).slice(2, 6);
@@ -8692,6 +8718,7 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         else if (!enRoute && r.erreurLot) phrases.push("La lecture s'est interrompue : " + messageErreur(r.erreurLot));
         else if (!enRoute && r.stoppe) phrases.push("Recherche arrêtée à votre demande.");
         if (r.coord && !enRoute) phrases.push(coordBilan(r));
+        if (r.os && r.os.faites && !r.os.enCours) phrases.push("Google Maps via Outscraper : " + pluriel(r.os.trouvees, "numéro trouvé", "numéros trouvés") + " sur " + pluriel(r.os.faites, "entreprise cherchée", "entreprises cherchées") + (r.os.aVerifier ? ", dont " + fmtNombre.format(r.os.aVerifier) + " à vérifier" : "") + ".");
         return phrases.join(" ");
       }
       // Les tranches vraiment lues (une tranche découpée ne l'est pas), et la nature du découpage.
@@ -8708,7 +8735,8 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
       function coordInfo(r, l) {
         if (!r.coord) return "Pas cherchées : la recherche n'est pas allée au bout.";
         var avec = l.filter(function (e) { return e.coord; }).length;
-        var sources = [r.coord.osm ? "d'OpenStreetMap (© les contributeurs d'OpenStreetMap, licence ODbL)" : "", r.coord.rge ? "de la liste des entreprises RGE de l'ADEME (licence Ouverte)" : ""].filter(Boolean);
+        var sources = [r.coord.osm ? "d'OpenStreetMap (© les contributeurs d'OpenStreetMap, licence ODbL)" : "", r.coord.rge ? "de la liste des entreprises RGE de l'ADEME (licence Ouverte)" : "",
+          r.os && r.os.trouvees ? "de Google Maps via Outscraper (" + pluriel(r.os.trouvees, "numéro", "numéros") + ")" : ""].filter(Boolean);
         if (!sources.length) return "Les sources gratuites n'ont pas répondu.";
         return fmtNombre.format(avec) + " sur " + fmtNombre.format(l.length) + ", reprises " + sources.join(" et ") + ", quand l'entreprise y figure. Un rapprochement par le nom et le lieu peut se tromper : vérifiez en début d'appel.";
       }
@@ -8731,6 +8759,82 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
             h("div", { class: "ligne-liens tres-petit" }, h("span", { class: "mono discret" }, "SIREN " + e.siren),
               deja || e.ailleurs ? null : h("a", { href: lienGoogle(e.societe, e.ville), target: "_blank", rel: "noopener noreferrer" }, "Voir sur Google"))),
           droite));
+      }
+      // Les retenues sans téléphone, dans l'ordre de la liste : celles qu'Outscraper peut compléter.
+      function sansTelephone(r) {
+        return r.liste.slice().sort(ordreRecherche).filter(function (e) { return e.siren && !e.ailleurs && !e.osFait && !(e.coord && e.coord.tel); });
+      }
+      function blocPayant(r) {
+        var z = vue.payant;
+        if (!z) return;
+        payantsEtat().then(function (st) {
+          if (z !== vue.payant || !st || !st.disponible) return;
+          vider(z);
+          var os = r.os || {}, manque = sansTelephone(r), reste = Math.max(0, (st.plafond_mois || 0) - (st.utilisees_mois || 0));
+          var dejaTexte = os.faites ? "Outscraper a cherché " + pluriel(os.faites, "entreprise") + " : " + pluriel(os.trouvees || 0, "numéro trouvé", "numéros trouvés")
+            + (os.aVerifier ? ", dont " + fmtNombre.format(os.aVerifier) + " à vérifier" : "") + "." : "";
+          if (os.enCours) {
+            z.appendChild(h("div", { class: "note", style: { marginTop: "14px" } }, icone("telephone"), h("span", null,
+              fr("Recherche des numéros sur Google Maps (Outscraper) : " + fmtNombre.format(os.faites) + " sur " + fmtNombre.format(os.total) + "… "),
+              h("button", { class: "btn btn-petit btn-plat", type: "button", onclick: function (ev) { os.arret = true; ev.currentTarget.disabled = true; } }, "Arrêter"))));
+            return;
+          }
+          if (!manque.length && !dejaTexte && !os.message) return;
+          var n = Math.min(manque.length, reste);
+          var cout = Math.max(0, (st.utilisees_mois || 0) + n - 500) * 0.003;
+          var texte2 = manque.length
+            ? pluriel(manque.length, "retenue n'a", "retenues n'ont") + " pas de téléphone. Outscraper peut les chercher sur Google Maps. Ce mois-ci : "
+              + fmtNombre.format(st.utilisees_mois || 0) + " fiches utilisées sur " + fmtNombre.format(st.plafond_mois || 0)
+              + " permises. Les 500 premières du mois sont gratuites, ensuite environ 3 $ les 1 000" + (cout > 0 ? " (pour ces " + fmtNombre.format(n) + " : environ " + cout.toFixed(2).replace(".", ",") + " $)." : ".")
+            : "";
+          z.appendChild(h("div", { class: "note", style: { marginTop: "14px", flexWrap: "wrap" } }, icone("telephone"), h("span", null,
+            [os.message, dejaTexte, texte2, st.demo ? "Démonstration : numéros fictifs, aucun appel à Outscraper." : ""].filter(Boolean).map(fr).join(" ")),
+            manque.length && n > 0 ? h("div", { class: "actions", style: { width: "100%", marginTop: "10px" } },
+              h("button", { class: "btn", type: "button", onclick: function () { lancerPayant(r, n); } }, icone("loupe"),
+                "Chercher " + (n > 1 ? "les " + fmtNombre.format(n) + " numéros manquants" : "le numéro manquant"))) : null));
+        });
+      }
+      // Lot par lot (10 entreprises), dans l'ordre de la liste ; un refus (limite, clé, crédit) arrête la lecture.
+      function lancerPayant(r, n) {
+        var file = sansTelephone(r).slice(0, n);
+        var os = r.os = { enCours: true, faites: 0, total: file.length, trouvees: (r.os && r.os.trouvees) || 0, aVerifier: (r.os && r.os.aVerifier) || 0, arret: false, message: "" };
+        var parAppel = (payants.etat && payants.etat.par_appel) || 10;
+        blocPayant(r);
+        function suite() {
+          if (rech !== r) return;
+          if (os.arret || !file.length) { fin(os.arret ? "Recherche des numéros arrêtée à votre demande." : ""); return; }
+          var lot = file.splice(0, parAppel);
+          api.fonction("coordonnees", { action: "completer", entreprises: lot.map(function (e) {
+            return { siren: e.siren, nom: e.societe, enseigne: e.enseigne, adresse: e.adresse, code_postal: e.code_postal, ville: e.ville, lat: e.lat, lon: e.lon };
+          }) }).then(function (rep) {
+            rep = rep || {};
+            if (rep.etat === "indisponible") return fin("Outscraper n'est pas branché : la clé n'est pas posée.");
+            if (rep.etat === "plafond_mois") return fin("La limite du mois est atteinte (" + fmtNombre.format(rep.plafond_mois || 0) + " fiches). Elle repart le 1er du mois.");
+            if (rep.etat === "plafond_jour") return fin("Votre limite du jour est atteinte. Elle repart demain.");
+            var parSiren = {};
+            lot.forEach(function (e) { parSiren[e.siren] = e; });
+            (rep.resultats || []).forEach(function (x) {
+              var e = parSiren[x.siren];
+              if (!e) return;
+              e.osFait = true;
+              if (!x.telephone && !x.site) return;
+              var c = e.coord || { tel: "", mail: "", site: "", source: "" };
+              var src2 = x.demo ? "Démonstration : numéro fictif" : "Google Maps via Outscraper" + (x.etat === "a_verifier" ? " (à vérifier)" : "");
+              e.coord = { tel: c.tel || x.telephone || "", mail: c.mail || "", site: c.site || x.site || "", source: [c.source, src2].filter(Boolean).join(", ") };
+              if (x.telephone) { os.trouvees++; if (x.etat === "a_verifier") os.aVerifier++; }
+            });
+            lot.forEach(function (e) { e.osFait = true; });
+            os.faites += lot.length;
+            if (payants.etat && rep.utilisees_mois !== undefined) payants.etat.utilisees_mois = rep.utilisees_mois;
+            rafraichir();
+            suite();
+          }, function (er) { fin(messageErreur(er)); });
+        }
+        function fin(message) {
+          os.enCours = false; os.message = message || "";
+          if (rech === r) rafraichir();
+        }
+        suite();
       }
       function coordonneesLigne(e) {
         var c = e.coord;
@@ -8843,10 +8947,12 @@ body.en-vitrine .fond-lumiere, body.en-vitrine .fond-grain { display: none; }
         }
         vue.tri = enRoute ? r.liste : r.liste.slice().sort(ordreRecherche);
         var aAjouter = vue.tri.filter(function (e) { return !dansCarnet[e.siren] && !e.ailleurs; });
+        if (vue.tri.length && !enRoute) vue.payant = h("div", { class: "payant-zone" });
         if (vue.tri.length && !enRoute) zone.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
           aAjouter.length > 1 && !r.ajout ? h("button", { class: "btn btn-primaire", type: "button", onclick: function (ev) { toutAjouter(aAjouter, ev.currentTarget.getBoundingClientRect()); } }, icone("plus"), "Ajouter les " + aAjouter.length + " au carnet") : null,
           h("button", { class: "btn", type: "button", onclick: exporterExcel }, icone("telecharger"), "Exporter en Excel"),
           h("a", { class: "btn btn-plat", href: "#/carnet" + (r.mission ? "?mission=" + r.mission : "") }, "Voir ma liste à appeler", icone("chevron"))));
+        if (vue.payant) { zone.appendChild(vue.payant); blocPayant(r); }
         vue.liste = h("ul", { class: "liste" });
         vue.reste = h("div", { class: "aide", style: { padding: "12px 16px" } });
         vue.carte = h("div", { class: "carte", style: { marginTop: "14px" } }, vue.liste, vue.reste);

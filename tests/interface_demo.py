@@ -821,6 +821,23 @@ def parcours_decoupe(page, suffixe):
     recherche = {r[0]: str(r[1]).replace("\u00a0", " ").replace("\u202f", " ") for r in classeur["Recherche"].iter_rows(values_only=True)}
     assert recherche["Rayon"] == "40 km" and recherche["Lecture"] == "tout le rayon a été lu", recherche
     assert recherche["Découpage"].startswith("L’annuaire n’ouvre que 10 000 entreprises par recherche : la lecture a été découpée en "), recherche
+    # Les numéros manquants par Google Maps via Outscraper : en démonstration, des numéros fictifs dits comme tels, sans appel.
+    bloc = page.locator(".payant-zone")
+    expect(bloc).to_contain_text("59 retenues n’ont pas de téléphone")
+    expect(bloc).to_contain_text("Démonstration : numéros fictifs, aucun appel à Outscraper.")
+    bloc.get_by_role("button", name="Chercher les 59 numéros manquants").click()
+    expect(bilan).to_contain_text("Google Maps via Outscraper :", timeout=60000)
+    texte = bilan.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
+    trouves = re.search(r"Google Maps via Outscraper : (\d+) numéros trouvés sur 59 entreprises cherchées", texte)
+    assert trouves and 20 <= int(trouves.group(1)) <= 59, texte
+    expect(page.locator(".ligne-coord", has_text="Démonstration : numéro fictif").first).to_be_visible()
+    # Plus rien à chercher : le bouton disparaît, le bilan d'Outscraper reste.
+    expect(bloc.get_by_role("button", name=re.compile("Chercher"))).to_have_count(0)
+    with page.expect_download() as telechargement:
+        page.get_by_role("button", name="Exporter en Excel").click()
+    lignes2 = list(openpyxl.load_workbook(io.BytesIO(pathlib.Path(telechargement.value.path()).read_bytes()))["Entreprises"].iter_rows(min_row=2, values_only=True))
+    fictifs = [l for l in lignes2 if l[4] and "Démonstration : numéro fictif" in l[4]]
+    assert len(fictifs) == int(trouves.group(1)) and all(re.match(r"^02 33 \d\d \d\d 00$", l[1]) for l in fictifs), fictifs[:3]
 
 
 def parcours_jeu(page, suffixe):
